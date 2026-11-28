@@ -88,6 +88,7 @@ export default function Status() {
       </div>
 
       {s.stalls && <StallsCard st={s.stalls} />}
+      {s.perf && <PerfCard p={s.perf} />}
       <MemoryCard m={s.memory} disk={s.disk} />
       <ApiCard api={s.api} />
       <KeyUsageCard h={s.hypixel} />
@@ -171,6 +172,39 @@ function StallsCard({ st }) {
 }
 
 const gb = n => Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+const lat = ms => (ms == null ? '—' : ms >= 10_000 ? '> 6 с' : ms < 1000 ? `${ms} мс` : sec(ms));
+const latCls = ms => (ms == null ? '' : ms >= 3000 ? 'neg' : ms >= 800 ? '' : 'pos');
+
+/** Скорость за сутки: время ответа по адресам (95% быстрее), кэш профилей, расход ключа Hypixel, вес первой загрузки */
+function PerfCard({ p }) {
+  const d = p.day, w = p.weight, wp = p.weightPrev;
+  const hp = d.hypixel.limit ? Math.round(d.hypixel.peak5m / d.hypixel.limit * 100) : null;
+  const total = x => x.js.gz + x.css.gz;
+  return (
+    <div className="card span-6">
+      <h3>Скорость за сутки</h3>
+      <p className="muted small">Время ответа сервера без сети до посетителя. «95%» — столько запросов уложились в это время. Тревога придёт, если за 15 минут у 95% ответ дольше {lat(p.limits.slowP95Ms)}.</p>
+      <div className="st-kv">
+        <span>Сейчас (15 минут)</span><b className={latCls(p.window.p95)}>{num(p.window.n)} запросов · 95% до {lat(p.window.p95)}{p.window.e5 ? ` · 5xx: ${p.window.e5}` : ''}</b>
+        <span>За сутки</span><b>{num(d.requests)} запросов · половина до {lat(d.p50)} · 95% до {lat(d.p95)} · 5xx: {d.e5}</b>
+        {d.cache.rate != null && <><span title="Чужой профиль уже был в памяти и ушёл сразу, без ожидания Hypixel">Кэш профилей</span><b className={d.cache.rate >= 70 ? 'pos' : ''}>{d.cache.rate}% сразу из памяти ({num(d.cache.hit)} из {num(d.cache.hit + d.cache.miss)})</b></>}
+        <span title="Пик запросов с ключом за любые 5 минут суток против лимита ключа">Hypixel</span><b className={hp >= 85 ? 'neg' : ''}>{num(d.hypixel.calls)} запросов · пик {d.hypixel.peak5m} из {d.hypixel.limit || 300}{hp != null ? ` (${hp}%)` : ''}{d.hypixel.pausedMin ? ` · пауза ${d.hypixel.pausedMin} мин` : ''}</b>
+        {d.sys.cpuAvg != null && <><span>CPU сервера</span><b>в среднем {d.sys.cpuAvg}% · пик {d.sys.cpuMax}%</b></>}
+        {w && <><span title="JS и CSS, которые браузер качает при первом открытии сайта, сжатыми">Первая загрузка</span><b>{kb(total(w))}{wp ? ` (прошлая сборка ${kb(total(wp))})` : ''}</b></>}
+      </div>
+      {d.routes.length > 0 && <div className="st-scroll">
+        <table className="st-table">
+          <thead><tr><th>Адрес</th><th>Запросов</th><th>Половина</th><th>95%</th><th>5xx</th></tr></thead>
+          <tbody>
+            {d.routes.map(r => (
+              <tr key={r.route}><td>{r.route}</td><td>{num(r.n)}</td><td>{lat(r.p50)}</td><td className={latCls(r.p95)}>{lat(r.p95)}</td><td className={r.e5 ? 'neg' : 'muted'}>{r.e5}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>}
+    </div>
+  );
+}
 
 /** Память и диск: сколько занимает сам сайт (у контейнера свой лимит) и сколько весь сервер — это разные вещи */
 function MemoryCard({ m, disk }) {

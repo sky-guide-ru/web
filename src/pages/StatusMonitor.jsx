@@ -112,6 +112,7 @@ export default function StatusMonitor() {
   const [fail, setFail] = useState(false);
   const [period, setPeriod] = useState('today');
   const [mailMsg, setMailMsg] = useState(null);
+  const [discordMsg, setDiscordMsg] = useState(null);
   const [dnsCheck, setDnsCheck] = useState(null);
   const [open, setOpen] = useState(null);
   const load = useCallback(() => {
@@ -133,6 +134,12 @@ export default function StatusMonitor() {
       .then(j => setMailMsg(!j.ok ? j.error || 'Не получилось отправить'
         : `Письмо ушло ${VIA[j.via] || ''}, проверь почту (и папку «Спам»).${j.failed?.length ? ` Напрямую не получилось: ${j.failed[0]}` : ''}`))
       .catch(() => setMailMsg('Сервер не ответил'));
+  };
+  const testDiscord = () => {
+    setDiscordMsg('Отправляю…');
+    fetch('/api/admin/monitor/test-discord', { method: 'POST' }).then(r => r.json())
+      .then(j => setDiscordMsg(j.ok ? 'Сообщение ушло, проверь канал' : j.error || 'Не получилось отправить'))
+      .catch(() => setDiscordMsg('Сервер не ответил'));
   };
   const checkDns = () => {
     setDnsCheck({ loading: true });
@@ -254,15 +261,18 @@ export default function StatusMonitor() {
       </div>
 
       <div className="card span-12">
-        <h3>Почта и тревоги</h3>
+        <h3>Почта, Discord и тревоги</h3>
         <div className="st-kv">
           <span>Почта</span><b className={m.mail.configured ? 'pos' : 'neg'}>{m.mail.configured ? `шлёт на ${m.mail.to}` : 'не настроена'}</b>
           {m.mail.configured && <><span>Способ</span><b>{VIA[m.mail.transport] || m.mail.transport}{m.mail.from ? ` с ${m.mail.from}` : ''}{m.mail.fallback ? `, запасной — ${VIA[m.mail.fallback]}` : ''}</b></>}
-          <span>Сводка за сутки</span><b>{m.mail.configured ? `каждый день в 9:00${m.mail.digestDay ? `, последняя ${m.mail.digestDay.split('-').reverse().join('.')}` : ''}` : '—'}</b>
+          <span>Discord</span><b className={m.discord?.configured ? 'pos' : 'neg'}>{m.discord?.configured ? 'тревоги и сводка в канал' : 'не настроен'}</b>
+          <span>Сводка за сутки</span><b>{m.mail.configured || m.discord?.configured ? `каждый день в 9:00${m.mail.digestDay ? `, последняя ${m.mail.digestDay.split('-').reverse().join('.')}` : ''}` : '—'}</b>
         </div>
         {!m.mail.configured && <p className="muted small">Чтобы письма приходили, впиши в .env на сервере MAIL_DOMAIN (домен сайта) и MAIL_TO (куда слать) — письма пойдут напрямую с сервера, инструкция в docs/mail.md. Или SMTP_USER и SMTP_PASS (Gmail и пароль приложения). Без почты тревоги всё равно видны здесь.</p>}
-        <p className="muted small">Сразу пишу, если: сервер упал или откатил обновление, ключ Hypixel перестал работать, Hypixel молчит больше 15 минут, новая ошибка повторилась 5 раз за 10 минут, сервер ответил ошибкой 20 раз за 10 минут, кончился дневной лимит ИИ-советчика. Одна и та же тревога — не чаще раза в 3 часа.</p>
+        {!m.discord?.configured && <p className="muted small">Чтобы тревоги и сводка приходили в Discord, создай закрытый канал, в нём Настройки → Интеграции → Вебхуки → Копировать URL, и впиши его в .env на сервере: DISCORD_ALERTS_WEBHOOK.</p>}
+        <p className="muted small">Сразу пишу, если: сервер упал или откатил обновление, ключ Hypixel перестал работать или почти исчерпан, Hypixel молчит больше 15 минут или поставил ключ на паузу, новая ошибка повторилась 5 раз за 10 минут, сервер ответил ошибкой 20 раз за 10 минут, сайт или один адрес отвечает медленно, долго не хватает памяти или CPU, кончается диск, новая сборка сайта заметно потяжелела, кончился дневной лимит ИИ-советчика. Одна и та же тревога — не чаще раза в 3 часа.</p>
         {m.mail.configured && <p><button className="btn ghost small" onClick={testMail}>Отправить проверочное письмо</button>{mailMsg && <span className="muted small" style={{ marginLeft: 10 }}>{mailMsg}</span>}</p>}
+        {m.discord?.configured && <p><button className="btn ghost small" onClick={testDiscord}>Отправить проверку в Discord</button>{discordMsg && <span className="muted small" style={{ marginLeft: 10 }}>{discordMsg}</span>}</p>}
         {m.mail.transport === 'direct' && <p><button className="btn ghost small" onClick={checkDns}>Проверить DNS для прямой отправки</button></p>}
         {dnsCheck && <MailDns d={dnsCheck} />}
         {m.alerts.length > 0 && (
