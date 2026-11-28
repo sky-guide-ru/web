@@ -39,11 +39,12 @@ export function BankTab() {
         <h4>Как на самом деле работают проценты</h4>
         <ul>
           <li>Проценты приходят не каждый день, а <b>раз в сезон SkyBlock, то есть раз в 31 час</b>. Если ты был не в игре, начисление придёт при входе.</li>
-          <li>Процент ступенчатый: <b>2% на первые 10 млн</b>, 1% на следующие 10 млн, дальше 0,5%, 0,2% и 0,1% (зависит от счёта). Выше потолка баланс процентов не даёт совсем.</li>
+          <li>Процент ступенчатый: <b>2% на первые 10 млн</b>, 1% на следующие 10 млн, дальше 0,5%, 0,2%, 0,1% и меньше (зависит от счёта). Выше потолка баланс процентов не даёт совсем.</li>
+          <li>Вехи Музея поднимают проценты до +72%.{b.museumMult > 1 ? <> У тебя сейчас <b>+{Math.round((b.museumMult - 1) * 100)}%</b>: видно по прошлым начислениям, все суммы ниже уже с этим бонусом.</> : ' Бонус считается по прошлым начислениям в истории банка: пока их нет, суммы без него.'}</li>
           <li>При твоём балансе {coins(b.balance)} это <b>{coins(b.expected)} за начисление ≈ {coins(b.expectedPerDay)} в сутки</b>{b.expectedPerDay > 60_000 ? ', то есть больше, чем 50 тыс. в день' : ''}.</li>
           {b.coop && <li>Это общий Bank кооператива. Личный Bank каждого участника даёт ещё проценты по тем же ступеням, только всё в 5 раз меньше{b.personal > 0 ? `: у тебя ${coins(b.personal)} → +${coins(b.personalExpected)}` : ''}.</li>}
         </ul>
-        {b.last && <div className="muted small">Последнее начисление в истории банка: <b className="green">+{coins(b.last.amount)}</b> {ago(b.last.at)}{b.history.length > 1 ? ` · до этого: ${b.history.slice(1, 4).map(h => '+' + coins(h.amount)).join(', ')}` : ''}</div>}
+        {b.last && <div className="muted small">Последнее начисление в истории банка: <b className="green">+{coins(b.last.amount)}</b>{b.last.double ? ' (за два сезона сразу)' : ''} {ago(b.last.at)}{b.history.length > 1 ? ` · до этого: ${b.history.slice(1, 4).map(h => '+' + coins(h.amount) + (h.double ? ' (×2)' : '')).join(', ')}` : ''}</div>}
       </div>
 
       {b.tips.length > 0 && <div className="plan-summary"><img src="/api/texture/book" alt="" className="plan-ico" /><div>{b.tips.map((t, i) => <div key={i}>{t}</div>)}</div></div>}
@@ -64,7 +65,7 @@ export function BankTab() {
           ))}</tbody>
         </table>
       </div>
-      <div className="muted tiny" style={{ marginTop: 6 }}>Цена улучшения — монеты и предметы по ценам гайда 2021–22 (сейчас может отличаться), путь считается от твоего счёта. Luxurious и Palatial нужны, чтобы хранить больше, для них нужны ещё пожертвования в Музей; прибавку процентов у них не сверяли. Улучшать счёт — у Banker в Hub.</div>
+      <div className="muted tiny" style={{ marginTop: 6 }}>Цена улучшения — монеты и Enchanted Gold Block {b.blockPrice ? `по ${coins(b.blockPrice)} за блок (Bazaar сейчас)` : 'по ~120 тыс. за блок'}, путь считается от твоего счёта. Для каждого счёта нужны ещё вехи Музея и коллекция Gold. Улучшать счёт — у Banker в Hub. Ступени — по вики «Bank» (ноябрь 2026).</div>
     </div>
   );
 }
@@ -85,6 +86,8 @@ export function BitsTab({ openItem }) {
         <label>Ранг Fame: <select value={fame} onChange={e => setFame(+e.target.value)}>{r.ranks.map(x => <option key={x.idx} value={x.idx}>{x.name} (×{x.mult})</option>)}</select></label>
         <span className="muted tiny">Сайт не видит баланс Bits и Fame в данных профиля: посмотри их в игре (табло справа и меню Community Shop).</span>
       </div>
+
+      {r.cookieActive === false && <div className="mode-banner">Booster Cookie сейчас не активен, поэтому Bits не начисляются. Они начнут приходить после нового печенья: по {num(ck.bits)} за штуку при твоём ранге.</div>}
 
       <div className="stats-row">
         <Stat label="Booster Cookie" value={coins(ck.price)} sub={`даёт ${num(ck.bits)} Bits при твоём ранге`} accent="#f5c542" icon={<ItemIcon id="BOOSTER_COOKIE" size={28} />} />

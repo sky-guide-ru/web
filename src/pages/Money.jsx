@@ -145,8 +145,9 @@ function Count({ shown, total }) {
 function Crops() {
   // Farming Fortune запоминается: не нужно двигать ползунок при каждом заходе
   // Свой Fortune у каждого профиля: ползунок соседа не меняет твой расчёт
-  const [ffRaw, setFfStored] = useProfileStore('sb-farming-fortune', 1800);
-  const ff = Number(ffRaw) || 1800;
+  // Пока игрок не двигал ползунок, сервер берёт Fortune из профиля — ту же, что в «Методах»
+  const [ffRaw, setFfStored] = useProfileStore('sb-farming-fortune', null);
+  const stored = Number(ffRaw) || null;
   // Значение уходит и на сервер: по нему считаются «Методы» и советы о заработке (иначе там грубая оценка).
   // Только для своего профиля: на сервере это настройка владельца
   const setFf = v => {
@@ -155,7 +156,8 @@ function Crops() {
     clearTimeout(setFf.t);
     setFf.t = setTimeout(() => api('/market/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ farmingFortune: v }) }).catch(() => {}), 600);
   };
-  const { data } = useApi(`/market/crops?fortune=${ff}`, [], { keep: true });
+  const { data } = useApi(stored ? `/market/crops?fortune=${stored}` : '/market/crops', [], { keep: true });
+  const ff = stored || data?.[0]?.fortune || 1500;
   const max = data?.length ? Math.max(...data.map(c => c.perHour || 0)) || 1 : 1;
   return (
     <>
@@ -163,7 +165,7 @@ function Crops() {
         <span>Твоя Farming Fortune:</span>
         <input type="range" min="0" max="3000" step="25" value={ff} onChange={e => setFf(+e.target.value)} aria-label="Farming Fortune" />
         <b>{ff}</b>
-        <span className="muted">(посмотри в игре в меню Stats; расчёт при ~19,5 блока/с и 90% времени в фарме)</span>
+        <span className="muted">({stored ? 'своё значение' : 'по твоему снаряжению, как в «Методах»'}; точное число — в игре в меню Stats; расчёт при ~19,5 блока/с и 90% времени в фарме, только урожай без Pests и редких дропов)</span>
       </div>
       {data?.length ? (
         <div className="crop-bars">
@@ -187,9 +189,17 @@ function Crops() {
 
 // ---------- Флипы Bazaar ----------
 
-function Flips({ openItem }) {
+/** Свободные монеты профиля в млн: кошелёк + банк (кооп и личный). Нет данных — 50 млн. */
+const liquidM = m => {
+  const v = (Number(m?.purse) || 0) + (Number(m?.bank) || 0) + (Number(m?.personalBank) || 0);
+  return v > 0 ? Math.max(1, Math.round(v / 1e6)) : 50;
+};
+
+function Flips({ openItem, liquid = 50 }) {
   const [risky, setRisky] = useStored('flips-risky', false);
-  const [capital, setCapital] = useStored('flips-capital', 50);
+  // Капитал по умолчанию — твои монеты; своё число запоминается
+  const [capitalStored, setCapital] = useStored('flips-capital-v2', null);
+  const capital = capitalStored ?? liquid;
   const [cat, setCat] = useStored('flips-cat', '');
   const [band, setBand] = useStored('flips-band', '');
   const [minWeek, setMinWeek] = useStored('flips-week', '');
@@ -229,7 +239,7 @@ function Flips({ openItem }) {
     <>
       <div className="mt-filters">
         <input className="search mt-search" placeholder="Поиск товара…" value={q} onChange={e => setQ(e.target.value)} />
-        <label className="mt-pick"><span>Мой капитал, млн</span><input type="number" min="1" step="1" value={capital} onChange={e => setCapital(e.target.value)} /></label>
+        <label className="mt-pick" title="По умолчанию — твой кошелёк и банк"><span>Мой капитал, млн</span><input type="number" min="1" step="1" value={capital} onChange={e => setCapital(e.target.value)} /></label>
         <Pick label="Цена товара" value={band} onChange={setBand} options={PRICE_BANDS} />
         <Pick label="Оборот за неделю" value={minWeek} onChange={setMinWeek} options={[['', 'любой'], ['1000000000', 'от 1 млрд'], ['10000000000', 'от 10 млрд'], ['50000000000', 'от 50 млрд']]} />
         <Toggle checked={risky} onChange={setRisky}>Показать рискованные</Toggle>
@@ -244,8 +254,9 @@ function Flips({ openItem }) {
 
 // ---------- Крафт и Forge ----------
 
-function Crafts({ openItem }) {
+function Crafts({ openItem, liquid = Infinity }) {
   const { data } = useApi('/market/flips/craft?forge=1&limit=150', []);
+  const [affordable, setAffordable] = useStored('crafts-afford', true);
   const [kind, setKind] = useStored('crafts-kind', '');
   const [market, setMarket] = useStored('crafts-market', '');
   const [band, setBand] = useStored('crafts-band', '');
@@ -255,7 +266,8 @@ function Crafts({ openItem }) {
   const [q, setQ] = useState('');
   const rows = useMemo(() => (data || []).filter(c =>
     (!kind || c.kind === kind) && (!market || c.market === market) && inBand(c.cost, band) && (!hideLocked || !c.locked) && (!cat || c.category === cat)
-    && (showOdd || !c.suspicious) && (!q || lc(c.name).includes(lc(q)) || lc(c.id).includes(lc(q)))), [data, kind, market, band, hideLocked, showOdd, cat, q]);
+    && (!affordable || c.cost <= liquid * 1e6)
+    && (showOdd || !c.suspicious) && (!q || lc(c.name).includes(lc(q)) || lc(c.id).includes(lc(q)))), [data, kind, market, band, hideLocked, showOdd, cat, q, affordable, liquid]);
   if (!data) return <div className="loader"><div className="spinner" /></div>;
   if (!data.length) return <Empty>Выгодных крафтов не найдено (или цены ещё грузятся).</Empty>;
   const cols = [
@@ -301,6 +313,7 @@ function Crafts({ openItem }) {
         <Pick label="Тип" value={kind} onChange={setKind} options={[['', 'Крафт и Forge'], ['craft', 'Только крафт'], ['forge', 'Только Forge']]} />
         <Pick label="Где продавать" value={market} onChange={setMarket} options={[['', 'Везде'], ['Bazaar', 'Bazaar'], ['Auction House', 'Auction House']]} />
         <Pick label="Себестоимость" value={band} onChange={setBand} options={PRICE_BANDS} />
+        <Toggle checked={affordable} onChange={setAffordable}>{`По карману (до ${num(liquid)} млн)`}</Toggle>
         <Toggle checked={hideLocked} onChange={setHideLocked}>Только открытые рецепты</Toggle>
         <Toggle checked={showOdd} onChange={setShowOdd}>Показать подозрительные</Toggle>
       </div>
@@ -385,7 +398,7 @@ function Movers({ openItem }) {
   return (
     <>
       <Tabs value={period} onChange={setPeriod} tabs={[{ id: 'd1', label: 'За сутки' }, { id: 'd7', label: 'За неделю' }]} />
-      <div className="muted tiny" style={{ margin: '4px 0 8px' }}>Сравниваем с медианой цены вокруг начала периода. Скачки больше ±100% показываем только у товаров с оборотом от 1 млрд в неделю: на тонком рынке это обычно один ордер, а не движение цены.</div>
+      <div className="muted tiny" style={{ margin: '4px 0 8px' }}>Сравниваем с медианой цены вокруг начала периода. Скачки больше ±100% показываем только у товаров с оборотом от 1 млрд в неделю, а на аукционе — у вещей от 1 млн с 20+ продажами в сутки: на тонком рынке это обычно один лот или ордер, а не движение цены.</div>
       {all.length > 0 && (
         <>
           <div className="mt-filters">
@@ -769,8 +782,8 @@ export default function Money({ state: appState, sub }) {
         {st?.member?.mode && !st.member.mode.market && <div className="mode-banner">⚠️ Профиль {st.member.mode.label}: {st.member.mode.note}. Флипы скрыты, доход посчитан по ценам продажи NPC.</div>}
         {tab === 'methods' && <MoneyMethods openItem={openItem} />}
         {tab === 'crops' && <Crops />}
-        {tab === 'flips' && <Flips openItem={openItem} />}
-        {tab === 'crafts' && <Crafts openItem={openItem} />}
+        {tab === 'flips' && <Flips openItem={openItem} liquid={liquidM(st?.member)} />}
+        {tab === 'crafts' && <Crafts openItem={openItem} liquid={liquidM(st?.member)} />}
         {tab === 'snipes' && <Snipes openItem={openItem} pricesAt={st.pricesAt} />}
         {tab === 'movers' && <Movers openItem={openItem} />}
         {tab === 'bank' && <BankTab />}
