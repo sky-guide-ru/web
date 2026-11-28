@@ -6,7 +6,8 @@ import { ItemIcon } from '../components/ItemIcon.jsx';
 import { coins, num, useApi, api, useHashTab, saveLocal, friendlyError, useProfileStore, getView } from '../api.js';
 import { useApp } from '../App.jsx';
 import { BankTab, BitsTab } from './Wealth.jsx';
-import { RefsProvider, Rich } from '../guides/Rich.jsx'; // «подсказки по тексту», как в гайдах
+import { RefsProvider, Rich } from '../guides/Rich.jsx';
+import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 
 // ---------- общие помощники вкладки ----------
 
@@ -406,7 +407,6 @@ function ReqLine({ r }) {
   return <span className={`req-line ${r.status}`}><i /><span><Rich text={r.text} />{r.have && <span className="req-have"> — {r.have}</span>}{r.soft && r.status !== 'ok' ? <span className="req-have"> (желательно)</span> : ''}</span></span>;
 }
 
-const income = mt => mt.coinsPerHourRange ? `${coins(mt.coinsPerHourRange[0])}–${coins(mt.coinsPerHourRange[1])}/ч` : mt.coinsPerHour ? `~${coins(mt.coinsPerHour)}/ч` : null;
 const hours = h => (h < 1 ? 'меньше часа' : h < 48 ? `≈${Math.round(h)} ч` : `≈${Math.round(h / 24)} дн.`);
 const methodState = mt => (mt.ready ? 'ready' : mt.available ? 'soft' : mt.missingHard === 1 ? 'near' : 'locked');
 const STATE_TEXT = { ready: 'Можно начинать', soft: 'Можно, но с докупкой', near: 'Не хватает одного', locked: 'Пока закрыт' };
@@ -431,156 +431,199 @@ const fmtEvery = h => {
   return h >= 48 ? `${num(r)} ч (это ~${num(Math.round(h / 24))} сут. непрерывной игры)` : `${num(r)} ч`;
 };
 
-function MethodDetail({ mt, openItem }) {
-  const buys = [...(mt.upgrade || []).filter(u => u.cheapest).map(u => ({ text: u.text, cheapest: u.cheapest, owned: false })),
-    ...(mt.kit || []).filter(k => !k.capital)];
+const TAG_ICON = { Mining: 'DIAMOND_PICKAXE', Slayers: 'REVENANT_FLESH', Dungeons: 'WITHER_SKELETON_SKULL', 'Crimson Isle': 'MAGMA_CREAM', Fishing: 'FISHING_ROD', Farming: 'WHEAT', Торговля: 'GOLD_INGOT', Перепродажа: 'ANVIL', Мобы: 'IRON_SWORD', Ивенты: 'CAKE', Питомцы: 'BONE', Миньоны: 'COBBLESTONE', Сбор: 'JUNGLE_LOG', Rift: 'ENDER_EYE', Ежедневно: 'CLOCK' };
+const methodIcon = mt => mt.top?.[0]?.id || mt.breakdown?.[0]?.id || TAG_ICON[mt.tag] || 'GOLD_INGOT';
+/** Доля удачи 0..1 → стабильная и удачная части дохода в час */
+const luckParts = mt => (mt.luckShare != null && mt.coinsPerHour ? [mt.coinsPerHour * (1 - mt.luckShare), mt.coinsPerHour * mt.luckShare] : null);
+const pctDone = mt => (mt.future && mt.coinsPerHour ? Math.max(1, Math.min(100, Math.round(mt.coinsPerHour / mt.future * 100))) : null);
+
+function LuckBar({ mt }) {
+  const p = luckParts(mt);
+  if (!p) return null;
+  const st = Math.round((1 - mt.luckShare) * 100);
   return (
-    <div className="method-detail">
-      <section className="md-two">
-        <h5>Что это</h5>
-        <p className="small"><Rich text={mt.desc} /></p>
-        {mt.detail && <p className="small detail"><Rich text={mt.detail} /></p>}
-        {mt.xp && <p className="small"><span className="muted">Что прокачивается:</span> <Rich text={mt.xp} /></p>}
-      </section>
-      <section>
-        <h5>Требования и твой профиль</h5>
-        <div className="req">{mt.reqs.length ? mt.reqs.map((r, i) => <ReqLine key={i} r={r} />) : <span className="muted small">Особых требований нет.</span>}</div>
-      </section>
-      {mt.steps?.length > 0 && (
-        <section className="md-wide">
-          <h5>Как делать</h5>
-          <ol className="md-steps">{mt.steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
-        </section>
-      )}
-      <section>
-        <h5>Доход</h5>
-        <div className="md-big gold">{income(mt) || 'зависит от дня'}</div>
-        <p className="muted tiny">{mt.sourceText}{mt.coinsPerHourRange && mt.coinsPerHour ? `; ${mt.source === 'live' ? 'обычно' : 'середина'} ≈${coins(mt.coinsPerHour)}/ч` : ''}</p>
-        {mt.top?.length > 0 && (
-          <div className="md-top">{mt.top.map(t => (
-            <button key={t.id} className="mt-part" onClick={() => openItem(t.id)}><ItemIcon id={t.id} size={24} /><span>{t.name}</span><span className="gold tiny">{coins(t.perHour)}/ч</span></button>
-          ))}</div>
-        )}
-        {mt.marketNote && <p className="small gold">📈 {mt.marketNote}</p>}
-        {mt.mayorNote && <p className="small mt-mayor">🏛️ <Rich text={mt.mayorNote} /> <a className="link-btn tiny" href="#/events">мэр и календарь →</a></p>}
-      </section>
-      <section>
-        <h5>Что нужно для старта</h5>
-        {buys.length || mt.capital ? (
-          <ul className="md-kit">
-            {buys.map((k, i) => (
-              <li key={i} className={k.owned ? 'ok' : k.owned === false ? 'need' : ''}>
-                <span>{k.owned ? '✓ ' : k.owned === false ? '+ ' : '• '}<Rich text={k.text} /></span>
-                {k.owned ? <span className="muted tiny">уже есть</span>
-                  : k.cheapest ? <button className="link-btn tiny" onClick={() => openItem(k.cheapest.id)}>{k.cheapest.name}: от {coins(k.cheapest.price)}{k.note ? ` (${k.note})` : ''}</button> : null}
-              </li>
-            ))}
-            {(mt.kit || []).filter(k => k.capital).map((k, i) => <li key={'c' + i}><span>• <Rich text={k.text} /></span><span className="tiny">от {coins(k.capital)}</span></li>)}
-          </ul>
-        ) : <p className="small muted">Ничего докупать не нужно.</p>}
-        <div className="md-sum">
-          <span>Вложить: <b>{mt.startCost ? coins(mt.startCost) : '0'}</b>{mt.capital ? <span className="muted tiny"> (из них {coins(mt.capital)} — оборотные, вернутся)</span> : ''}</span>
-          {mt.paybackHours != null && <span>Покупки окупятся: <b>{hours(mt.paybackHours)}</b> игры</span>}
-        </div>
-      </section>
-      {mt.risks?.length > 0 && (
-        <section>
-          <h5>Риски <span className={`mt-risk ${RISK_CLS[mt.risk] || ''}`}>{mt.riskText}</span></h5>
-          <ul className="md-risks">{mt.risks.map((r, i) => <li key={i}><Rich text={r} /></li>)}</ul>
-        </section>
-      )}
-      {mt.breakdown?.length > 0 && (
-        <section className="md-wide">
-          <h5>Откуда доход: шансы с вики × цены сейчас</h5>
-          <div className="md-break-wrap">
-            <table className="md-break">
-              <thead><tr><th>Предмет</th><th>Шанс</th><th>Кол-во</th><th>Цена</th>{mt.breakdown.some(b => b.cost) && <th>Открыть</th>}<th>В среднем за {mt.breakdownUnit || 'раз'}</th>{mt.breakdown.some(b => b.perHour != null) && <th>В час</th>}</tr></thead>
-              <tbody>{mt.breakdown.map(b => (
-                <tr key={b.id} className={b.rare ? 'rare' : ''}>
-                  <td><button className="link-btn" onClick={() => openItem(b.id)}><ItemIcon id={b.id} size={20} /> {b.name}</button></td>
-                  <td>{fmtChance(b.chance)}</td>
-                  <td>{b.qty ? num(Math.round(b.qty * 10) / 10) : '1'}</td>
-                  <td>{coins(b.unit)}</td>
-                  {mt.breakdown.some(x => x.cost) && <td>{b.cost ? coins(b.cost) : '—'}</td>}
-                  <td className="gold">{coins(b.perKill)}</td>
-                  {mt.breakdown.some(x => x.perHour != null) && <td className="gold">{b.perHour != null ? coins(b.perHour) : '—'}</td>}
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-          <RareDrops mt={mt} openItem={openItem} />
-          {mt.meter && <NucleusMeter meter={mt.meter} openItem={openItem} />}
-          <p className="muted tiny">«За раз» — за одного босса, моба или заход. Редкие дропы (шанс меньше 5%) выделены: это удача, в среднем за долгий срок. Для сундуков учтено, что платный сундук открывают, только если предмет дороже цены открытия.</p>
-        </section>
-      )}
-      {mt.dropPrices?.length > 0 && (
-        <section className="md-wide">
-          <h5>Что падает и почём сейчас</h5>
-          <div className="drops">
-            {mt.dropPrices.map(d => (
-              <div key={d.id} className="drop" onClick={() => openItem(d.id)} title={d.name}><ItemIcon id={d.id} size={30} /><span className="tiny drop-name">{d.name}</span><span className="tiny">{coins(d.price)}</span>{d.d7 != null && <span className={`tiny ${d.d7 >= 0 ? 'green' : 'red'}`} title="изменение за неделю">{d.d7 >= 0 ? '▲' : '▼'}{Math.abs(d.d7).toFixed(0)}%</span>}</div>
-            ))}
-          </div>
-        </section>
-      )}
+    <>
+      <div className="mc-luck" aria-hidden="true"><i className="st" style={{ width: `${st}%` }} /><i className="lk" style={{ width: `${100 - st}%` }} /></div>
+      <div className="mc-luck-t tiny muted">{mt.luckShare === 0 ? <span>весь доход стабильный</span> : <><span>{p[0] < 1000 ? 'почти всё — удача' : `стабильно ${coins(p[0])}`}</span><span>удача {coins(p[1])}</span></>}</div>
+    </>
+  );
+}
+
+function Basis({ mt, max = 3 }) {
+  const b = mt.basis || [];
+  if (!b.length) return null;
+  const own = b.filter(x => !x.typical), typ = b.filter(x => x.typical);
+  return (
+    <div className="mc-basis tiny">
+      {own.length > 0 && <><span className="mc-own me">твоё</span><b>{own.slice(0, max).map(x => x.text).join(' · ')}</b></>}
+      {typ.length > 0 && <span className="mc-own typ">{typ[0].text}</span>}
     </div>
   );
 }
 
 function MethodCard({ mt, onOpen }) {
   const st = methodState(mt);
-  // Закрытый метод: сначала то, без чего не пустят; открытый с докупкой — чего желательно добавить
   const lacking = st === 'ready' ? [] : (mt.reqs || []).filter(r => r.status === (mt.available ? 'soft' : 'no')).map(r => r.text);
+  const range = mt.coinsPerHourRange && mt.coinsPerHourRange[1] > mt.coinsPerHourRange[0] * 1.1 && !mt.future;
   return (
-    // Вся карточка — кнопка: разбор метода открывается окном поверх страницы
+    // Вся карточка — кнопка: окно способа открывается поверх страницы
     <div className={`method method-click ${mt.available ? 'ok' : 'locked'}`} id={`method-${mt.id}`} role="button" tabIndex={0}
-      aria-haspopup="dialog" aria-label={`${mt.title}: открыть разбор`}
+      aria-haspopup="dialog" aria-label={`${mt.title}: открыть окно способа`}
       onClick={onOpen} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }}>
       <div className="method-head"><h4>{mt.title}</h4><Badge>{mt.tag}</Badge></div>
-      <div className={`method-state ${st}`}>{STATE_TEXT[st]}{lacking.length ? `: ${lacking.slice(0, 2).join(', ')}${lacking.length > 2 ? '…' : ''}` : ''}</div>
-      {income(mt) && <div className="income">{income(mt)}{mt.sourceText && <span className="income-src">{mt.sourceText}</span>}</div>}
-      {mt.mayorNote && <div className={`mt-mayor-badge ${mt.mayorFactor && mt.mayorFactor < 1 ? 'down' : ''}`} title={mt.mayorNote}>🏛️ {mt.mayorFactor ? `мэр: доход ${mt.mayorFactor > 1 ? '+' : '−'}${Math.round(Math.abs(mt.mayorFactor - 1) * 100)}%` : 'мэр помогает этому методу'}</div>}
-      <div className="method-facts">
-        {mt.effortText && <span title="Сколько внимания нужно">{mt.effortText}</span>}
-        {mt.riskText && <span className={`mt-risk ${RISK_CLS[mt.risk] || ''}`} title="Риск уйти в минус">риск {mt.riskText}</span>}
-        <span title="Сколько вложить на старте (докупить и держать в обороте)">{mt.startCost ? `старт ${coins(mt.startCost)}` : 'без вложений'}</span>
-        {mt.paybackHours != null && <span title="За сколько часов игры отобьются покупки">окупится {hours(mt.paybackHours)}</span>}
-      </div>
-      {mt.reqTotal > 0 && (
-        <div className="method-reqbar" title={`Выполнено требований: ${mt.reqDone} из ${mt.reqTotal}`}>
-          <div style={{ width: `${(mt.reqDone / mt.reqTotal) * 100}%` }} /><span className="tiny muted">требования {mt.reqDone}/{mt.reqTotal}</span>
+      {mt.coinsPerHour ? (
+        <div className="mc-nums">
+          <div><div className="mc-l">Сейчас</div><div className="mc-v">{coins(mt.coinsPerHour)}</div></div>
+          {mt.future
+            ? <div className="mc-f"><div className="mc-l">Если доулучшить</div><div className="mc-v">{coins(mt.future)}</div><div className="mc-s">{mt.upgrades?.[0]?.title}</div></div>
+            : <div className="mc-f"><div className="mc-l">в час</div><div className="mc-s">{range ? `от ${coins(mt.coinsPerHourRange[0])} до ${coins(mt.coinsPerHourRange[1])}` : mt.source === 'personal' ? 'по твоим сессиям' : mt.source === 'estimate' ? 'ориентир' : ''}</div></div>}
         </div>
-      )}
-      <p className="muted small">{mt.desc}</p>
-      <div className="req">{(mt.reqs || []).map((r, i) => <ReqLine key={i} r={r} />)}</div>
-      <span className="method-more" aria-hidden="true">Как начать, сколько вложить и риски →</span>
+      ) : <div className="mc-nums"><div><div className="mc-l">Доход</div><div className="mc-v muted">зависит от дня</div></div></div>}
+      <LuckBar mt={mt} />
+      <Basis mt={mt} />
+      {mt.mayorNote && <div className={`mt-mayor-badge ${mt.mayorFactor && mt.mayorFactor < 1 ? 'down' : ''}`} title={mt.mayorNote}>🏛️ {mt.mayorFactor ? `мэр: доход ${mt.mayorFactor > 1 ? '+' : '−'}${Math.round(Math.abs(mt.mayorFactor - 1) * 100)}%` : 'мэр помогает этому способу'}</div>}
+      <div className="mc-meta">
+        <span className={`mc-m ${st === 'ready' ? 'ok' : st === 'locked' ? 'no' : ''}`}>{st === 'ready' ? '✓ ' : ''}{STATE_TEXT[st]}{lacking.length ? `: ${lacking[0]}${lacking.length > 1 ? '…' : ''}` : ''}</span>
+        {mt.effortText && <span className="mc-m">{mt.effortText}</span>}
+        {mt.riskText && <span className={`mc-m ${RISK_CLS[mt.risk] || ''}`}>риск {mt.riskText}</span>}
+        <span className="mc-m">{mt.startCost ? `старт ${coins(mt.startCost)}` : 'без вложений'}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Окно способа в стиле карточки предмета: шапка, 4 плашки, «посчитано с», расчёт, шаги; справа — «Как поднять доход до максимума». */
+function MethodView({ mt, openItem, onClose }) {
+  const st = methodState(mt);
+  const buys = [...(mt.upgrade || []).filter(u => u.cheapest).map(u => ({ text: u.text, cheapest: u.cheapest, owned: false })),
+    ...(mt.kit || []).filter(k => !k.capital && k.owned === false && k.cheapest)];
+  const owned = (mt.kit || []).filter(k => k.owned);
+  const p = luckParts(mt);
+  const done = pctDone(mt);
+  const goGuide = g => { onClose(); openNewsLink(g.path, g.anchor); };
+  const income1 = mt.coinsPerHour ? coins(mt.coinsPerHour) : null;
+  const totalCost = (mt.upgrades || []).reduce((a, u) => a + (u.cost || 0), 0);
+  return (
+    <div className="method-pane">
+      <div className="item-view-head">
+        <ItemIcon id={methodIcon(mt)} size={96} />
+        <div>
+          <h2>{mt.title}</h2>
+          <div className="muted">{mt.tag}{mt.effortText ? ` · ${mt.effortText}` : ''}</div>
+          <div className={`small method-state ${st}`}>{st === 'ready' ? '✔ ' : ''}{STATE_TEXT[st]}</div>
+          <div className="price-tags">
+            {income1 && <Badge color="#f5c542">Сейчас {income1}/ч</Badge>}
+            {mt.future && <Badge color="#4ade80">С улучшениями {coins(mt.future)}/ч</Badge>}
+            {mt.mayorNote && <Badge color="#a78bfa">🏛️ {mt.mayorFactor ? `мэр ${mt.mayorFactor > 1 ? '+' : '−'}${Math.round(Math.abs(mt.mayorFactor - 1) * 100)}%` : 'мэр помогает'}</Badge>}
+          </div>
+          {owned.length > 0 && <div className="owned small">✔ У тебя: {owned.map(k => k.text).join(', ')}</div>}
+        </div>
+      </div>
+      <div className="item-props">
+        <div className="ip-cell"><div className="ip-label">Сейчас</div><div className="ip-val gold">{income1 ? `${income1}/ч` : 'зависит от дня'}</div></div>
+        <div className="ip-cell"><div className="ip-label">С улучшениями</div><div className="ip-val">{mt.future ? <span className="green">{coins(mt.future)}/ч</span> : <span className="muted">—</span>}</div></div>
+        <div className="ip-cell"><div className="ip-label">Стабильно / удача</div><div className="ip-val">{p ? (mt.luckShare === 0 ? 'весь стабильный' : `${Math.round((1 - mt.luckShare) * 100)}% / ${Math.round(mt.luckShare * 100)}%`) : '—'}</div></div>
+        <div className="ip-cell"><div className="ip-label">Вложить на старте</div><div className="ip-val">{mt.startCost ? coins(mt.startCost) : 'нет'}</div></div>
+      </div>
+      <p className="desc-ru"><Rich text={mt.desc} /></p>
+      <div className="item-view-body">
+        <div>
+          {mt.basis?.length > 0 && (<>
+            <h4 className="sub-h">Посчитано с твоими вещами</h4>
+            <div className="mm-chips">{mt.basis.map((b, i) => b.item
+              ? <button key={i} className="chip have" onClick={() => openItem(b.item)}>✓ {b.text}</button>
+              : <span key={i} className={`chip ${b.typical ? '' : 'have'}`}>{b.typical ? '' : '✓ '}{b.text}</span>)}</div>
+          </>)}
+          {mt.detail && (<><h4 className="sub-h">Как посчитано</h4><p className="small mm-detail"><Rich text={mt.detail} /></p></>)}
+          {mt.top?.length > 0 && !mt.breakdown?.length && (
+            <div className="mm-calc">{mt.top.map(t => (
+              <div key={t.id} className="mm-cr"><button className="link-btn" onClick={() => openItem(t.id)}><ItemIcon id={t.id} size={20} /> {t.name}</button><b>{coins(t.perHour)}/ч</b></div>
+            ))}</div>
+          )}
+          {mt.steps?.length > 0 && (<>
+            <h4 className="sub-h">Как делать — пошагово</h4>
+            <ol className="mm-how">{mt.steps.map((s, i) => <li key={i}><span className="mm-how-n">{i + 1}</span><div className="grow small"><Rich text={s} /></div></li>)}</ol>
+          </>)}
+          {(buys.length > 0 || mt.capital > 0) && (
+            <details className="obtain-more" open={!mt.available || buys.length > 0}>
+              <summary className="sub-h">Что докупить для старта</summary>
+              <div className="mm-calc">
+                {buys.map((k, i) => <div key={i} className="mm-cr"><span><Rich text={k.text} /></span><button className="link-btn" onClick={() => openItem(k.cheapest.id)}>{k.cheapest.name}: {coins(k.cheapest.price)}</button></div>)}
+                {(mt.kit || []).filter(k => k.capital).map((k, i) => <div key={'c' + i} className="mm-cr"><span><Rich text={k.text} /></span><b>{coins(k.capital)}</b></div>)}
+                {mt.paybackHours != null && <div className="mm-cr tot"><span>Покупки окупятся</span><b>{hours(mt.paybackHours)} игры</b></div>}
+              </div>
+            </details>
+          )}
+          {mt.xp && <details className="obtain-more"><summary className="sub-h">Что прокачивается</summary><p className="small"><Rich text={mt.xp} /></p></details>}
+        </div>
+        <div>
+          {mt.upgrades?.length > 0 && (<>
+            <h4 className="sub-h">Как поднять доход до максимума</h4>
+            <div className="upg">
+              <div className="upg-head">
+                <div className="progress-wrap">
+                  <div className="progress-labels"><span>Выжато на {done}%</span><span className="muted">по гайдам</span></div>
+                  <div className="progress"><div className="progress-fill" style={{ width: `${done}%`, background: 'linear-gradient(90deg,#4ade80,#f5c542)' }} /></div>
+                </div>
+                <div className="small">До максимума: <b className="gold">+{coins(mt.future - mt.coinsPerHour)}/ч</b>{mt.futurePayback ? ` · окупится за ${hours(mt.futurePayback)}` : ''}{totalCost ? ` · вложить ≈${coins(totalCost)}` : ''}</div>
+              </div>
+              <ol className="upg-list">{mt.upgrades.map((u, i) => (
+                <li key={i} className="upg-step mm-upg">
+                  <span className="upg-num">{i + 1}</span>
+                  <div className="grow">
+                    <div className="upg-title">{u.item ? <button className="gref gref-item mm-ref" onClick={() => openItem(u.item)}>{u.title}</button> : u.title}</div>
+                    {u.why && <div className="muted tiny"><Rich text={u.why} /></div>}
+                    <div className="upg-gain tiny">+{coins(u.gainPerHour)}/ч</div>
+                    {u.need && <div className="muted tiny">Что нужно: <Rich text={u.need} /></div>}
+                    {u.guide && <a className="link-btn tiny" href={`#/${u.guide.path}`} onClick={e => { e.preventDefault(); goGuide(u.guide); }}>{u.guide.text} ›</a>}
+                  </div>
+                  <div className="upg-cost">{u.cost ? coins(u.cost) : u.free || 'бесплатно'}<div className="tiny muted">{u.paybackHours ? `окупится за ${hours(u.paybackHours)}` : u.cost ? '' : 'бесплатно'}</div></div>
+                </li>
+              ))}</ol>
+            </div>
+          </>)}
+          {mt.breakdown?.length > 0 && (
+            <details className="obtain-more" open>
+              <summary className="sub-h">Откуда деньги</summary>
+              <div className="mm-calc">{mt.breakdown.map(b => (
+                <div key={b.id} className="mm-cr">
+                  <span><button className="link-btn" onClick={() => openItem(b.id)}><ItemIcon id={b.id} size={20} /> {b.name}</button>{b.rare && <Badge color="#f5c542">удача</Badge>}
+                    <div className="tiny muted">шанс {fmtChance(b.chance)} за {mt.breakdownUnit || 'раз'}{fmtEvery(b.everyHours) ? `, в среднем раз в ${fmtEvery(b.everyHours)}` : ''}</div></span>
+                  <b>{b.perHour != null ? `${coins(b.perHour)}/ч` : coins(b.perKill)}</b>
+                </div>
+              ))}</div>
+              <p className="muted tiny">Шансы с вики × цены сейчас. «Удача» — шанс меньше 5%: в среднем за долгий срок, а не каждый час.</p>
+            </details>
+          )}
+          {mt.meter && <details className="obtain-more"><summary className="sub-h">RNG-метр</summary><NucleusMeter meter={mt.meter} openItem={openItem} /></details>}
+          {mt.reqs?.length > 0 && (
+            <details className="obtain-more" open={!mt.available}>
+              <summary className="sub-h">Требования · {mt.reqDone}/{mt.reqTotal}</summary>
+              <div className="req">{mt.reqs.map((r, i) => <ReqLine key={i} r={r} />)}</div>
+            </details>
+          )}
+          {mt.risks?.length > 0 && (
+            <details className="obtain-more">
+              <summary className="sub-h">Риски{mt.riskText ? ` · ${mt.riskText}` : ''}</summary>
+              <ul className="md-risks">{mt.risks.map((r, i) => <li key={i}><Rich text={r} /></li>)}</ul>
+            </details>
+          )}
+          {mt.dropPrices?.length > 0 && (
+            <details className="obtain-more">
+              <summary className="sub-h">Что падает и почём сейчас</summary>
+              <div className="drops">{mt.dropPrices.map(d => (
+                <div key={d.id} className="drop" onClick={() => openItem(d.id)} title={d.name}><ItemIcon id={d.id} size={30} /><span className="tiny drop-name">{d.name}</span><span className="tiny">{coins(d.price)}</span>{d.d7 != null && <span className={`tiny ${d.d7 >= 0 ? 'green' : 'red'}`} title="изменение за неделю">{d.d7 >= 0 ? '▲' : '▼'}{Math.abs(d.d7).toFixed(0)}%</span>}</div>
+              ))}</div>
+            </details>
+          )}
+          <p className="muted tiny mm-src">{mt.sourceText}{mt.marketNote ? `. ${mt.marketNote}` : ''}</p>
+        </div>
+      </div>
     </div>
   );
 }
 
 /** Разбор метода в окне поверх страницы: Esc и клик мимо закрывают, Tab ходит внутри окна. */
-/** Редкие дропы отдельно: шанс, цена, как часто в среднем выпадают и сколько дают в час в среднем за долгий срок. */
-function RareDrops({ mt, openItem }) {
-  const rare = (mt.breakdown || []).filter(b => b.rare && b.unit > 0).sort((a, b) => (b.unit || 0) - (a.unit || 0));
-  if (!rare.length) return null;
-  const meter = /^(slayer-|dungeon-)/.test(mt.id);
-  return (
-    <div className="md-rare">
-      <h5>Редкие дропы: удача</h5>
-      <ul>{rare.map(b => {
-        const every = fmtEvery(b.everyHours);
-        return (
-          <li key={b.id}>
-            <button className="link-btn" onClick={() => openItem(b.id)}><ItemIcon id={b.id} size={20} /> {b.name}</button>
-            <span>шанс {fmtChance(b.chance)} за {mt.breakdownUnit || 'раз'}, цена {coins(b.unit)}{every ? `, в среднем раз в ${every}` : ''}{b.perHour != null ? `; в доход за час входит ${coins(b.perHour)}` : ''}</span>
-          </li>
-        );
-      })}</ul>
-      <p className="muted tiny"><Rich text={'Это среднее за долгий срок: пока предмет не выпал, ты его не получаешь, а когда выпадет — получаешь всю цену сразу. Дропы реже раза в сутки рынок всегда купит, поэтому лимит продаж их не режет.' + (mt.meter ? ' Шансы в таблице — без RNG-метра; с метром выбранная цель выпадает чаще, это посчитано ниже и уже входит в доход.' : '') + (meter ? ' RNG-метр (у слееров с T3, в данжах — за заходы) копится, пока предмет не выпал, и гарантирует его, когда заполнится: реальное ожидание выбранного предмета короче среднего здесь. Точные требования метра для каждого предмета вики сейчас не отдаёт, поэтому в доход он не добавлен.' : '')} /></p>
-    </div>
-  );
-}
-
 /** Как в игре: шанс выбранного предмета растёт в 1 + 2 × заполнение раз, на полной шкале — гарантия. Считает остаток цикла с текущего места. */
 const runsWord = n => (n % 10 === 1 && n % 100 !== 11 ? 'ран' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'рана' : 'ранов');
 const dec = x => x.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
@@ -658,19 +701,12 @@ function MethodModal({ mt, refs, onClose, openItem }) {
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, [onClose]);
-  const st = methodState(mt);
   // в body: у страницы бывают анимации с transform, и position: fixed внутри них уезжает
   return createPortal(
     <div className="modal-bg method-modal-bg" onClick={onClose}>
       <div className="modal card method-modal" role="dialog" aria-modal="true" aria-label={mt.title} tabIndex={-1} ref={box} onClick={e => e.stopPropagation()}>
-        <header className="mm-head">
-          <div className="mm-title">
-            <div className="mm-name"><h3>{mt.title}</h3><Badge>{mt.tag}</Badge></div>
-            <div className={`method-state ${st}`}>{STATE_TEXT[st]}</div>
-          </div>
-          <button className="x-btn mm-x" onClick={onClose} aria-label="Закрыть">×</button>
-        </header>
-        <RefsProvider refs={refs}><MethodDetail mt={mt} openItem={openItem} /></RefsProvider>
+        <div className="modal-tools"><button className="x-btn modal-x" onClick={onClose} aria-label="Закрыть">×</button></div>
+        <RefsProvider refs={refs}><MethodView mt={mt} openItem={openItem} onClose={onClose} /></RefsProvider>
       </div>
     </div>,
     document.body,

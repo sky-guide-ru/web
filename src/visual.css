@@ -578,45 +578,70 @@ img[src*="/api/texture/"], img.gsearch-head, .avatar { image-rendering: pixelate
 .method-modal-bg { z-index: calc(var(--z-modal) - 1); background: rgba(4,5,10,.82); } /* карточка предмета из разбора ложится поверх */
 .method-modal { width: min(1040px, 100%); padding: var(--sp-6); background: var(--surface-pop); border-color: rgba(124,92,255,.28); box-shadow: 0 24px 64px rgba(0,0,0,.6); }
 .method-modal::before { display: none; }
-.mm-head { display: flex; align-items: flex-start; gap: var(--sp-4); padding-bottom: var(--sp-4); border-bottom: 1px solid var(--card-b); }
-.mm-title { flex: 1; min-width: 0; }
-.mm-name { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); }
-.mm-name h3 { margin: 0; font-size: var(--fs-xl); line-height: 1.3; }
-.mm-head .method-state { margin-top: var(--sp-1); font-size: var(--fs-md); }
-.mm-x { background: rgba(255,255,255,.04); border: 1px solid var(--card-b); width: 36px; height: 36px; }
-.mm-x:hover { background: rgba(124,92,255,.2); border-color: rgba(124,92,255,.5); }
-.method.open { grid-column: 1 / -1; transform: none; opacity: 1; border-color: rgba(124,92,255,.45); }
-.method.open:hover { transform: none; }
-.method-detail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
-.method-detail section { min-width: 0; padding: var(--sp-4); border-radius: var(--r-lg); background: rgba(255,255,255,.03); border: 1px solid var(--card-b); }
-.method-detail .md-two { grid-column: span 2; }
-.method-detail .md-wide { grid-column: 1 / -1; }
-.method-detail h5 { margin: 0 0 var(--sp-3); min-height: 20px; font-size: var(--fs-sm); line-height: 20px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; }
-.method-detail h5 .mt-risk { line-height: 18px; padding-top: 0; padding-bottom: 0; }
-.method-detail p { margin: 0 0 6px; line-height: 1.5; }
-.md-steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 13px; line-height: 1.5; }
-.md-steps li::marker { color: var(--accent2); font-weight: 700; }
+/* Карточка способа: «Сейчас» и «Если доулучшить», полоса стабильно/удача, «твоё» — с чем посчитано */
+.method.ok { border-color: rgba(74,222,128,.3); box-shadow: 0 0 0 1px rgba(74,222,128,.06), 0 0 22px -6px rgba(74,222,128,.35); }
+.method.ok:hover { border-color: rgba(74,222,128,.55); }
+.method-click { gap: 9px; }
+.method-click .method-head { align-items: flex-start; }
+.method-click .method-head h4 { line-height: 1.3; }
+.method-click .badge, .mc-m, .mc-own { white-space: nowrap; }
+.mc-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mc-l { font-size: 11.5px; color: var(--muted); }
+.mc-v { font-size: 21px; font-weight: 800; letter-spacing: -.3px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.mc-f .mc-v { color: var(--green); font-size: 17px; padding-top: 3px; }
+.mc-s { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.method.locked .mc-v { color: #b9a46a; }
+.mc-luck { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.06); }
+.mc-luck i { display: block; }
+.mc-luck .st { background: linear-gradient(90deg, #4ade80, #a3e635); }
+.mc-luck .lk { background: linear-gradient(90deg, #facc15, var(--gold)); }
+.mc-luck-t { display: flex; justify-content: space-between; margin-top: -4px; }
+.mc-basis { color: var(--muted); line-height: 1.5; }
+.mc-basis b { color: #cdd3ff; font-weight: 500; }
+.mc-own { font-size: 10.5px; padding: 1px 6px; border-radius: 5px; margin-right: 6px; display: inline-block; }
+.mc-own.me { background: rgba(74,222,128,.15); color: var(--green); }
+.mc-own.typ { background: rgba(139,144,176,.18); color: var(--muted); margin-left: 6px; }
+.mc-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+.mc-m { font-size: 11.5px; border-radius: 7px; padding: 2px 7px; background: rgba(255,255,255,.05); color: var(--muted); }
+.mc-m.ok { color: var(--green); background: rgba(74,222,128,.1); }
+.mc-m.no { color: var(--red); background: rgba(248,113,113,.1); }
+.mc-m.low { color: var(--green); } .mc-m.mid { color: var(--gold); } .mc-m.high { color: var(--red); }
+/* Окно способа — как карточка предмета (Wiki.jsx ItemView): шапка, 4 плашки, две колонки, «Как улучшить до максимума» */
+.method-pane .item-view-head .method-state { margin-top: 2px; }
+.method-pane .item-props { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.method-pane .item-view-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.mm-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.mm-chips .chip { cursor: default; }
+.chip.have { color: var(--green); border-color: rgba(74,222,128,.3); }
+button.chip.have { cursor: pointer; } button.chip.have:hover { background: rgba(74,222,128,.1); }
+.mm-detail { line-height: 1.5; margin: 0; color: #cfd4f2; }
+.mm-calc { display: flex; flex-direction: column; margin-top: 6px; }
+.mm-cr { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--card-b); font-size: 13px; }
+.mm-cr:last-child { border-bottom: 0; }
+.mm-cr b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mm-cr.tot { font-weight: 700; } .mm-cr.tot b { color: var(--green); }
+.mm-cr .badge { margin-left: 6px; }
+.mm-cr .link-btn { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.mc-m { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mm-how { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.mm-how li { display: flex; gap: 10px; padding: 8px 10px; border-radius: var(--r-md, 10px); background: rgba(255,255,255,.03); border-left: 3px solid var(--accent2); line-height: 1.5; }
+.mm-how-n { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: rgba(34,211,238,.18); color: #a5f3fc; flex: none; }
+.mm-upg { align-items: flex-start; }
+.mm-ref { background: none; border: 0; padding: 0; font: inherit; color: inherit; font-weight: 600; text-align: left; }
+.method-pane .upg-cost { min-width: 84px; text-align: right; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.method-pane .upg-cost .tiny { font-weight: 400; }
+.method-pane .upg-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.method-pane .md-meter { margin-top: 6px; }
+.mm-src { margin-top: 14px; }
 .md-risks { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; display: grid; gap: 4px; }
 .md-risks li::marker { color: var(--gold); }
-.md-big { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.md-kit { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; font-size: 13px; }
-.md-kit li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
-.md-kit li.ok { color: var(--green); } .md-kit li.need > span:first-child { color: var(--accent2); }
-.md-sum { display: flex; flex-direction: column; gap: 2px; font-size: 13px; padding-top: 8px; border-top: 1px solid var(--card-b); }
-.md-sum b { font-variant-numeric: tabular-nums; }
-.method-detail .drops { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--sp-2); margin-top: 0; padding-top: 0; border-top: 0; }
-.method-detail .drop { justify-content: flex-start; text-align: center; padding: var(--sp-2); background: rgba(255,255,255,.02); }
-.method-detail .drop .drop-name { min-height: 2.6em; display: flex; align-items: center; line-height: 1.3; }
-.method-detail .md-big { line-height: 1.2; margin-bottom: var(--sp-1); }
-@media (max-width: 860px) {
-  .method-detail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .method-detail .md-two { grid-column: 1 / -1; }
-}
-@media (max-width: 560px) {
+.method-pane .drops { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-2); }
+.method-pane .drop { justify-content: flex-start; text-align: center; padding: var(--sp-2); background: rgba(255,255,255,.02); }
+@media (max-width: 800px) { .method-pane .item-view-body { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
   .method-modal { padding: var(--sp-4); }
-  .method-detail { grid-template-columns: minmax(0, 1fr); }
-  .method-detail section { padding: var(--sp-3); }
-  .method-detail .drops { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .method-pane .item-props { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .method-pane .item-view-head img, .method-pane .item-view-head canvas { width: 64px; height: 64px; }
 }
 
 /* Телефон: таблицы заработка — карточками с подписями, фильтры в две колонки */
