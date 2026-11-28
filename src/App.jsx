@@ -50,12 +50,13 @@ const LOAD = {
   wiki: (() => import('./pages/Wiki.jsx')),
   news: (() => import('./pages/News.jsx')),
   feedback: (() => import('./pages/FeedbackAdmin.jsx')),
+  discordbot: (() => import('./pages/DiscordBot.jsx')),
   chat: (() => import('./components/LiveAdvisor.jsx')),
 };
 const L = id => lazy(chunk(LOAD[id]));
 const Overview = L('overview'), Roadmap = L('roadmap'), Skills = L('skills'), Gear = L('gear'), Accessories = L('accessories'), Pets = L('pets'),
   Museum = L('museum'), Stash = L('stash'), Collections = L('collections'), Minions = L('minions'), Guides = L('guides'), Events = L('events'),
-  Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback');
+  Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot');
 const ItemModal = lazy(chunk(() => LOAD.wiki().then(m => ({ default: m.ItemModal }))));
 const ChatDock = lazy(chunk(() => LOAD.chat().then(m => ({ default: m.ChatDock }))));
 // Остальные страницы — в простое браузера, чтобы переход по меню был мгновенным. При экономии трафика не грузим заранее
@@ -102,6 +103,7 @@ const PAGES = [
   // Панель сервера — только владельцу (гостю и друзьям пункта нет)
   ...(me.admin && !me.guest ? [
     { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: Status, free: true },
+    { id: 'discordbot', label: 'Discord-бот', icon: 'name_tag', fb: '🤖', C: DiscordBot, free: true },
     { id: 'feedback', label: 'Отзывы', icon: 'writable_book', fb: '✉', C: FeedbackAdmin, free: true },
   ] : []),
 ];
