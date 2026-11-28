@@ -947,7 +947,10 @@ table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; min-width
 .st-scroll h4 + .st-log { margin-top: 6px; }
 /* Заголовки списков прилипают к верху окна прокрутки: строки уходят под них, а не наезжают сверху */
 .st-scroll h4 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 4px 0 6px; background: #131523; }
-.st-scroll .st-log + h4 { margin-top: 6px; padding-top: 10px; }
+.st-scroll > section + section { margin-top: 6px; padding-top: 4px; }
+/* Записи первых минут после перезапуска сайта: не замирание в работе, приглушены */
+.st-log li.startup { opacity: .55; }
+.st-log li.startup b { color: inherit; }
 @media (max-width: 600px) { .st-log li { grid-template-columns: 1fr; } }
 
 /* ---------- Чат советчика поверх сайта (ChatDock) ---------- */
