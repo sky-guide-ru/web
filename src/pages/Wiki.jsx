@@ -249,6 +249,13 @@ export function AccFamily({ f, id, open, sellable }) {
   const steps = f.steps?.length ? f.steps
     : [...f.lower, { id, inBag: false }, ...f.higher].map(x => ({ id: x.id, name: x.id, inBag: x.inBag, stats: {} }));
   const groups = familyGroups(steps);
+  // видна только группа текущей ступени; младшие и старшие раскрываются кнопками
+  const meG = Math.max(0, groups.findIndex(g => g.items.some(x => x.id === id)));
+  const [showLow, setShowLow] = useState(false);
+  const [showHigh, setShowHigh] = useState(false);
+  useEffect(() => { setShowLow(false); setShowHigh(false); }, [id]);
+  const lowN = groups.slice(0, meG).reduce((n, g) => n + g.items.length, 0);
+  const highN = groups.slice(meG + 1).reduce((n, g) => n + g.items.length, 0);
   // «Soul Campfire Scion Badge» → «Scion»: общие для всех групп слова в начале и в конце не повторяем
   const words = groups.map(g => String(g.base || '').split(' '));
   let pre = 0, suf = 0;
@@ -290,8 +297,14 @@ export function AccFamily({ f, id, open, sellable }) {
           })}
         </div>
       ) : (
+      <>
+      {meG > 0 && (
+        <button type="button" className="acc-fam-more" aria-expanded={showLow} onClick={() => setShowLow(v => !v)}>
+          {showLow ? '▾ Скрыть младшие ступени' : `▴ Младшие ступени (${lowN}): ${groups.slice(0, meG).map(g => shortName(g.base)).join(', ')}`}
+        </button>
+      )}
       <div className="acc-fam-groups">
-        {groups.map((g, gi) => {
+        {groups.map((g, gi) => (gi < meG && !showLow) || (gi > meG && !showHigh) ? null : (() => {
           const color = RARITY_COLOR[g.rarity] || 'var(--muted)';
           const gain = [gi > 0 && g.mpGain > 0 && `+${g.mpGain} MP`, gi > 0 && g.entry].filter(Boolean).join(', ');
           return (
@@ -319,8 +332,14 @@ export function AccFamily({ f, id, open, sellable }) {
               </div>
             </div>
           );
-        })}
+        })())}
       </div>
+      {highN > 0 && (
+        <button type="button" className="acc-fam-more" aria-expanded={showHigh} onClick={() => setShowHigh(v => !v)}>
+          {showHigh ? '▴ Скрыть старшие ступени' : `▾ Старшие ступени (${highN}): ${groups.slice(meG + 1).map(g => shortName(g.base)).join(', ')}`}
+        </button>
+      )}
+      </>
       )}
       {next ? (
         <div className="acc-fam-next small">
