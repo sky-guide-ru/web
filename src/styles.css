@@ -1701,9 +1701,34 @@ html.has-news-pop .survey-fab { bottom: calc(18px + var(--news-pop-h, 160px) + 1
 .var-now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .var-now b { font-size: 17px; }
 .upg-gain { color: var(--green, #4ade80); margin-top: 2px; }
-.acc-family { margin: 10px 0; display: grid; gap: 6px; }
-.acc-fam-step { display: inline-flex; align-items: center; gap: 2px; }
-.acc-fam-step.me { outline: 1px solid rgba(245,197,66,.5); border-radius: 6px; padding: 0 2px; }
+.acc-family { margin: 14px 0 10px; display: grid; gap: 8px; }
+.acc-fam-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.acc-fam-top > * { white-space: nowrap; }
+.acc-fam-top .sub-h { margin: 0; }
+.acc-fam-groups { display: grid; gap: 2px; border-radius: 10px; overflow: hidden; background: rgba(255,255,255,.02); border: 1px solid rgba(255,255,255,.06); }
+.acc-fam-row { --rar: #888; display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; padding: 5px 8px; border-left: 3px solid var(--rar); background: color-mix(in srgb, var(--rar) 5%, transparent); }
+.acc-fam-label { display: grid; line-height: 1.2; font-size: 13px; min-width: 0; }
+.acc-fam-label b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-fam-right { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; min-width: 0; }
+.acc-fam-tiles { display: flex; flex-wrap: wrap; gap: 3px; }
+.acc-fam-tile { position: relative; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--rar) 35%, transparent); background: rgba(0,0,0,.25); color: inherit; cursor: pointer; font: inherit; }
+.acc-fam-tile:hover, .acc-fam-tile:focus-visible { border-color: var(--rar); background: color-mix(in srgb, var(--rar) 14%, rgba(0,0,0,.25)); }
+.acc-fam-tile.me { cursor: default; border: 2px solid #f5c542; box-shadow: 0 0 0 2px rgba(245,197,66,.2); }
+.acc-fam-num { position: absolute; right: 1px; bottom: -1px; font-size: 9px; font-weight: 800; line-height: 1; color: var(--rar); text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.acc-fam-tile.me .acc-fam-num { color: #f5c542; }
+.acc-fam-have { position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #2fbf71; color: #0b1a10; font-size: 8px; font-weight: 800; display: grid; place-items: center; }
+.acc-fam-gain { line-height: 1.3; white-space: nowrap; }
+.acc-fam-more { justify-self: start; padding: 4px 10px; border-radius: 8px; border: 1px dashed rgba(255,255,255,.15); background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+.acc-fam-more:hover, .acc-fam-more:focus-visible { color: inherit; border-color: rgba(255,255,255,.3); }
+.acc-fam-next .link { font-weight: 600; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; }
+@media (max-width: 560px) { .acc-fam-row { grid-template-columns: 86px 1fr; padding: 5px 6px; } .acc-fam-label .tiny { white-space: nowrap; font-size: 10px; } .acc-fam-gain { white-space: normal; } }
+.acc-fam-chip { margin-left: auto; font-size: 11px; font-weight: 700; color: #2fbf71; background: rgba(47,191,113,.12); border-radius: 999px; padding: 1px 7px; }
+.acc-fam-chain { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.acc-fam-card { --rar: #888; display: flex; align-items: center; gap: 8px; text-align: left; padding: 7px 9px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--rar) 30%, transparent); border-left: 3px solid var(--rar); background: color-mix(in srgb, var(--rar) 6%, rgba(255,255,255,.02)); color: inherit; font: inherit; cursor: pointer; }
+.acc-fam-card:hover, .acc-fam-card:focus-visible { background: color-mix(in srgb, var(--rar) 14%, rgba(255,255,255,.02)); }
+.acc-fam-card.me { cursor: default; border-color: #f5c542; box-shadow: 0 0 0 2px rgba(245,197,66,.25); }
+.acc-fam-card-text { display: grid; gap: 1px; font-size: 13px; line-height: 1.25; min-width: 0; }
+.acc-fam-icon { position: relative; flex: none; }
 .lore-more { background: none; border: 0; cursor: pointer; padding: 0; margin-top: 6px; }
 .ob-duo { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; font-size: 13px; }
 .mc-cta { margin-top: 8px; }
