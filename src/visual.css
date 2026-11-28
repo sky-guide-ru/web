@@ -575,7 +575,8 @@ img[src*="/api/texture/"], img.gsearch-head, .avatar { image-rendering: pixelate
 .method-click:hover .method-more, .method-click:focus-visible .method-more { background: rgba(124,92,255,.28); border-color: rgba(124,92,255,.6); color: #fff; }
 .method-click:focus-visible { outline: 2px solid rgba(124,92,255,.8); outline-offset: 2px; }
 /* Окно разбора метода: плотный фон, шапка с крестиком в одной строке, ровная сетка панелей */
-.method-modal-bg { z-index: calc(var(--z-modal) - 1); background: rgba(4,5,10,.82); } /* карточка предмета из разбора ложится поверх */
+.method-modal-bg { z-index: calc(var(--z-modal) - 1); background: rgba(4,5,10,.82); overscroll-behavior: contain; }
+.method-modal { overscroll-behavior: contain; } /* карточка предмета из разбора ложится поверх */
 .method-modal { width: min(1040px, 100%); padding: var(--sp-6); background: var(--surface-pop); border-color: rgba(124,92,255,.28); box-shadow: 0 24px 64px rgba(0,0,0,.6); }
 .method-modal::before { display: none; }
 /* Карточка способа: «Сейчас» и «Если доулучшить», полоса стабильно/удача, «твоё» — с чем посчитано */
