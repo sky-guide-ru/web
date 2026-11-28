@@ -596,6 +596,10 @@ function MethodView({ mt, openItem, onClose }) {
               ))}</ol>
             </div>
           </>)}
+          {!mt.upgrades?.length && mt.available && mt.coinsPerHour > 0 && (<>
+            <h4 className="sub-h">Как поднять доход до максимума</h4>
+            <p className="small muted">Улучшений из гайдов, которые заметно поднимут доход, не нашлось: нужное уже есть или для этого способа прибавку пока не считаем.</p>
+          </>)}
           {mt.breakdown?.length > 0 && (
             <details className="obtain-more" open>
               <summary className="sub-h">Откуда деньги</summary>
