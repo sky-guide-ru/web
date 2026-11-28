@@ -183,7 +183,7 @@ function PerfCard({ p }) {
   return (
     <div className="card span-6">
       <h3>Скорость за сутки</h3>
-      <p className="muted small">Время ответа сервера без сети до посетителя. «95%» — столько запросов уложились в это время. Тревога придёт, если за 15 минут у 95% ответ дольше {lat(p.limits.slowP95Ms)}.</p>
+      <p className="muted small">Время ответа сервера без сети до посетителя. «95%» — столько запросов уложились в это время. Тревога придёт, если за 15 минут у 5% запросов ответ дольше {lat(p.limits.slowP95Ms)}.</p>
       <div className="st-kv">
         <span>Сейчас (15 минут)</span><b className={latCls(p.window.p95)}>{num(p.window.n)} запросов · 95% до {lat(p.window.p95)}{p.window.e5 ? ` · 5xx: ${p.window.e5}` : ''}</b>
         <span>За сутки</span><b>{num(d.requests)} запросов · половина до {lat(d.p50)} · 95% до {lat(d.p95)} · 5xx: {d.e5}</b>
