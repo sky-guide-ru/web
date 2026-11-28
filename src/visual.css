@@ -1275,3 +1275,30 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
 .eq-role-ico { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 16px; background: rgba(255,255,255,.06); }
 .eq-role.on .eq-role-ico { background: rgba(124,92,255,.25); }
 .eq-role-mine { position: absolute; top: -8px; right: 8px; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--accent2); color: #0b0d17; }
+
+/* «Твои вещи» (Заработок → pages/MyItems.jsx) */
+.mi-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.mi-stat { background: rgba(255,255,255,.03); border: 1px solid var(--card-b); border-radius: 14px; padding: 10px 14px; }
+.mi-stat-v { font-size: clamp(20px, 3.6vw, 26px); font-weight: 700; white-space: nowrap; }
+.mi-card { background: rgba(255,255,255,.02); border: 1px solid var(--card-b); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; min-width: 0; }
+.mi-card .sub-h { margin-top: 0; }
+.mi-idle { display: grid; grid-template-columns: 34px minmax(0, 1fr) 110px 110px auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--card-b); }
+.mi-idle:first-of-type { border-top: 0; }
+.mi-name { min-width: 0; }
+.mi-name .link-btn { font-weight: 600; text-align: left; }
+.mi-num { text-align: right; white-space: nowrap; font-weight: 700; }
+.mi-num small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+.mi-reason { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 6px; margin-top: 3px; background: rgba(245,197,66,.14); color: var(--gold); }
+.mi-reason.rep, .mi-reason.dup { background: rgba(74,222,128,.14); color: var(--green); }
+.mi-undo { margin-top: 6px; }
+.mi-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.mi-foot { margin-top: 4px; }
+@media (max-width: 700px) {
+  .mi-two { grid-template-columns: minmax(0, 1fr); }
+  .mi-idle { grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-areas: "i n n" "i a b" "i x x"; }
+  .mi-idle > .mt-item-btn { grid-area: i; align-self: start; }
+  .mi-idle > .mi-name { grid-area: n; }
+  .mi-idle > .mi-num.gold { grid-area: a; text-align: left; }
+  .mi-idle > .mi-num:not(.gold) { grid-area: b; }
+  .mi-idle > .chip { grid-area: x; justify-self: start; }
+}
