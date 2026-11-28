@@ -635,7 +635,7 @@ function MethodView({ mt, openItem, onClose }) {
               ))}</div>
             </details>
           )}
-          <p className="muted tiny mm-src">{mt.sourceText}{mt.marketNote ? `. ${mt.marketNote}` : ''}</p>
+          {mt.sourceText && <p className="muted tiny mm-src">{mt.sourceText[0].toUpperCase() + mt.sourceText.slice(1)}.</p>}
         </div>
       </div>
     </div>
