@@ -690,8 +690,9 @@ button.ps-row:hover, .ps-row-main:hover, .ps-row:has(.ps-row-main:hover) { backg
 .chip.done { color: var(--green); border-color: rgba(74,222,128,.3); cursor: default; }
 .obtain-more { margin-top: 12px; }
 .obtain-more > summary { cursor: pointer; list-style: none; }
-.obtain-more > summary::before { content: '▸ '; }
-.obtain-more[open] > summary::before { content: '▾ '; }
+.obtain-more > summary::-webkit-details-marker { display: none; }
+.obtain-more > summary::before { content: ''; display: inline-block; width: .45em; height: .45em; margin: 0 .55em .12em .1em; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s; }
+.obtain-more[open] > summary::before { transform: rotate(45deg); }
 
 /* ---- Нижние блоки «Прогресса» (ProgressExtras.jsx) ---- */
 .ex-card { display: flex; flex-direction: column; gap: 10px; }
