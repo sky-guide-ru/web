@@ -8,7 +8,7 @@ import { DEC } from '../i18n.js';
 import { Rich } from '../guides/Rich.jsx';
 
 const signed = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${coins(Math.abs(v))}`;
-const pctTxt = p => `${p > 0 ? '+' : ''}${String(p).replace('.', DEC)}%`;
+const pctTxt = p => `${p > 0 ? '+' : p < 0 ? '−' : ''}${String(Math.abs(p)).replace('.', DEC)}%`;
 
 function Stat({ label, value, sub, cls = '' }) {
   return (
@@ -55,7 +55,7 @@ export default function MyItems({ openItem }) {
             <button className="mt-item-btn" onClick={() => openItem(x.id)} title="Открыть карточку предмета"><ItemIcon id={x.id} size={34} /></button>
             <div className="mi-name">
               <button className="link-btn" onClick={() => openItem(x.id)}>{x.name}</button>
-              <div className="muted tiny">{x.where}{x.sold24 ? ` · ${num(x.sold24)} продаж в сутки` : ''}</div>
+              <div className="muted tiny">{x.where}{x.sold24 ? ` · продаж в сутки: ${num(x.sold24)}` : ''}</div>
               <span className={`mi-reason ${x.kind}`}><Rich text={x.reason} /></span>
             </div>
             <div className="mi-num gold">{coins(x.sell)}<small>продашь за</small></div>
