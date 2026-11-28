@@ -6,6 +6,7 @@ import { ItemIcon } from '../components/ItemIcon.jsx';
 import { coins, num, useApi, api, useHashTab, saveLocal, friendlyError, useProfileStore, getView } from '../api.js';
 import { useApp } from '../App.jsx';
 import { BankTab, BitsTab } from './Wealth.jsx';
+import MyItems from './MyItems.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 
@@ -792,16 +793,18 @@ export default function Money({ state: appState, sub }) {
   const { openItem } = useApp();
   // «Мои лоты» переехали на «Рынок» → Auction House: старый адрес (и ссылка из новости) ведёт туда
   useEffect(() => { if (sub === 'auctions') location.replace('#/market/mine'); }, [sub]);
-  const [tab, setTab] = useHashTab('money', sub, ['methods', 'crops', 'flips', 'crafts', 'snipes', 'movers', 'bank', 'bits'], 'methods');
+  const [tab, setTab] = useHashTab('money', sub, ['methods', 'crops', 'flips', 'crafts', 'mine', 'snipes', 'movers', 'bank', 'bits'], 'methods');
   const st = appState;
   return (
     <div className="grid">
-      <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={tab} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge' }, { id: 'snipes', label: 'Дешёвые лоты AH', market: true }, { id: 'movers', label: 'Движение цен' }, { id: 'bank', label: 'Bank' }, { id: 'bits', label: 'Bits' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
+      <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={tab} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge' }, { id: 'mine', label: 'Твои вещи', market: true }, { id: 'bank', label: 'Bank' }, { id: 'bits', label: 'Bits' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
         {st?.member?.mode && !st.member.mode.market && <div className="mode-banner">⚠️ Профиль {st.member.mode.label}: {st.member.mode.note}. Флипы скрыты, доход посчитан по ценам продажи NPC.</div>}
         {tab === 'methods' && <MoneyMethods openItem={openItem} />}
         {tab === 'crops' && <Crops />}
         {tab === 'flips' && <Flips openItem={openItem} liquid={liquidM(st?.member)} />}
         {tab === 'crafts' && <Crafts openItem={openItem} liquid={liquidM(st?.member)} />}
+        {tab === 'mine' && <MyItems openItem={openItem} />}
+        {(tab === 'snipes' || tab === 'movers') && <p className="small"><a href="#/money/mine">← Твои вещи</a></p>}
         {tab === 'snipes' && <Snipes openItem={openItem} pricesAt={st.pricesAt} />}
         {tab === 'movers' && <Movers openItem={openItem} />}
         {tab === 'bank' && <BankTab />}

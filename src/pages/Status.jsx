@@ -135,37 +135,39 @@ function StallsCard({ st }) {
   const verdict = h.stalls ? `Сервер замирал ${h.stalls} раз за час, дольше всего ${sec(h.maxStallMs)}.`
     : h.slow ? `Замираний не было, но ${h.slow} запросов сервер считал дольше ${sec(st.slowMs)}.`
       : 'За час сервер не замирал и отвечал быстро. Если сайт грузится долго, время уходит в сети до сервера.';
+  // Первые минуты после обновления сайта сервер грузит базу, цены и профили разом: такое в счёт не идёт
+  const startup = h.startupStalls ? ` Ещё ${h.startupStalls} — при запуске после обновления сайта, в счёт не идут.` : '';
   return (
     <div className="card span-6">
       <h3>Замирания сервера</h3>
       <p className="muted small">Замирание: сервер дольше {st.stallMs} мс не отвечал ни на один запрос. Время ответа здесь серверное, без сети до посетителя.</p>
-      <p className={h.stalls ? 'neg' : h.slow ? '' : 'pos'}>{verdict}</p>
+      <p className={h.stalls ? 'neg' : h.slow ? '' : 'pos'}>{verdict}{startup && <span className="muted small">{startup}</span>}</p>
       <div className="st-kv">
         <span>Запросов за час</span><b>{num(h.requests)}</b>
         <span>Самый долгий ответ</span><b>{sec(h.maxRequestMs)}</b>
       </div>
       {/* Списки меняются каждые 5 секунд: окно постоянной высоты со своей прокруткой, иначе карточка растёт и страница прыгает */}
       {(st.stalls.length > 0 || st.slow.length > 0) && <div className="st-scroll">
-      {st.stalls.length > 0 && <>
+      {st.stalls.length > 0 && <section>
         <h4>Последние замирания</h4>
         <ul className="st-log">
           {st.stalls.slice(0, 8).map((x, i) => (
-            <li key={i} className="crash">
+            <li key={i} className={x.startup ? 'startup' : 'crash'}>
               <b>{sec(x.ms)}</b>
               <span>{x.requests.length ? x.requests.map(r => `${r.route}${r.n > 1 ? ` ×${r.n}` : ''}`).join(', ') : 'без запросов'}{x.background.length ? ` · фон: ${x.background.map(b => BG[b] || b).join(', ')}` : ''}</span>
-              <span className="muted">{ago(x.at)}</span>
+              <span className="muted">{ago(x.at)}{x.startup ? ' · запуск сайта' : ''}</span>
             </li>
           ))}
         </ul>
-      </>}
-      {st.slow.length > 0 && <>
+      </section>}
+      {st.slow.length > 0 && <section>
         <h4>Долгие ответы</h4>
         <ul className="st-log">
           {st.slow.slice(0, 8).map((x, i) => (
-            <li key={i}><b>{sec(x.ms)}</b><span>{x.en ? 'en ' : ''}{x.route}</span><span className="muted">{ago(x.at)}</span></li>
+            <li key={i} className={x.startup ? 'startup' : undefined}><b>{sec(x.ms)}</b><span>{x.en ? 'en ' : ''}{x.route}</span><span className="muted">{ago(x.at)}{x.startup ? ' · запуск сайта' : ''}</span></li>
           ))}
         </ul>
-      </>}
+      </section>}
       </div>}
     </div>
   );
