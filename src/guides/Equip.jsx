@@ -40,7 +40,7 @@ const STEP_TAG = { have: ['есть', 'good'], next: ['следующая', 'war
 function Path({ ladder }) {
   return (
     <details className="eq-path">
-      <summary>
+      <summary className="eq-toggle">
         <span className="eq-ladder" aria-hidden="true">
           {ladder.map((x, i) => (
             <span key={x.id} className="eq-step-wrap">
@@ -50,6 +50,7 @@ function Path({ ladder }) {
           ))}
         </span>
         <span className="eq-path-label">Весь путь слота · {ladder.length}</span>
+        <span className="eq-chevron" aria-hidden="true" />
       </summary>
       <ol className="eq-path-list">
         {ladder.map(x => (
@@ -119,7 +120,11 @@ function Slot({ s }) {
 
       {s.recipe && (
         <details className="eq-recipe">
-          <summary><Rich text={s.recipe.title} /> <span className="muted small">· {s.recipe.where} · {done}/{have.length}</span></summary>
+          <summary className="eq-toggle">
+            <span className="eq-toggle-main"><b><Rich text={s.recipe.title} /></b><span className="muted small"><Rich text={s.recipe.where} /></span></span>
+            <span className={`eq-count${done === have.length && have.length ? ' ok' : ''}`}>{done}/{have.length}</span>
+            <span className="eq-chevron" aria-hidden="true" />
+          </summary>
           <ul>
             {s.recipe.inputs.map((x, i) => {
               const coin = x.id === 'SKYBLOCK_COIN';

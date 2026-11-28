@@ -1184,7 +1184,6 @@ a.acct.acct-login:hover { background: rgba(124,92,255,.16); border-color: rgba(1
 .eq-facts { list-style: none; margin: 0; padding: 0 0 0 50px; display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-sm); color: var(--muted); line-height: 1.35; }
 .eq-facts .ok { color: var(--green); } .eq-facts .no { color: var(--red); }
 .eq-recipe { font-size: var(--fs-md); }
-.eq-recipe summary { cursor: pointer; color: var(--accent2); font-weight: 600; }
 .eq-recipe ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
 .eq-recipe li { display: flex; gap: 8px; align-items: flex-start; }
 .eq-coin { width: 24px; height: 24px; flex: none; display: grid; place-items: center; color: var(--gold); font-weight: 700; }
@@ -1203,13 +1202,8 @@ a.acct.acct-login:hover { background: rgba(124,92,255,.16); border-color: rgba(1
 .eq-step.have { opacity: 1; box-shadow: 0 0 0 2px var(--green); }
 .eq-step.next { opacity: 1; box-shadow: 0 0 0 2px var(--gold); }
 
-.eq-path { margin-top: 10px; border-top: 1px dashed rgba(255,255,255,.08); padding-top: 8px; }
-.eq-path > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.eq-path > summary::-webkit-details-marker { display: none; }
+.eq-path { margin-top: 10px; }
 .eq-path > summary .eq-ladder { margin: 0; padding: 0; border: 0; }
-.eq-path-label { font-size: 12px; color: var(--accent2); white-space: nowrap; }
-.eq-path-label::after { content: ' ▾'; }
-.eq-path[open] .eq-path-label::after { content: ' ▴'; }
 .eq-path-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
 .eq-pstep { display: flex; gap: 10px; position: relative; padding-bottom: 12px; }
 .eq-pstep:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 34px; bottom: 2px; width: 2px; background: rgba(255,255,255,.08); }
@@ -1223,3 +1217,21 @@ a.acct.acct-login:hover { background: rgba(124,92,255,.16); border-color: rgba(1
 .eq-ok { color: #4ade80; } .eq-no { color: #f87171; }
 .eq-from { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px; background: rgba(74,222,128,.12); color: #4ade80; font-size: 11px; }
 .eq-from.fresh { background: rgba(245,197,66,.12); color: #f5c542; }
+
+/* Раскрывашки слота («Что собрать», «Весь путь») — плашки-кнопки */
+.eq-toggle { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-md);
+  background: rgba(34,211,238,.06); border: 1px solid rgba(34,211,238,.18); transition: background .15s, border-color .15s; user-select: none; }
+.eq-toggle::-webkit-details-marker { display: none; }
+.eq-toggle:hover { background: rgba(34,211,238,.11); border-color: rgba(34,211,238,.32); }
+.eq-toggle:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+details[open] > .eq-toggle { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+.eq-toggle-main { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.eq-toggle-main b { font-weight: 600; color: var(--text); }
+.eq-count { flex: none; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--muted); font-variant-numeric: tabular-nums; }
+.eq-count.ok { background: rgba(74,222,128,.15); color: #4ade80; }
+.eq-chevron { flex: none; width: 22px; height: 22px; border-radius: 50%; background: rgba(34,211,238,.14); position: relative; transition: transform .2s; }
+.eq-chevron::before { content: ''; position: absolute; left: 50%; top: 45%; width: 6px; height: 6px; border-right: 2px solid var(--accent2); border-bottom: 2px solid var(--accent2); transform: translate(-50%, -50%) rotate(45deg); }
+details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
+.eq-path > .eq-toggle .eq-ladder { flex: 1; margin: 0; padding: 0; border: 0; }
+.eq-path-label { font-size: 12px; font-weight: 600; color: var(--accent2); white-space: nowrap; }
+.eq-recipe > ul { padding: 10px 2px 2px; }
