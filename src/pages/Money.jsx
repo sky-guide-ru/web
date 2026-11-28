@@ -513,7 +513,8 @@ function MethodView({ mt, openItem, onClose }) {
   const owned = (mt.kit || []).filter(k => k.owned);
   const p = luckParts(mt);
   const done = pctDone(mt);
-  const goGuide = g => { onClose(); openNewsLink(g.path, g.anchor); };
+  // переход после закрытия окна: окно при закрытии возвращает прокрутку страницы, и она не должна перебить переход
+  const goGuide = g => { onClose(); setTimeout(() => openNewsLink(g.path, g.anchor), 60); };
   const income1 = mt.coinsPerHour ? coins(mt.coinsPerHour) : null;
   const totalCost = (mt.upgrades || []).reduce((a, u) => a + (u.cost || 0), 0);
   return (
@@ -689,10 +690,21 @@ function NucleusMeter({ meter, openItem }) {
 
 function MethodModal({ mt, refs, onClose, openItem }) {
   const box = useRef(null);
+  const downOnBg = useRef(false);
   useEffect(() => {
     const prev = document.activeElement;
-    box.current?.focus();
-    return () => prev?.focus?.();
+    box.current?.focus({ preventScroll: true });
+    // Страница под окном не прокручивается и не ловит касания (на телефоне прокрутка «проваливалась» в фон):
+    // body фиксируется на месте, после закрытия возвращаем ту же прокрутку
+    const html = document.documentElement, body = document.body, y = scrollY;
+    const was = { ho: html.style.overflow, bp: body.style.position, bt: body.style.top, bw: body.style.width };
+    html.style.overflow = 'hidden';
+    body.style.position = 'fixed'; body.style.top = `-${y}px`; body.style.width = '100%';
+    return () => {
+      html.style.overflow = was.ho; body.style.position = was.bp; body.style.top = was.bt; body.style.width = was.bw;
+      scrollTo(0, y);
+      prev?.focus?.({ preventScroll: true });
+    };
   }, []);
   useEffect(() => {
     // поверх может открыться карточка предмета: Esc и Tab тогда относятся к ней, а не к разбору
@@ -716,7 +728,9 @@ function MethodModal({ mt, refs, onClose, openItem }) {
   }, [onClose]);
   // в body: у страницы бывают анимации с transform, и position: fixed внутри них уезжает
   return createPortal(
-    <div className="modal-bg method-modal-bg" onClick={onClose}>
+    // Закрываем, только если касание и началось, и кончилось на фоне: конец прокрутки окна не считается нажатием мимо
+    <div className="modal-bg method-modal-bg" onPointerDown={e => { downOnBg.current = e.target === e.currentTarget; }}
+      onClick={e => { if (e.target === e.currentTarget && downOnBg.current) onClose(); downOnBg.current = false; }}>
       <div className="modal card method-modal" role="dialog" aria-modal="true" aria-label={mt.title} tabIndex={-1} ref={box} onClick={e => e.stopPropagation()}>
         <div className="modal-tools"><button className="x-btn modal-x" onClick={onClose} aria-label="Закрыть">×</button></div>
         <RefsProvider refs={refs}><MethodView mt={mt} openItem={openItem} onClose={onClose} /></RefsProvider>
