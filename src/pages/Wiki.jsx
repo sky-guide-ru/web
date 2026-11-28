@@ -100,7 +100,7 @@ export function ItemView({ id, uuid, onOpen }) {
         <ItemIcon id={data.id} size={96} />
         <div>
           <h2 style={{ color: RARITY_COLOR[rarity] }}>{data.name}</h2>
-          <div className="muted">{[...new Set([RARITY_RU[data.rarity], data.ru?.typeRu || data.type || data.ru?.categoryRu].filter(Boolean))].join(' · ')} · <code>{data.id}</code></div>
+          <div className="muted">{[...new Set([RARITY_RU[data.rarity], data.ru?.typeRu || data.type || data.ru?.categoryRu].filter(Boolean))].join(' · ')}</div>
           {copy && (copy.recomb || (copy.baseRarity && copy.rarity && copy.rarity !== copy.baseRarity)) && (
             <div className="small item-mine-rarity">
               У тебя: <b style={{ color: RARITY_COLOR[copy.rarity] }}>{RARITY_RU[copy.rarity] || copy.rarity}</b>
@@ -214,19 +214,142 @@ function VariableBonus({ v, bonus }) {
   );
 }
 
-// Линейка аксессуара: младшие и старшие версии; из одной линейки Magical Power даёт только старший в сумке
-function AccFamily({ f, id, open, sellable }) {
-  const chain = [...f.lower.map(x => x.id), id, ...f.higher.map(x => x.id)];
-  const inBag = new Set([...f.lower, ...f.higher].filter(x => x.inBag).map(x => x.id));
+// Линейка аксессуара: младшие и старшие версии; из одной линейки Magical Power даёт только старший в сумке.
+// Ступени собраны в группы по названию (Initiate I–V, Adept I–V…): цвет — редкость, внутри — римские номера,
+// у группы — Magical Power и что прибавляет каждая ступень.
+const ROMAN_TAIL = /\s+([IVXL]+)$/;
+const fmtStat = v => (Number.isInteger(v) ? v : +v.toFixed(1)).toLocaleString('ru-RU');
+function statDiff(a = {}, b = {}) {
+  return Object.entries(b).map(([k, v]) => [k, v - (a[k] || 0), a[k] == null]).filter(([, d]) => d > 0);
+}
+const diffText = ds => ds.map(([k, d, isNew]) => `+${fmtStat(d)} ${k}${isNew ? ' (новое)' : ''}`).join(', ');
+
+export function familyGroups(steps) {
+  const groups = [];
+  steps.forEach((st, i) => {
+    const m = ROMAN_TAIL.exec(st.name || '');
+    const base = m ? st.name.slice(0, m.index) : st.name;
+    const prev = steps[i - 1];
+    const step = { ...st, n: i + 1, tier: m?.[1] || null, gain: prev ? statDiff(prev.stats, st.stats) : [] };
+    const g = groups[groups.length - 1];
+    if (g && m && g.base === base && g.rarity === st.rarity) g.items.push(step);
+    else groups.push({ base, rarity: st.rarity, mp: st.mp || 0, items: [step], mpGain: prev ? (st.mp || 0) - (prev.mp || 0) : 0 });
+  });
+  for (const g of groups) {
+    // одинаковый прирост внутри группы («каждая ступень +1 Defense») пишем одной строкой
+    const inner = g.items.slice(1).map(x => diffText(x.gain));
+    g.each = inner.length && inner.every(t => t && t === inner[0]) ? inner[0] : null;
+    g.entry = diffText(g.items[0].gain);
+    if (g.entry === g.each) g.entry = ''; // переход такой же, как каждая ступень — не повторяем
+  }
+  return groups;
+}
+
+export function AccFamily({ f, id, open, sellable }) {
+  const steps = f.steps?.length ? f.steps
+    : [...f.lower, { id, inBag: false }, ...f.higher].map(x => ({ id: x.id, name: x.id, inBag: x.inBag, stats: {} }));
+  const groups = familyGroups(steps);
+  // видна только группа текущей ступени; младшие и старшие раскрываются кнопками
+  const meG = Math.max(0, groups.findIndex(g => g.items.some(x => x.id === id)));
+  const [showLow, setShowLow] = useState(false);
+  const [showHigh, setShowHigh] = useState(false);
+  useEffect(() => { setShowLow(false); setShowHigh(false); }, [id]);
+  const lowN = groups.slice(0, meG).reduce((n, g) => n + g.items.length, 0);
+  const highN = groups.slice(meG + 1).reduce((n, g) => n + g.items.length, 0);
+  // «Soul Campfire Scion Badge» → «Scion»: общие для всех групп слова в начале и в конце не повторяем
+  const words = groups.map(g => String(g.base || '').split(' '));
+  let pre = 0, suf = 0;
+  if (groups.length > 1) {
+    while (words.every(w => w.length > pre + 1 && w[pre] === words[0][pre])) pre++;
+    while (words.every(w => w.length > pre + suf + 1 && w[w.length - 1 - suf] === words[0][words[0].length - 1 - suf])) suf++;
+  }
+  const shortName = base => { const w = String(base || '').split(' '); return w.slice(pre, w.length - suf).join(' ') || base; };
+  const family = pre || suf ? [...words[0].slice(0, pre), '…', ...words[0].slice(words[0].length - suf)].join(' ') : null;
+  const all = groups.flatMap(g => g.items);
+  const meIdx = all.findIndex(x => x.id === id);
+  const next = all[meIdx + 1];
+  const top = all[all.length - 1];
+  const tipOf = x => [x.name, x.rarity && `${RARITY_RU[x.rarity] || x.rarity}`, x.mp && `${x.mp} Magical Power`,
+    ...Object.entries(x.stats || {}).map(([k, v]) => `+${fmtStat(v)} ${k}`)].filter(Boolean).join(' · ');
   return (
-    <div className="acc-family small">
-      <div className="muted">Линейка аксессуара:</div>
-      <div className="item-row wrap">
-        {chain.map((x, i) => <span key={x} className={`acc-fam-step${x === id ? ' me' : ''}`}>{i > 0 && <span className="muted"> → </span>}
-          <ItemIcon id={x} size={26} onClick={x === id ? undefined : () => open(x)} title={x} />{inBag.has(x) && <span className="tiny green" title="Лежит в Accessory Bag">✓</span>}</span>)}
+    <div className="acc-family" data-news="acc-family">
+      <div className="acc-fam-top">
+        <h4 className="sub-h">Линейка аксессуара</h4>
+        {family && <span className="small">{family}</span>}
+        <span className="muted small">ступень {meIdx + 1} из {all.length}</span>
       </div>
-      {!f.active && f.coveredBy && <div className="red">Этот аксессуар не даёт Magical Power: в сумке есть старшая версия.{sellable ? ' Его можно продать.' : ''}</div>}
-      {f.active && f.duplicates.length > 0 && <div className="gold">В сумке лежит и младшая версия ({f.duplicates.length} шт.) — она не даёт Magical Power, её можно продать.</div>}
+      {groups.every(g => g.items.length === 1 && !g.items[0].tier) ? (
+        // короткая линейка из разных предметов (Talisman → Ring → Artifact): карточки в ряд
+        <div className="acc-fam-chain">
+          {groups.map((g, gi) => {
+            const x = g.items[0], color = RARITY_COLOR[g.rarity] || 'var(--muted)';
+            return (
+              <button type="button" key={x.id} style={{ '--rar': color }} className={`acc-fam-card${x.id === id ? ' me' : ''}`}
+                title={tipOf(x)} onClick={x.id === id ? undefined : () => open(x.id)} aria-current={x.id === id ? 'true' : undefined}>
+                <span className="acc-fam-icon"><ItemIcon id={x.id} size={32} />{x.inBag && <span className="acc-fam-have" title="Лежит в Accessory Bag">✓</span>}</span>
+                <span className="acc-fam-card-text">
+                  <b style={{ color }}>{x.name}</b>
+                  <span className="muted tiny">{[RARITY_RU[g.rarity] || g.rarity, x.mp ? `${x.mp} MP` : null].filter(Boolean).join(' · ')}</span>
+                  {gi > 0 && (g.mpGain > 0 || g.entry) && <span className="green tiny">{[g.mpGain > 0 && `+${g.mpGain} MP`, g.entry].filter(Boolean).join(', ')}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+      <>
+      {meG > 0 && (
+        <button type="button" className="acc-fam-more" aria-expanded={showLow} onClick={() => setShowLow(v => !v)}>
+          {showLow ? '▾ Скрыть младшие ступени' : `▴ Младшие ступени (${lowN}): ${groups.slice(0, meG).map(g => shortName(g.base)).join(', ')}`}
+        </button>
+      )}
+      <div className="acc-fam-groups">
+        {groups.map((g, gi) => (gi < meG && !showLow) || (gi > meG && !showHigh) ? null : (() => {
+          const color = RARITY_COLOR[g.rarity] || 'var(--muted)';
+          const gain = [gi > 0 && g.mpGain > 0 && `+${g.mpGain} MP`, gi > 0 && g.entry].filter(Boolean).join(', ');
+          return (
+            <div key={gi} className="acc-fam-row" style={{ '--rar': color }}>
+              <div className="acc-fam-label">
+                <b style={{ color }} title={g.base}>{shortName(g.base)}</b>
+                <span className="muted tiny">{[RARITY_RU[g.rarity] || g.rarity, g.mp ? `${g.mp} MP` : null].filter(Boolean).join(' · ')}</span>
+              </div>
+              <div className="acc-fam-right">
+                <div className="acc-fam-tiles">
+                  {g.items.map(x => (
+                    <button type="button" key={x.id} className={`acc-fam-tile${x.id === id ? ' me' : ''}`}
+                      title={tipOf(x)} aria-label={tipOf(x)} onClick={x.id === id ? undefined : () => open(x.id)} aria-current={x.id === id ? 'true' : undefined}>
+                      <ItemIcon id={x.id} size={22} />
+                      <span className="acc-fam-num">{x.tier || x.n}</span>
+                      {x.inBag && <span className="acc-fam-have" title="Лежит в Accessory Bag">✓</span>}
+                    </button>
+                  ))}
+                </div>
+                {(gain || g.each) && <div className="acc-fam-gain tiny">
+                  {gain && <span className="green">{gain}</span>}
+                  {gain && g.each && <span className="muted"> · </span>}
+                  {g.each && <span className="muted"><span className="green">{g.each}</span> за ступень</span>}
+                </div>}
+              </div>
+            </div>
+          );
+        })())}
+      </div>
+      {highN > 0 && (
+        <button type="button" className="acc-fam-more" aria-expanded={showHigh} onClick={() => setShowHigh(v => !v)}>
+          {showHigh ? '▴ Скрыть старшие ступени' : `▾ Старшие ступени (${highN}): ${groups.slice(meG + 1).map(g => shortName(g.base)).join(', ')}`}
+        </button>
+      )}
+      </>
+      )}
+      {next ? (
+        <div className="acc-fam-next small">
+          Следующая ступень: <button type="button" className="link" style={{ color: RARITY_COLOR[next.rarity] }} onClick={() => open(next.id)}>{next.name}</button>
+          {(next.mp > (all[meIdx]?.mp || 0) || next.gain.length > 0) && <> — <span className="green">{[next.mp > (all[meIdx]?.mp || 0) && `+${next.mp - all[meIdx].mp} Magical Power`, diffText(next.gain)].filter(Boolean).join(', ')}</span></>}
+          {top && top !== next && <span className="muted"> · до последней ещё {all.length - meIdx - 1}</span>}
+        </div>
+      ) : <div className="acc-fam-next small green">Это последняя ступень линейки.</div>}
+      {!f.active && f.coveredBy && <div className="red small">Этот аксессуар не даёт Magical Power: в сумке есть старшая версия.{sellable ? ' Его можно продать.' : ''}</div>}
+      {f.active && f.duplicates.length > 0 && <div className="gold small">В сумке лежит и младшая версия ({f.duplicates.length} шт.) — она не даёт Magical Power, её можно продать.</div>}
     </div>
   );
 }
