@@ -249,6 +249,15 @@ export function AccFamily({ f, id, open, sellable }) {
   const steps = f.steps?.length ? f.steps
     : [...f.lower, { id, inBag: false }, ...f.higher].map(x => ({ id: x.id, name: x.id, inBag: x.inBag, stats: {} }));
   const groups = familyGroups(steps);
+  // «Soul Campfire Scion Badge» → «Scion»: общие для всех групп слова в начале и в конце не повторяем
+  const words = groups.map(g => String(g.base || '').split(' '));
+  let pre = 0, suf = 0;
+  if (groups.length > 1) {
+    while (words.every(w => w.length > pre + 1 && w[pre] === words[0][pre])) pre++;
+    while (words.every(w => w.length > pre + suf + 1 && w[w.length - 1 - suf] === words[0][words[0].length - 1 - suf])) suf++;
+  }
+  const shortName = base => { const w = String(base || '').split(' '); return w.slice(pre, w.length - suf).join(' ') || base; };
+  const family = pre || suf ? [...words[0].slice(0, pre), '…', ...words[0].slice(words[0].length - suf)].join(' ') : null;
   const all = groups.flatMap(g => g.items);
   const meIdx = all.findIndex(x => x.id === id);
   const next = all[meIdx + 1];
@@ -259,6 +268,7 @@ export function AccFamily({ f, id, open, sellable }) {
     <div className="acc-family" data-news="acc-family">
       <div className="acc-fam-top">
         <h4 className="sub-h">Линейка аксессуара</h4>
+        {family && <span className="small">{family}</span>}
         <span className="muted small">ступень {meIdx + 1} из {all.length}</span>
       </div>
       {groups.every(g => g.items.length === 1 && !g.items[0].tier) ? (
@@ -283,30 +293,30 @@ export function AccFamily({ f, id, open, sellable }) {
       <div className="acc-fam-groups">
         {groups.map((g, gi) => {
           const color = RARITY_COLOR[g.rarity] || 'var(--muted)';
+          const gain = [gi > 0 && g.mpGain > 0 && `+${g.mpGain} MP`, gi > 0 && g.entry].filter(Boolean).join(', ');
           return (
-            <div key={gi} className="acc-fam-group" style={{ '--rar': color }}>
-              <div className="acc-fam-gname">
-                <b style={{ color }}>{g.base}</b>
+            <div key={gi} className="acc-fam-row" style={{ '--rar': color }}>
+              <div className="acc-fam-label">
+                <b style={{ color }} title={g.base}>{shortName(g.base)}</b>
                 <span className="muted tiny">{[RARITY_RU[g.rarity] || g.rarity, g.mp ? `${g.mp} MP` : null].filter(Boolean).join(' · ')}</span>
-                {gi > 0 && g.mpGain > 0 && <span className="acc-fam-chip">+{g.mpGain} MP</span>}
               </div>
-              <div className="acc-fam-tiles">
-                {g.items.map(x => (
-                  <button type="button" key={x.id} className={`acc-fam-tile${x.id === id ? ' me' : ''}${x.inBag ? ' have' : ''}`}
-                    title={tipOf(x)} aria-label={tipOf(x)} onClick={x.id === id ? undefined : () => open(x.id)} aria-current={x.id === id ? 'true' : undefined}>
-                    <ItemIcon id={x.id} size={28} />
-                    <span className="acc-fam-num">{x.tier || x.n}</span>
-                    {x.inBag && <span className="acc-fam-have" title="Лежит в Accessory Bag">✓</span>}
-                  </button>
-                ))}
-              </div>
-              {((gi > 0 && g.entry) || g.each) && (
-                <div className="acc-fam-gain tiny muted">
-                  {gi > 0 && g.entry && <>переход: <span className="green">{g.entry}</span></>}
-                  {gi > 0 && g.entry && g.each && ' · '}
-                  {g.each && <>каждая ступень: <span className="green">{g.each}</span></>}
+              <div className="acc-fam-right">
+                <div className="acc-fam-tiles">
+                  {g.items.map(x => (
+                    <button type="button" key={x.id} className={`acc-fam-tile${x.id === id ? ' me' : ''}`}
+                      title={tipOf(x)} aria-label={tipOf(x)} onClick={x.id === id ? undefined : () => open(x.id)} aria-current={x.id === id ? 'true' : undefined}>
+                      <ItemIcon id={x.id} size={22} />
+                      <span className="acc-fam-num">{x.tier || x.n}</span>
+                      {x.inBag && <span className="acc-fam-have" title="Лежит в Accessory Bag">✓</span>}
+                    </button>
+                  ))}
                 </div>
-              )}
+                {(gain || g.each) && <div className="acc-fam-gain tiny">
+                  {gain && <span className="green">{gain}</span>}
+                  {gain && g.each && <span className="muted"> · </span>}
+                  {g.each && <span className="muted"><span className="green">{g.each}</span> за ступень</span>}
+                </div>}
+              </div>
             </div>
           );
         })}
