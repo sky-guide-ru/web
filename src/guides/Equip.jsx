@@ -1,5 +1,6 @@
 // Секция гайда «Equipment» (kind 'equip'): 4 слота рядом с бронёй — что надето, что улучшить, на что сменить,
 // что собрать на следующую вещь и вся лестница слота. Данные считает core (guides/equipment.js).
+import { useState } from 'react';
 import { Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { coins } from '../api.js';
@@ -149,7 +150,16 @@ function Slot({ s }) {
   );
 }
 
+const ROLE_KEY = 'sb-eq-role';
+const ROLE_ICO = { dmg: '⚔', surv: '🛡', mage: '✦' };
+const savedRole = () => { try { return localStorage.getItem(ROLE_KEY); } catch { return null; } };
+
 export function EquipSection({ s }) {
+  // Боевые занятия: роль (урон / выживаемость / Mage) — по умолчанию по классу Dungeons, выбор запоминается
+  const [pick, setPick] = useState(() => savedRole());
+  const role = s.byRole ? (s.byRole[pick] ? pick : s.role) : null;
+  const slots = role ? s.byRole[role].slots : s.slots || [];
+  const choose = k => { setPick(k); try { localStorage.setItem(ROLE_KEY, k); } catch { /* приватный режим */ } };
   return (
     <div className="eq">
       {(s.intro || s.mix) && (
@@ -158,15 +168,26 @@ export function EquipSection({ s }) {
           {s.mix && <p className="small eq-mix"><b>Можно ли смешивать.</b> <Rich text={s.mix} /></p>}
         </div>
       )}
+      {role && (
+        <div className="eq-roles" role="tablist" aria-label="Роль">
+          {s.roles.map(r => (
+            <button key={r.key} type="button" role="tab" aria-selected={r.key === role} className={`eq-role${r.key === role ? ' on' : ''}`} onClick={() => choose(r.key)}>
+              <span className="eq-role-ico" aria-hidden="true">{ROLE_ICO[r.key]}</span>
+              <span><b>{r.label}</b><span className="small"><Rich text={r.why} /></span></span>
+              {r.key === s.role && <span className="eq-role-mine">твой класс</span>}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="eq-slots" aria-label="4 слота Equipment">
-        {(s.slots || []).map(x => (
+        {slots.map(x => (
           <span key={x.key} className={`eq-chip eq-${x.state}`}>
             <span className="eq-slot-ico" aria-hidden="true">{SLOT_ICON[x.key]}</span>
             <span><b>{x.name}</b><span className="muted small">{x.now ? <Rich text={x.now.name} /> : 'пусто'}</span></span>
           </span>
         ))}
       </div>
-      <div className="eq-grid">{(s.slots || []).map(x => <Slot key={x.key} s={x} />)}</div>
+      <div className="eq-grid">{slots.map(x => <Slot key={`${role}-${x.key}`} s={x} />)}</div>
     </div>
   );
 }
