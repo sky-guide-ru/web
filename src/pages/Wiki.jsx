@@ -10,6 +10,7 @@ import { usePurchaseCart } from '../purchaseCart.js';
 import { UpgradePlan } from '../components/UpgradePlan.jsx';
 import { ObtainGuide } from '../components/ObtainGuide.jsx';
 import { ArmorSet } from '../components/ArmorSet.jsx';
+import { useItemApi } from '../itemCache.js';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx';
 import { AbiphoneContacts } from '../guides/Collectibles.jsx';
@@ -74,12 +75,12 @@ function CartButton({ id }) {
 }
 
 export function ItemView({ id, uuid, onOpen }) {
-  const { data, error } = useApi(`/item/${encodeURIComponent(id)}`, [id]);
+  const { data, error } = useItemApi(`/item/${encodeURIComponent(id)}`);
   const { data: inv } = useApi('/inventory', [], { keep: true });
   // Свои экземпляры предмета: вместо «где взять» показываем, как прокачать до максимума
-  const { data: up } = useApi(`/item/${encodeURIComponent(id)}/upgrades`, [id]);
+  const { data: up } = useItemApi(`/item/${encodeURIComponent(id)}/upgrades`);
   // «Как получить» грузим здесь один раз: из него же блок «Весь сет» у кусков брони
-  const obtain = useApi(`/item/${encodeURIComponent(id)}/obtain`, [id]);
+  const obtain = useItemApi(`/item/${encodeURIComponent(id)}/obtain`);
   const [sel, setSel] = useState(uuid || null);
   useEffect(() => setSel(uuid || null), [id, uuid]);
   const copies = up?.copies || [];
