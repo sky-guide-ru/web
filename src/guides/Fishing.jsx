@@ -1,4 +1,4 @@
-// Гайд по рыбалке: общий вид + наглядная сетка Trophy Fish (18 видов × 4 тира).
+// Гайд по рыбалке: блоки «Шаблона гайда v1» (blocks/Blocks.jsx); TrophyGrid — сетка 18 видов для гайда «Trophy Fish».
 import { Card } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { RARITY_COLOR } from '../api.js';
@@ -41,12 +41,10 @@ export function TrophyGrid({ fish, ranks, counts, title = 'Trophy Fish по ти
 }
 
 export default function Fishing({ guide }) {
-  const ex = guide.extra || {};
   return (
     <>
       <GuideHero guide={guide} />
       <NextSteps guide={guide} />
-      {ex.trophy && <TrophyGrid fish={ex.trophy} ranks={ex.ranks || []} counts={ex.tierCounts} />}
       {(guide.sections || []).map((s, i) => <Section key={i} s={s} />)}
     </>
   );

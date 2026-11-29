@@ -80,14 +80,14 @@ function Path({ ladder }) {
   );
 }
 
-function Slot({ s }) {
+export function Slot({ s }) {
   const n = s.next;
   const have = s.recipe ? s.recipe.inputs.filter(x => x.id !== 'SKYBLOCK_COIN') : [];
   const done = have.filter(x => x.have >= x.need).length;
   return (
     <div className={`eq-slot eq-${s.state}`}>
       <div className="eq-slot-head">
-        <span className="eq-slot-ico" aria-hidden="true">{SLOT_ICON[s.key]}</span>
+        <span className="eq-slot-ico" aria-hidden="true">{SLOT_ICON[s.key] || s.ico}</span>
         <span className="eq-slot-name">{s.name}</span>
         {s.tag && <Badge color={TONE[s.tag.tone]}>{s.tag.text}</Badge>}
         {n?.price ? <span className="eq-price">{coins(n.price)}</span> : n?.craftCost ? <span className="eq-price">~{coins(n.craftCost)}</span> : null}
