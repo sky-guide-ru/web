@@ -1,5 +1,5 @@
 import { LOCALE, DEC } from '../i18n.js';
-// Вкладки «Bank» и «Bits» на странице «Заработок» и блок Maxwell на странице «Аксессуары».
+// Вкладка «Пассивное» (Bank и Bits) на странице «Заработок» и блок Maxwell на странице «Аксессуары».
 import { useEffect, useState } from 'react';
 import { Stat, Empty, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
@@ -20,8 +20,9 @@ function useNow(ms = 30_000) {
   return now;
 }
 
-export function BankTab() {
-  const { data: b } = useApi('/bank', []);
+export function BankTab({ data } = {}) {
+  const { data: fetched } = useApi(data ? null : '/bank', []);
+  const b = data || fetched;
   const now = useNow();
   if (!b) return <div className="loader"><div className="spinner" /></div>;
   if (b.balance == null) return <Empty>Bank не виден: в настройках API Hypixel выключен доступ к банку.</Empty>;
@@ -70,12 +71,18 @@ export function BankTab() {
   );
 }
 
-export function BitsTab({ openItem }) {
-  // Bits и Fame вводятся вручную (их нет в API) — свои у каждого профиля
+/** Bits и Fame вводятся вручную (их нет в API) — свои у каждого профиля */
+function useBitsMaybe(on) {
   const [bitsRaw, setBits] = useProfileStore('sb-bits', 0);
   const [fameRaw, setFame] = useProfileStore('sb-fame', 0);
   const bits = Number(bitsRaw) || 0, fame = Number(fameRaw) || 0;
-  const { data: r } = useApi(`/bits?bits=${bits}&fame=${fame}`, [], { keep: true });
+  const { data: r } = useApi(on ? `/bits?bits=${bits}&fame=${fame}` : null, [], { keep: true });
+  return { r, bits, setBits, fame, setFame };
+}
+
+export function BitsTab({ openItem, ctl }) {
+  const own = useBitsMaybe(!ctl);
+  const { r, bits, setBits, fame, setFame } = ctl || own;
   if (!r) return <div className="loader"><div className="spinner" /></div>;
   const ck = r.cookie;
   const roi = ck.price > 0 && ck.returnOnBest ? Math.round(ck.returnOnBest / ck.price * 100) : null;
@@ -130,6 +137,48 @@ export function BitsTab({ openItem }) {
         </table>
       </div>
       <div className="muted tiny" style={{ marginTop: 6 }}>Цены — мгновенная продажа на Bazaar или самый дешёвый лот BIN, без налога аукциона. Список товаров и цены в Bits — по данным 2024 года; если в магазине что-то поменялось, сверь в игре.</div>
+    </div>
+  );
+}
+
+/** «Пассивное» на «Заработке»: проценты Bank и Bits вместе, стоит ли брать Booster Cookie */
+export function PassiveTab({ openItem }) {
+  const ctl = useBitsMaybe(true);
+  const { data: b } = useApi('/bank', []);
+  const { r } = ctl;
+  if (!b && !r) return <div className="loader"><div className="spinner" /></div>;
+  const ck = r?.cookie;
+  const bankDay = b?.balance != null ? (b.expectedPerDay || 0) + Math.round((b.personalExpected || 0) * 24 / 31) : 0;
+  const bitsDay = r?.cookieActive && r.best && ck?.bitsPerDay ? Math.round(ck.bitsPerDay * r.best.perBit) : 0;
+  return (
+    <div className="wealth" data-news="passive">
+      <div className="stats-row">
+        <Stat label="Пассивно в день" value={`≈${coins(bankDay + bitsDay)}`} sub={bitsDay ? 'проценты Bank и Bits' : 'проценты Bank, без Bits'} accent="#4ade80" icon={<img src="/api/texture/clock_00" alt="" />} />
+        <Stat label="Bank: начисление" value={b?.balance != null ? `+${coins(b.expected)}` : '—'} sub={b?.balance != null ? 'раз в 31 час' : 'Bank не виден в API'} accent="#f5c542" icon={<img src="/api/texture/gold_ingot" alt="" />} />
+        <Stat label="Bits в сутки" value={r?.cookieActive ? num(ck.bitsPerDay) : '0'} sub={r?.cookieActive ? (bitsDay ? `≈${coins(bitsDay)} через ${r.best.name}` : 'пока действует Booster Cookie') : 'Booster Cookie не активен'} accent="#c879ff" icon={<ItemIcon id="BOOSTER_COOKIE" size={28} />} />
+      </div>
+      {ck && ck.price > 0 && r.best && (
+        <div className="pv-cookie">
+          <h4 className="sub-h">Стоит ли брать Booster Cookie</h4>
+          <div className="table-wrap"><table className="table">
+            <tbody>
+              <tr><td>Цена Booster Cookie</td><td className="num">{coins(ck.price)}</td></tr>
+              <tr><td>Bits за печенье при твоём ранге</td><td className="num">{num(ck.bits)}</td></tr>
+              <tr><td>Лучший товар: {r.best.name}</td><td className="num">{num(Math.round(r.best.perBit))} за Bit</td></tr>
+              <tr><td>Bits можно продать за</td><td className="num">{coins(ck.returnOnBest)}</td></tr>
+              <tr><td><b>Разница</b></td><td className={`num ${ck.diff >= 0 ? 'green' : 'red'}`}><b>{ck.diff >= 0 ? '+' : '−'}{coins(Math.abs(ck.diff))}</b></td></tr>
+            </tbody>
+          </table></div>
+          <div className="row-gap">{(ck.perks || []).map(p => <span key={p} className="chip">{p}</span>)}</div>
+          <p className="small"><Rich text={ck.diff >= 0
+            ? 'Печенье окупается одними Bits: бонусы получаются бесплатно.'
+            : 'Ради одних Bits печенье не окупается. Брать стоит ради бонусов: для Slayers и Dungeons это +15 Magic Find на 4 дня.'} /></p>
+        </div>
+      )}
+      <h4 className="sub-h">Bank</h4>
+      {b && <BankTab data={b} />}
+      <h4 className="sub-h">Bits</h4>
+      <BitsTab openItem={openItem} ctl={ctl} />
     </div>
   );
 }
