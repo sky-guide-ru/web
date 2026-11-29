@@ -44,15 +44,16 @@ export function StatsBlock({ d }) {
           <div className="gb-lvl-num"><b>{L.value}</b><span>из {L.max}</span></div>
         </div>
         <div className="gb-lvl-text">
-          <div className="gb-k">Уровень Fishing</div>
+          <div className="gb-k">{d.label || 'Уровень Fishing'}</div>
           {L.value < L.max
             ? <div className="small"><b className="gb-gold">{Math.round(L.progress * 100)}%</b> <span className="muted">до {L.value + 1}</span></div>
             : <div className="small gb-good">максимум</div>}
+          {d.facts?.length > 0 && <div className="gb-parts-mini">{d.facts.map(([k, v]) => <span key={k}>{k} <b>{v}</b></span>)}</div>}
           <div className="gb-rods">
             {d.rods.map(r => (
               <span key={r.label} className={`gb-rod${r.id ? '' : ' none'}`}>
                 {r.id ? <Icon id={r.id} size={22} /> : <span className="gb-noicon" style={{ width: 22, height: 22 }} />}
-                <span><span className="gb-k">{r.label}</span><b>{r.name ? <Rich text={r.name} item={r.id} /> : 'нет удочки'}</b></span>
+                <span><span className="gb-k">{r.label}</span><b>{r.name ? <Rich text={r.name} item={r.id} /> : (r.none || 'нет удочки')}</b></span>
               </span>
             ))}
           </div>
@@ -63,8 +64,9 @@ export function StatsBlock({ d }) {
           <div key={t.key} className="gb-tile">
             <Icon id={t.icon} size={28} />
             <div className="gb-tile-body">
-              <b className="gb-big">{num(t.value)}</b>
+              <b className="gb-big">{t.text ?? num(t.value)}</b>
               <span className="gb-k">{t.label}</span>
+              {t.sub && <span className="gb-parts-mini"><Rich text={t.sub} /></span>}
               {t.parts && (
                 <span className="gb-parts-mini">
                   {t.parts.slice(1).map(([k, v]) => <span key={k}><b>{num(v)}</b> {k}</span>)}
@@ -92,6 +94,7 @@ export function HowtoBlock({ s }) {
             {it.items?.length > 0 && (
               <div className="gb-howto-items">{it.items.map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</div>
             )}
+            {it.link?.guide && <a className="link-btn small" href={`#/guides/${it.link.guide}`}>{it.link.label || 'Открыть гайд'} →</a>}
           </div>
         </li>
       ))}
@@ -106,8 +109,8 @@ export function LevelPathBlock({ s, d }) {
   const { openItem } = useApp();
   return (
     <div className="gb-path">
-      <div className="gb-track" aria-label={`Fishing ${lvl} из ${max}`}>
-        {items.map((it, i) => {
+      <div className="gb-track" aria-label={`${d.label || 'Fishing'} ${lvl} из ${max}`}>
+        {items.filter(it => it.to > it.from).map((it, i) => {
           const w = (it.to - it.from) / max * 100;
           const fill = Math.max(0, Math.min(1, (lvl - it.from) / (it.to - it.from)));
           return (
@@ -119,13 +122,13 @@ export function LevelPathBlock({ s, d }) {
         })}
         <div className="gb-marker" style={{ left: `${Math.min(100, lvl / max * 100)}%` }}><b>{lvl}</b></div>
       </div>
-      <div className="gb-stages">
+      <div className={`gb-stages${items.length === 4 ? ' n4' : ''}`}>
         {items.map((it, i) => {
-          const t0 = String(it.title).replace(/^\d+–\d+:\s*/, ''); const title = t0[0].toUpperCase() + t0.slice(1);
+          const t0 = String(it.short || it.title).replace(/^\d+–\d+:\s*/, ''); const title = t0[0].toUpperCase() + t0.slice(1);
           return (
             <div key={i} className={`gb-stage${it.done ? ' done' : it.current ? ' current' : ''}`}>
               <div className="gb-stage-head">
-                <span className="gb-range">{it.from}–{it.to}</span>
+                <span className="gb-range">{it.to > it.from ? `${it.from}–${it.to}` : it.from}</span>
                 {it.done ? <span className="gb-done">✓ пройдено</span> : it.current ? <span className="gb-here">ты здесь</span> : null}
               </div>
               <b className="gb-stage-title"><Rich text={title} /></b>
@@ -418,17 +421,18 @@ export function EventsBlock({ d }) {
             <div className="gb-part-body"><b><Rich text={e.name} /></b><span className="muted small"><Rich text={e.when} /></span></div>
             {e.status && <span className={`gb-ev-st${e.status.active ? ' on' : ''}`}>{e.status.active && <i />}{e.status.text}</span>}
           </div>
-          <div className="gb-ev-mobs">
+          {e.text && <div className="small"><Rich text={e.text} /></div>}
+          {e.mobs?.length > 0 && <div className="gb-ev-mobs">
             {e.mobs.map(c => (
               <span key={c.name} className={`gb-ev-mob${c.ok ? '' : ' locked'}`} title={c.lvl ? `Fishing ${c.lvl}` : ''}>
                 <span className="gb-ava sm2">{c.skin || c.icon ? <Icon skin={c.skin} id={c.icon} size={24} /> : <span className="gb-ava-x">{c.name[0]}</span>}</span>
                 <span className="small"><Rich text={c.name} /> <span className={`gb-lvt ${c.lvl == null ? '' : c.ok ? 'ok' : 'no'}`}>{c.lvl ?? '?'}</span></span>
               </span>
             ))}
-          </div>
+          </div>}
           <div className="gb-ev-foot">
             <span className="muted small"><Rich text={e.tip} /></span>
-            <span className="gb-ev-items">{e.items.map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</span>
+            <span className="gb-ev-items">{(e.items || []).map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</span>
           </div>
         </div>
       ))}
@@ -556,8 +560,99 @@ export function CollectionsBlock({ d }) {
   );
 }
 
+// ---------- карточки-плитки: места, кристаллы, типы трупов, NPC (общий блок для любых гайдов) ----------
+// items[{ key, icon|skin, name, sub, chip{text,tone}, state: done|next|warn|off, value, valueTone, bar, facts[[k,v]], text, hint, items[] }]
+// head[{ label, value, tone }] — строка итогов над плитками; show — сколько плиток видно до «Показать все».
+function Tile({ t }) {
+  const { openItem } = useApp();
+  return (
+    <div className={`gb-tl${t.state ? ` ${t.state}` : ''}`}>
+      <div className="gb-fish-top">
+        {(t.icon || t.skin) && <span className="gb-tl-ico"><Icon id={t.icon} skin={t.skin} size={32} /></span>}
+        <div className="gb-part-body">
+          <div className="gb-part-top">
+            <b><Rich text={t.name} item={t.icon || undefined} /></b>
+            {t.chip && <Badge color={TONE[t.chip.tone] || TONE.muted}>{t.chip.text}</Badge>}
+          </div>
+          {t.sub && <span className="muted small"><Rich text={t.sub} /></span>}
+        </div>
+      </div>
+      {t.value != null && <b className={`gb-tl-val${t.valueTone ? ` tone-${t.valueTone}` : ''}`}>{t.value}</b>}
+      {t.bar != null && <span className="gb-bar"><i style={{ width: `${Math.max(0, Math.min(1, t.bar)) * 100}%` }} /></span>}
+      {t.facts?.length > 0 && (
+        <dl className="gb-facts">
+          {t.facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd><Rich text={String(v)} /></dd></div>)}
+        </dl>
+      )}
+      {t.text && <div className="small"><Rich text={t.text} /></div>}
+      {t.hint && <div className="muted small"><Rich text={t.hint} /></div>}
+      {t.items?.length > 0 && <div className="gb-howto-items">{t.items.map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</div>}
+    </div>
+  );
+}
+
+export function TilesBlock({ d }) {
+  const [all, setAll] = useState(false);
+  const items = d.items || [];
+  const shown = d.show && !all ? items.slice(0, d.show) : items;
+  return (
+    <div className="gb-tls">
+      {d.head?.length > 0 && (
+        <div className="gb-tl-head">
+          {d.head.map((h, i) => <span key={i} className={`gb-tl-chip${h.tone ? ` tone-${h.tone}` : ''}`}><span className="muted">{h.label}</span> <b>{h.value}</b></span>)}
+        </div>
+      )}
+      <div className={`gb-tl-grid${d.size ? ` gb-tl-${d.size}` : ''}`}>{shown.map(t => <Tile key={t.key} t={t} />)}</div>
+      {d.show && items.length > d.show && (
+        <button type="button" className="link-btn small gb-tl-more" onClick={() => setAll(v => !v)}>
+          {all ? 'Свернуть' : `Показать все (${items.length})`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---------- вехи с наградами: Commission Milestones, Frozen Corpse Milestones ----------
+// items[{ key, name, state: got|claim|next|later, item, reward, extra, need[{label, have, need}] }]
+const MS_LABEL = { got: 'пройдено', claim: 'можно забрать!', next: 'следующая', later: 'позже' };
+export function MilestonesBlock({ d }) {
+  const { openItem } = useApp();
+  return (
+    <div className="gb-ms">
+      {d.items.map(m => (
+        <div key={m.key} className={`gb-msc ${m.state}`}>
+          <div className="gb-ms-top">
+            <span className="gb-ms-n">{m.name}</span>
+            <span className="gb-ms-st">{m.state === 'got' ? '✓ ' : ''}{MS_LABEL[m.state]}</span>
+          </div>
+          <div className="gb-ms-rew">
+            {m.item ? <ItemIcon id={m.item} size={28} onClick={() => openItem(m.item)} /> : <span className="gb-ms-dot" aria-hidden="true">✦</span>}
+            <span className="small"><Rich text={m.reward} item={m.item || undefined} /></span>
+          </div>
+          {m.need.length > 0 && (
+            <div className="gb-ms-need">
+              {m.need.map(x => {
+                const known = x.have != null;
+                const pct = known ? Math.min(1, x.have / x.need) : m.state === 'got' ? 1 : 0;
+                return (
+                  <div key={x.label} className={`gb-ms-row${known && x.have >= x.need ? ' ok' : ''}`}>
+                    <span className="small"><span className="muted">{x.label}</span> <b>{known && m.state !== 'got' ? `${num(Math.min(x.have, x.need))}/${num(x.need)}` : num(x.need)}</b></span>
+                    <span className="gb-bar"><i style={{ width: `${pct * 100}%` }} /></span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {m.extra && <div className="muted small"><Rich text={m.extra} /></div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** view.type → блок. Секции без view (или с неизвестным type) рисуются как раньше. */
 export const BLOCKS = {
   stats: StatsBlock, howto: HowtoBlock, path: LevelPathBlock, gear: GearBlock, trophy: TrophyBlock, zones: ZonesBlock,
   pets: PetGroupsBlock, events: EventsBlock, market: MarketBlock, methods: MethodsBlock, collections: CollectionsBlock,
+  tiles: TilesBlock, milestones: MilestonesBlock,
 };

@@ -263,9 +263,11 @@ export function Section({ s }) {
   } else {
     body = <Empty>Неизвестный тип секции: {s.kind}</Empty>;
   }
+  // view.note — короткое пояснение над блоком; полный note остаётся для SEO-страниц и старого вида
+  const note = Block && s.view.note !== undefined ? s.view.note : s.note;
   return (
     <Card title={s.title} className={`guide-section${Block ? ` gbc gbc-${s.view.type}` : ''}`} news={s.news}>
-      {s.note && !(Block && s.view.type === 'howto') && <p className="muted small guide-note"><Rich text={s.note} /></p>}
+      {note && !(Block && s.view.type === 'howto') && <p className="muted small guide-note"><Rich text={note} /></p>}
       {body}
       {s.link && <a className="link small guide-sec-link" href={s.link.href}>{s.link.text}</a>}
     </Card>
