@@ -8,6 +8,7 @@ import { coins, useApi } from '../api.js';
 import { Rich } from '../guides/Rich.jsx';
 import { quoteTitle, priceCoins } from './PriceDuo.jsx';
 import { Ico, Px } from './Icons.jsx';
+import './ObtainGuide.css';
 
 const KIND = {
   market: { ico: 'gold_ingot', cls: 'ob-market' }, npc: { ico: 'emerald', cls: 'ob-npc' }, craft: { ico: 'crafting_table', cls: 'ob-craft' },
@@ -55,21 +56,30 @@ function Node({ n, open, depth = 0 }) {
   );
 }
 
-function Grid({ grid, open }) {
+// Сетка верстака 3×3 → результат. Клетки одного размера, число — в углу клетки, как в игре
+function Grid({ grid, open, result }) {
   return (
-    <div className="recipe-grid ob-grid">
-      {SLOTS.map(k => {
-        const s = grid[k];
-        if (!s) return <div key={k}><div className="slot-empty" /></div>;
-        const i = String(s).lastIndexOf(':');
-        const id = i > 0 ? s.slice(0, i) : s, n = i > 0 ? s.slice(i + 1) : 1;
-        return <div key={k}><div className="recipe-cell"><ItemIcon id={id} size={34} slot onClick={() => open(id)} title={id} />{Number(n) > 1 && <span className="count">{n}</span>}</div></div>;
-      })}
+    <div className="ob-bench">
+      <div className="ob-grid">
+        {SLOTS.map(k => {
+          const s = grid[k];
+          if (!s) return <div key={k} className="ob-cell" />;
+          const i = String(s).lastIndexOf(':');
+          const id = i > 0 ? s.slice(0, i) : s, n = i > 0 ? s.slice(i + 1) : 1;
+          return (
+            <div key={k} className="ob-cell full">
+              <ItemIcon id={id} size={30} onClick={() => open(id)} title={id} />
+              {Number(n) > 1 && <span className="ob-cnt">{n}</span>}
+            </div>
+          );
+        })}
+      </div>
+      {result && <><span className="ob-bench-arrow" aria-hidden="true">➜</span><div className="ob-cell full res"><ItemIcon id={result} size={30} /></div></>}
     </div>
   );
 }
 
-function Method({ m, open, startOpen }) {
+function Method({ m, id, open, startOpen }) {
   const k = KIND[m.kind] || KIND.trade;
   return (
     <details className={`ob-method ${k.cls}${m.best ? ' ob-best' : ''}`} open={startOpen}>
@@ -96,7 +106,7 @@ function Method({ m, open, startOpen }) {
         ))}
       </ol>
       {m.fromStock > 0 && <div className="ob-stock small">Из своих запасов: −{coins(m.fromStock)}{m.total != null ? `, докупить на ${coins(Math.max(0, m.total - m.fromStock))}` : ''}</div>}
-      {m.grid && <div className="ob-grid-wrap"><div className="muted tiny">Как разложить на верстаке:</div><Grid grid={m.grid} open={open} /></div>}
+      {m.grid && <div className="ob-grid-wrap"><div className="muted tiny">Как разложить на верстаке:</div><Grid grid={m.grid} open={open} result={id} /></div>}
       {m.guide && <a className="link small" href={`#/guides/${m.guide}`}>Подробный гайд на сайте →</a>}
     </details>
   );
@@ -116,7 +126,7 @@ export function ObtainGuide({ id, open, extra = [], fallbackText, guide }) {
       {data?.cheapest && methods.length > 1 && (
         <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — {coins(data.cheapest.total)} монет</div>
       )}
-      {methods.map((m, i) => <Method key={`${id}-${i}`} m={m} open={open} startOpen={m.best || i === 0 || (methods.length <= 3 && m.kind !== 'trade')} />)}
+      {methods.map((m, i) => <Method key={`${id}-${i}`} m={m} id={id} open={open} startOpen={m.best || i === 0 || (methods.length <= 3 && m.kind !== 'trade')} />)}
       {extra.length > 0 && (
         <ul className="where">
           {extra.map((w, i) => <li key={i} className={`where-${w.kind}`}><span>{w.textRu}</span></li>)}
