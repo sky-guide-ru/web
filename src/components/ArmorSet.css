@@ -36,7 +36,19 @@
 .aset-how-name { flex: 1; min-width: 0; font-size: var(--fs-md); }
 .aset-how-price { font-size: var(--fs-sm); font-weight: 600; color: var(--gold); white-space: nowrap; }
 .aset-how > .link-btn { margin: 0 10px 8px; }
-.aset-obtain { padding: 0 10px 10px; }
+.aset-obtain { padding: 0 10px 10px; font-size: var(--fs-md); }
+/* «Как получить» куска внутри блока — компактно: без повтора «дешевле всего» и кнопки вики, сетка верстака меньше */
+.aset-obtain .ob-summary, .aset-obtain .ob-wiki { display: none; }
+.aset-obtain .ob-grid-wrap .recipe-grid { zoom: .75; }
+
+.aset-totals { margin-top: 10px; padding: 10px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--card-b); display: flex; flex-direction: column; gap: 6px; }
+.aset-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.aset-opt { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--card2); border: 1px solid var(--card-b); font-size: var(--fs-sm); color: var(--text2); }
+.aset-opt b { font-size: var(--fs-lg); color: var(--gold); }
+.aset-opt.best { border-color: rgba(98, 209, 75, .45); }
+.aset-mats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.aset-mats li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.aset-mat-name { flex: 1; min-width: 0; }
 .aset-up { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .aset-up-item { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: var(--r-pill);
   border: 1px solid var(--card-b); background: var(--card); font-size: var(--fs-sm); }
