@@ -1,7 +1,7 @@
 import { LOCALE, DEC } from '../i18n.js';
 // Посещения, ошибки и почта на странице «Сервер» (только владелец). Данные — свой учёт сайта (server/monitor),
 // без внешних счётчиков: IP не хранится, уникальные посетители считаются по хешу с солью, которая меняется каждые сутки.
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { ago } from '../api.js';
 
 const SECTIONS = {
@@ -10,9 +10,9 @@ const SECTIONS = {
   compare: 'Сравнение', top: 'Рейтинг', money: 'Заработок', market: 'Рынок', wiki: 'Вики', status: 'Сервер', item: 'Карточка предмета', other: 'Другое',
 };
 const PERIODS = [['today', 'Сегодня'], ['yesterday', 'Вчера'], ['week', '7 дней'], ['month', '30 дней'], ['quarter', '90 дней']];
-// Сколько дней показывать на графике и с чем сравнивать
+// Сколько дней показывать на графике
 const SPAN = { today: 30, yesterday: 30, week: 30, month: 30, quarter: 90 };
-const VS = { yesterday: 'к позавчера', week: 'к прошлой неделе', month: 'к прошлым 30 дням' };
+const VS = { today: 'просмотры — ко вчера к этому же часу', yesterday: 'к позавчера', week: 'к прошлой неделе', month: 'к прошлым 30 дням' };
 const KIND = { client: 'браузер', server: 'сервер', api: 'внешний API' };
 const num = n => Number(n || 0).toLocaleString(LOCALE);
 const sec = ms => (ms == null ? '—' : ms >= 10_000 ? 'дольше 7 с' : `до ${(ms / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} с`);
@@ -49,21 +49,99 @@ function Delta({ now, before }) {
   return <em className={`mon-delta ${d > 0 ? 'up' : d < 0 ? 'down' : ''}`}>{d > 0 ? '▲' : d < 0 ? '▼' : '='} {Math.abs(d)}%</em>;
 }
 
-/** Столбики по дням: русская версия снизу, английская сверху; красная точка — день с ошибками */
-function Days({ days }) {
-  const max = Math.max(1, ...days.map(d => d.visitors));
+const dmy = k => k.split('-').reverse().slice(0, 2).join('.');
+const cap = w => `${w.charAt(0).toUpperCase()}${w.slice(1)}`;
+const weekday = (k, form = 'short') => { try { return cap(new Date(`${k}T12:00:00Z`).toLocaleDateString(LOCALE, { weekday: form, timeZone: 'UTC' })); } catch { return ''; } };
+const dayTitle = k => `${weekday(k, 'long')}, ${dmy(k)}`;
+// Какие дни графика входят в выбранный период (считая от сегодня)
+const RANGE = { today: [0, 1], yesterday: [1, 2], week: [0, 7], month: [0, 30], quarter: [0, 90] };
+
+/** Подсказка над столбиком: всё про день и что будет по клику */
+function DayTip({ d, prev, at, touch }) {
+  const flags = (d.countries || []).map(([c, n]) => `${c === '?' ? '?' : flag(c)} ${n}`).join(' · ');
+  return (
+    <div className="mon-tip" style={{ left: `clamp(0px, calc(${at}% - 125px), calc(100% - 250px))` }} role="tooltip">
+      <h4>{dayTitle(d.day)}</h4>
+      <p><span>Посетителей</span><b>{num(d.visitors)}{prev && <Delta now={d.visitors} before={prev.visitors} />}</b></p>
+      {d.en > 0 && <p><span>из них /en/</span><b>{num(d.en)} · {pct(d.en, d.visitors)}%</b></p>}
+      <p><span>Просмотров</span><b>{num(d.views)}</b></p>
+      {d.visitors > 0 && d.mobile != null && <p><span>С телефона</span><b>{pct(d.mobile, d.visitors)}%</b></p>}
+      {flags && <p><span>Страны</span><b>{flags}</b></p>}
+      {d.errors > 0 && <p className="neg"><span>Ошибок</span><b>{num(d.errors)}</b></p>}
+      <em>{touch ? 'Ещё раз тапни — весь блок за этот день' : 'Клик — показать весь блок за этот день'}</em>
+    </div>
+  );
+}
+
+/** Столбики по дням: русская версия снизу, английская сверху; красная точка — день с ошибками.
+ *  Наведение или тап — подсказка, клик (на телефоне второй тап) — весь блок за этот день */
+function Days({ days, period, picked, onPick }) {
+  const [tip, setTip] = useState(null);
+  const touch = useRef(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!tip) return undefined;
+    const off = e => { if (!box.current?.contains(e.target)) setTip(null); };
+    document.addEventListener('pointerdown', off);
+    return () => document.removeEventListener('pointerdown', off);
+  }, [tip]);
+  // Пустые дни до начала учёта не рисуем
+  const first = days.findIndex(d => d.visitors > 0 || d.views > 0);
+  const shown = first > 0 ? days.slice(first) : days;
+  const max = Math.max(1, ...shown.map(d => d.visitors));
+  const [from, to] = RANGE[period] || [0, 0];
+  const inRange = i => { const back = shown.length - 1 - i; return back >= from && back < to; };
+  const click = d => {
+    if (touch.current && tip !== d.day) { setTip(d.day); return; }
+    setTip(null); onPick(picked === d.day ? null : d.day);
+  };
+  const ti = shown.findIndex(d => d.day === tip);
   return (
     <>
-      <div className="mon-days" role="img" aria-label={`Посетители по дням за ${days.length} дней`}>
-        {days.map(d => (
-          <span key={d.day} title={`${d.day.split('-').reverse().join('.')}: посетителей ${d.visitors} (на /en/ ${d.en}), просмотров ${d.views}, ников ${d.nicks}${d.errors ? `, ошибок ${d.errors}` : ''}`}>
+      <div className="mon-days mon-chart" ref={box} role="group" aria-label={`Посетители по дням за ${shown.length} дн.`} onMouseLeave={() => !touch.current && setTip(null)}>
+        {shown.map((d, i) => (
+          <button type="button" key={d.day} className={picked ? (picked === d.day ? 'sel' : '') : inRange(i) ? 'in' : ''}
+            aria-label={`${dayTitle(d.day)}: посетителей ${d.visitors}`} aria-pressed={picked === d.day}
+            onPointerDown={e => { touch.current = e.pointerType !== 'mouse'; }}
+            onPointerEnter={e => { if (e.pointerType === 'mouse') { touch.current = false; setTip(d.day); } }}
+            onFocus={() => { if (!touch.current) setTip(d.day); }} onClick={() => click(d)}>
             {d.en > 0 && <i className="en" style={{ height: `${d.en / max * 100}%` }} />}
             <i style={{ height: `${Math.max(2, (d.visitors - d.en) / max * 100)}%` }} />{d.errors > 0 && <em />}
-          </span>
+          </button>
         ))}
+        {ti >= 0 && <DayTip d={shown[ti]} prev={shown[ti - 1]} at={(ti + 0.5) / shown.length * 100} touch={touch.current} />}
       </div>
-      <div className="mon-axis muted"><span>{days[0]?.day.split('-').reverse().slice(0, 2).join('.')}</span>
-        <span><i className="mon-key" /> русская <i className="mon-key en" /> /en/</span><span>сегодня</span></div>
+      <div className="mon-axis muted"><span>{shown[0] && dmy(shown[0].day)}</span>
+        <span><i className="mon-key" /> русская <i className="mon-key en" /> /en/ <i className="mon-key err" /> были ошибки</span><span>сегодня</span></div>
+    </>
+  );
+}
+
+/** Просмотры по часам за день (или сумма за период); для одного дня — сравнение с тем же часом накануне */
+function DayHours({ hours, prev, label, prevLabel, tz }) {
+  const [tip, setTip] = useState(null);
+  const total = (hours || []).reduce((a, b) => a + b, 0);
+  if (!total) return <p className="muted small" style={{ marginTop: 12 }}>По часам за этот период пока пусто.</p>;
+  const max = Math.max(1, ...hours);
+  return (
+    <>
+      <div className="mon-days mon-chart mon-chart-h" role="group" aria-label="Просмотры по часам" onMouseLeave={() => setTip(null)}>
+        {hours.map((v, h) => (
+          <button type="button" key={h} className={tip === h ? 'sel' : 'in'} aria-label={`${h}:00 — просмотров ${v}`}
+            onPointerEnter={() => setTip(h)} onFocus={() => setTip(h)} onClick={() => setTip(tip === h ? null : h)}>
+            <i style={{ height: `${Math.max(2, v / max * 100)}%` }} />
+          </button>
+        ))}
+        {tip != null && (
+          <div className="mon-tip" style={{ left: `clamp(0px, calc(${(tip + 0.5) / 24 * 100}% - 125px), calc(100% - 250px))` }} role="tooltip">
+            <h4>{label}, {tip}:00–{tip}:59</h4>
+            <p><span>Просмотров</span><b>{num(hours[tip])} · {pct(hours[tip], total)}%</b></p>
+            {prev && <p><span>{prevLabel} в это время</span><b>{num(prev[tip])}</b></p>}
+          </div>
+        )}
+      </div>
+      <div className="mon-axis muted"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+      <p className="muted small">Время: {tz}.</p>
     </>
   );
 }
@@ -111,6 +189,9 @@ export default function StatusMonitor() {
   const [m, setM] = useState(null);
   const [fail, setFail] = useState(false);
   const [period, setPeriod] = useState('today');
+  const [picked, setPicked] = useState(null); // день, выбранный кликом по столбику
+  const [pickedData, setPickedData] = useState(null);
+  const [chartMode, setChartMode] = useState('days');
   const [mailMsg, setMailMsg] = useState(null);
   const [discordMsg, setDiscordMsg] = useState(null);
   const [dnsCheck, setDnsCheck] = useState(null);
@@ -121,11 +202,29 @@ export default function StatusMonitor() {
       .then(j => { setM(j); setFail(false); }).catch(() => setFail(true));
   }, []);
   useEffect(() => { load(); const t = setInterval(load, 30_000); return () => clearInterval(t); }, [load]);
+  useEffect(() => {
+    setPickedData(null);
+    if (!picked) return undefined;
+    let live = true;
+    fetch(`/api/admin/monitor/day/${picked}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(j => { if (live) setPickedData(j); }).catch(() => { if (live) setPicked(null); });
+    return () => { live = false; };
+  }, [picked]);
 
   if (!m) return <div className="card span-12">{fail ? 'Не удалось загрузить статистику' : <><div className="spinner" /> Загружаю статистику…</>}</div>;
-  const s = m[period];
+  const one = picked && pickedData?.day === picked ? pickedData : null;
+  const s = one ? one.stats : m[period];
   const devTotal = s.devices.mobile + s.devices.desktop;
-  const p = m.prev?.[period];
+  const p = one ? one.prev : m.prev?.[period];
+  const prevKey = k => new Date(Date.parse(`${k}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const isToday = one ? one.day === m.days.at(-1)?.day : period === 'today';
+  const vs = isToday ? VS.today : one ? `к предыдущему дню (${weekday(prevKey(one.day)).toLowerCase()}, ${dmy(prevKey(one.day))})` : VS[period];
+  // По часам: для одного дня — с днём раньше, для периода — сумма без сравнения
+  const dayAt = back => m.days[m.days.length - 1 - back];
+  const hrs = one ? { hours: one.hours, prev: one.prevHours, label: `${weekday(one.day)} ${dmy(one.day)}`, prevLabel: dmy(prevKey(one.day)) }
+    : period === 'today' ? { hours: dayAt(0)?.hours, prev: dayAt(1)?.hours, label: 'Сегодня', prevLabel: 'Вчера' }
+      : period === 'yesterday' ? { hours: dayAt(1)?.hours, prev: dayAt(2)?.hours, label: 'Вчера', prevLabel: 'Позавчера' }
+        : { hours: s.hours, prev: null, label: PERIODS.find(x => x[0] === period)?.[1] || '', prevLabel: '' };
 
   const resolve = fp => fetch('/api/admin/monitor/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fp }) }).then(load);
   const testMail = () => {
@@ -153,7 +252,8 @@ export default function StatusMonitor() {
         <div className="mon-head">
           <h3>Посещения</h3>
           <div className="tabs" role="tablist">
-            {PERIODS.map(([k, l]) => <button key={k} className={period === k ? "active" : ""} role="tab" aria-selected={period === k} onClick={() => setPeriod(k)}>{l}</button>)}
+            {picked && <button className="active mon-picked" onClick={() => setPicked(null)} title="Вернуться к периоду">{weekday(picked)}, {dmy(picked)} <b aria-label="убрать">✕</b></button>}
+            {PERIODS.map(([k, l]) => <button key={k} className={!picked && period === k ? "active" : ""} role="tab" aria-selected={!picked && period === k} onClick={() => { setPicked(null); setPeriod(k); }}>{l}</button>)}
           </div>
         </div>
         <p className="muted small">Свой счётчик сайта: без cookie и сторонних сервисов, IP не сохраняется, хранятся только суммы за день. Ты сам, боты и браузеры с «Не отслеживать» не считаются.</p>
@@ -165,8 +265,18 @@ export default function StatusMonitor() {
           <div><b>{pct(s.langs.en, s.visitors)}%</b><span>на /en/ ({num(s.langs.en)}) <Delta now={s.langs.en} before={p?.en} /></span></div>
           <div title="Сколько разных ников открыли гости. За несколько дней — сумма по дням. Сами ники не сохраняются; твой профиль, кооп, друзья и скрытые игроки не считаются"><b>{num(s.nicks.distinct)}</b><span>{period === 'today' || period === 'yesterday' ? 'разных ников' : 'ников (сумма по дням)'} <Delta now={s.nicks.distinct} before={p?.nicks} /></span></div>
         </div>
-        {VS[period] && <p className="muted small">▲▼ — {VS[period]}.</p>}
-        <Days days={m.days.slice(-SPAN[period])} />
+        {picked && !one && <p className="muted small"><span className="spinner" /> Загружаю {dmy(picked)}…</p>}
+        {vs && <p className="muted small">▲▼ — {vs}.{one && <> Блоки ниже («Страны», «Разделы», «Откуда пришли»…) тоже за {dmy(one.day)}.</>}</p>}
+        <div className="mon-ctl">
+          <div className="mon-seg" role="tablist">
+            <button className={chartMode === 'days' ? 'on' : ''} role="tab" aria-selected={chartMode === 'days'} onClick={() => setChartMode('days')}>По дням</button>
+            <button className={chartMode === 'hours' ? 'on' : ''} role="tab" aria-selected={chartMode === 'hours'} onClick={() => setChartMode('hours')}>По часам</button>
+          </div>
+          <span className="muted small">{chartMode === 'days' ? 'Наведи или тапни столбик' : 'Просмотры по часам'}</span>
+        </div>
+        {chartMode === 'days'
+          ? <Days days={m.days.slice(-SPAN[period])} period={period} picked={picked} onPick={setPicked} />
+          : <DayHours {...hrs} tz={m.tz} />}
       </div>
 
       <div className="card span-6">
