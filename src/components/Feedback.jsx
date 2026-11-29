@@ -120,7 +120,7 @@ export function FeedbackModal({ onClose, initial = {} }) {
               {shot ? (
                 <div className="fb-shot-prev"><img src={shot} alt="Скриншот" /><button type="button" className="link small linklike" onClick={() => setShot(null)}>убрать скриншот</button></div>
               ) : (
-                <label className="link small fb-shot-pick">📎 Прикрепить скриншот<input type="file" accept="image/*" onChange={e => takeFile(e.target.files?.[0])} hidden /></label>
+                <label className="link small fb-shot-pick"><Ico name="clip" size={14} /> Прикрепить скриншот<input type="file" accept="image/*" onChange={e => takeFile(e.target.files?.[0])} hidden /></label>
               )}
               {!shot && !TOUCH && <span className="muted tiny"> или вставь его сюда (Ctrl+V)</span>}
             </div>

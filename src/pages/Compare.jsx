@@ -7,6 +7,7 @@ import { ItemIcon } from '../components/ItemIcon.jsx';
 import { api, coins, num, me, getFavorites, saveLocal, ago, friendlyError, setView, prettyId, getView } from '../api.js';
 import { useApp } from '../App.jsx';
 import { SKILL_ICON } from './Overview.jsx';
+import { Ico, Px } from '../components/Icons.jsx';
 
 const KEY = 'sb-compare';
 const MAX = 4;
@@ -122,7 +123,7 @@ export default function Compare({ sub }) {
 
       {coopGroups(ok).map(g => (
         <div key={g.profileId} className="card span-12 cmp-coop-note" role="note">
-          <span className="cmp-coop-ico" aria-hidden>🤝</span>
+          <span className="cmp-coop-ico"><Ico name="users" size={16} /></span>
           <div>
             <b>{g.players.map(p => p.player.name).join(' и ')}</b> играют на одном кооп-острове <b>{g.players[0].profile}</b>.
             {' '}Bank, Garden, миньоны и тиры коллекций у них общие, поэтому эти строки помечены «общее» и не соревнуются, а Networth посчитан с банком, поделённым поровну.
@@ -235,7 +236,7 @@ function CompareTable({ players, openItem, colorOf }) {
                     <div className="cmp-name">{p.player.name}</div>
                   </a>
                   <div className="tiny muted">{p.profile}{p.gameMode !== 'normal' ? ` · ${p.gameMode}` : ''} · {p.coop > 1 ? `кооп из ${p.coop}` : 'соло'}</div>
-                  {shared(p) && <div className="cmp-coop-badge" title="Один кооп-остров: Bank, Garden, миньоны и коллекции общие">🤝 кооп с {shared(p)}</div>}
+                  {shared(p) && <div className="cmp-coop-badge" title="Один кооп-остров: Bank, Garden, миньоны и коллекции общие"><Ico name="users" size={13} /> кооп с {shared(p)}</div>}
                   {p.missingProfile && <div className="tiny warn-text" title="Такого профиля у игрока нет">профиля «{p.missingProfile}» нет, показан {p.profile}</div>}
                   {lead > 0 && wins[i] === lead && <div className="cmp-lead">впереди по {wins[i]} из {KEYS.length}</div>}
                 </th>

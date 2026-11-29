@@ -6,18 +6,19 @@ import { LOCALE } from '../i18n.js';
 import { api, coins } from '../api.js';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { Rich } from '../guides/Rich.jsx';
+import { Ico, Px } from '../components/Icons.jsx';
 
 const hours = h => (h < 1 ? 'меньше часа' : h < 48 ? `≈${Math.round(h)} ч` : `≈${Math.round(h / 24)} дн.`);
 const signed = (v, f) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${f(Math.abs(v))}`;
 const fmtStat = (k, v) => (k === 'pristine' ? v.toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : Math.round(v).toLocaleString(LOCALE));
 const pickStr = p => Object.entries(p).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).sort().join(',');
-const GROUP_IC = { HotM: '🌳', Камни: '💎', 'Magic Find': '🍀', Питомец: '🐾' };
-const slotIcon = (s, o) => (o?.item || (!o && s.curItem)) ? null : /Reforge/.test(s.label) ? '🔨' : GROUP_IC[s.group] || '•';
+const GROUP_IC = { HotM: 'iron_pickaxe', Камни: 'amethyst_shard', 'Magic Find': 'rabbit_foot', Питомец: 'bone' };
+const slotIcon = (s, o) => (o?.item || (!o && s.curItem)) ? null : /Reforge/.test(s.label) ? 'anvil' : GROUP_IC[s.group] || 'barrier';
 
 function Icon({ s, o, size = 34 }) {
   const id = o ? o.item : s.curItem;
   const em = slotIcon(s, o);
-  return <span className="ml-si">{em ? <span aria-hidden>{em}</span> : <ItemIcon id={id} size={size - 6} />}</span>;
+  return <span className="ml-si">{em ? <Px t={em} size={size - 10} /> : <ItemIcon id={id} size={size - 6} />}</span>;
 }
 
 /** Выбор варианта для слота: своя вещь и замены с прибавкой к доходу набора и ценой. */
@@ -121,7 +122,7 @@ export default function MethodLoadout({ mt, openItem }) {
       )}
       {t && (
         <div className="ml-tick small">
-          <Rich text={`⛏ Блок ${t.gem[0] + t.gem.slice(1).toLowerCase()} ломается за ${t.ticks} тиков${t.boostTicks ? `, на Mining Speed Boost — за ${t.boostTicks}${t.boostTicks === 4 ? ' (это минимум)' : ''}` : ''}. `
+          <Rich text={`Блок ${t.gem[0] + t.gem.slice(1).toLowerCase()} ломается за ${t.ticks} тиков${t.boostTicks ? `, на Mining Speed Boost — за ${t.boostTicks}${t.boostTicks === 4 ? ' (это минимум)' : ''}` : ''}. `
             + (t.needSpeed > 0 ? `До ${t.ticks - 1} тиков не хватает ${t.needSpeed.toLocaleString(LOCALE)} Mining Speed: меньшая прибавка скорости дохода не даст.` : 'Быстрее уже нельзя: дальше помогают только Fortune и Pristine.')} />
         </div>
       )}

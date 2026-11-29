@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { LOCALE } from '../i18n.js';
 import { api, coins } from '../api.js';
+import { Ico, Px } from './Icons.jsx';
 
 /** Цена без округления до «1,3 тыс.» для дешёвых товаров: у Bazaar купить и продать иначе выглядят одинаково */
 export const priceCoins = v => (Math.abs(v) < 1e5 ? Math.round(v).toLocaleString(LOCALE) : coins(v));
@@ -36,7 +37,7 @@ export function PriceDuo({ q, onOpen, compact = false, trend = false }) {
   </>;
   return (
     <span className={`price-duo${compact ? ' compact' : ''}`}>
-      {onOpen ? <button type="button" className="pd-btn" title={`${quoteTitle(q)} Нажми — график на «Рынке».`} onClick={onOpen}>{body}<span className="pd-go" aria-hidden>📈</span></button>
+      {onOpen ? <button type="button" className="pd-btn" title={`${quoteTitle(q)} Нажми — график на «Рынке».`} onClick={onOpen}>{body}<span className="pd-go"><Ico name="chart" size={14} /></span></button>
         : <span className="pd-btn static" title={quoteTitle(q)}>{body}</span>}
       {trend && <QuoteTrend q={q} />}
     </span>

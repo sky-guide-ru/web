@@ -277,7 +277,7 @@ function IslandCoop({ x, view }) {
           {view.community.map(u => (
             <div key={u.key} className="ex-bar-row">
               <span>{u.name}</span>
-              {u.max ? <Progress value={u.level / u.max} max={u.level >= u.max} color="linear-gradient(90deg,#a78bfa,#62d14b)" /> : <span />}
+              {u.max ? <Progress value={u.level / u.max} max={u.level >= u.max} color="linear-gradient(90deg,#3fa437,#62d14b)" /> : <span />}
               <b>{u.level}{u.max && <span className="muted">/{u.max}</span>}</b>
             </div>
           ))}

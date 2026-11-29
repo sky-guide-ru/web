@@ -94,6 +94,7 @@ a.link, .link { color: var(--link); }
 /* Узкая шапка: дальние острова, облака и пунктир убираем, чтобы не лезли под текст */
 .hero { container-type: inline-size; }
 @container (max-width: 900px) { .hs-route, .hs-far, .hs-clouds { display: none; } }
+@container (max-width: 1040px) { .hs-moon { display: none; } }
 @media (max-width: 700px) {
   .hero-scene { opacity: .55; }
   .hero-cta { align-self: stretch; }
@@ -121,3 +122,36 @@ a.link, .link { color: var(--link); }
 .news-pop-bell { display: inline-flex; color: var(--gold); }
 .survey-fab { border-color: var(--line2); box-shadow: 0 8px 22px rgba(0,0,0,.4); }
 .survey-fab .ico { color: var(--gold); }
+
+/* ── Пиксельные иконки предметов вместо эмодзи ── */
+.px-ico { image-rendering: pixelated; flex: none; vertical-align: -3px; }
+.mm2-hi.px-ico { margin-right: 6px; }
+.ico { vertical-align: -2px; flex: none; }
+.lb-medal { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 99px; font-family: var(--display); font-weight: 700; font-size: 12px; color: var(--muted); }
+.lb-medal.m1 { background: var(--gold); color: #1a1405; }
+.lb-medal.m2 { background: #c9ccd3; color: #15161a; }
+.lb-medal.m3 { background: #c98a52; color: #1d1209; }
+
+/* ── Остатки старой палитры: розовые полосы, светящиеся карточки питомцев ── */
+.museum-bar i { background: linear-gradient(90deg, var(--accent-d), var(--accent)); }
+.museum-ms-cell.done { background: var(--accent-d); color: #fff; }
+.news-fresh { color: var(--gold); background: rgba(255, 210, 90, .12); }
+.btn.donate { background: var(--gold); color: #1a1405; }
+.pet { background: var(--card2); border: 1px solid var(--card-b); border-top: 2px solid color-mix(in srgb, var(--r) 70%, transparent); }
+.pet:hover { transform: none; box-shadow: none; border-color: var(--line2); border-top-color: var(--r); }
+.pet:hover .item-icon { transform: none; }
+.pet.active, .pet.active:hover { background: var(--card2); box-shadow: 0 0 0 2px var(--green); }
+.dc-ladder span.cur { box-shadow: none; outline: 2px solid color-mix(in srgb, var(--rc) 50%, transparent); outline-offset: 1px; }
+.news-link { color: var(--link); }
+
+/* ── Вечные анимации старого вида выключены (загрузка и «ждём» остаются) ── */
+.glint, .fish-rank.ready, .load-dot.bad i, .worn-body, .plan-ico, .radar img, .road-step.top .road-dot, .max-badge,
+.skill-card.maxed > img, .skill-mini-row > img.maxed { animation: none !important; }
+.radar span { display: none; }
+.radar { width: auto; height: auto; }
+.road-step.top .road-dot, .fish-rank.ready { box-shadow: none; }
+.max-badge { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold); }
+.spark-dot { animation: none !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+/* Сеты брони в узкой колонке: имя переносится, цена не наезжает */
+.item-line .grow { min-width: 0; overflow-wrap: anywhere; }
+.item-line .price { flex: none; margin-left: 8px; }

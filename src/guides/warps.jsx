@@ -52,7 +52,7 @@ export function warpStatus(e, a) {
   return a.marks[e.warp] ? 'ok' : 'scroll';
 }
 
-const ICON = { ok: '✓', scroll: '🔒', rank: '⛔' };
+const ICON = { ok: '✓', scroll: '◆', rank: '✕' };
 const TITLE = { ok: 'Телепорт работает', scroll: 'Нужен Travel Scroll', rank: 'Только с MVP+' };
 
 /** Плашка /warp X. onOpen — открыть подробную подсказку (RefsProvider). */

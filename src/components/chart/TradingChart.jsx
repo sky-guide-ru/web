@@ -12,13 +12,14 @@ import {
 } from 'lightweight-charts';
 import { api, saveLocal } from '../../api.js';
 import { sma, ema, bollinger, rsi, macd, heikinAshi, snapTime } from './indicators.js';
+import { Ico, Px } from '../Icons.jsx';
 
 export const TFS = [
   ['1m', '1м', '1 минута'], ['5m', '5м', '5 минут'], ['15m', '15м', '15 минут'], ['30m', '30м', '30 минут'],
   ['1h', '1ч', '1 час'], ['4h', '4ч', '4 часа'], ['1d', '1д', '1 день'], ['1w', '1нед', '1 неделя'], ['1M', '1мес', '1 месяц'],
 ];
 const TYPES = [
-  ['candles', 'Свечи', '🕯'], ['hollow', 'Полые свечи', '▯'], ['bars', 'Бары', '┤'], ['line', 'Линия', '╱'],
+  ['candles', 'Свечи', '▮'], ['hollow', 'Полые свечи', '▯'], ['bars', 'Бары', '┤'], ['line', 'Линия', '╱'],
   ['area', 'Область', '◢'], ['baseline', 'Базовая линия', '⇌'], ['ha', 'Хейкен-Аши', '▥'],
 ];
 const SETTINGS = 'sb-chart';
@@ -447,7 +448,7 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
                 <button type="button" className="x-btn" aria-label="Удалить" title="Удалить" onClick={() => saveDraw(draw.filter((_, j) => j !== i))}>×</button>
               </div>
             ))}
-            <button type="button" data-close className="tc-item danger" onClick={() => saveDraw([])}><span className="tc-ic" aria-hidden>🗑</span>Удалить всё</button>
+            <button type="button" data-close className="tc-item danger" onClick={() => saveDraw([])}><span className="tc-ic"><Ico name="trash" size={14} /></span>Удалить всё</button>
           </>}
         </Menu>
         <div className="tc-seg" role="group" aria-label="Какая цена">
@@ -458,15 +459,15 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
         <Menu className="tc-desk" align="right" label={<><span aria-hidden>↕</span><span>{s.scale === 'log' ? 'Шкала: лог.' : s.scale === 'pct' ? 'Шкала: %' : 'Шкала'}</span></>} title="Шкала цены">
           {scaleItems}
         </Menu>
-        <button type="button" className={`tc-btn tc-desk ${s.magnet ? 'on' : ''}`} title="Магнит: перекрестие прилипает к ценам свечей" aria-pressed={s.magnet} onClick={() => set({ magnet: !s.magnet })}><span aria-hidden>🧲</span><span className="tc-lbl">Магнит</span></button>
+        <button type="button" className={`tc-btn tc-desk ${s.magnet ? 'on' : ''}`} title="Магнит: перекрестие прилипает к ценам свечей" aria-pressed={s.magnet} onClick={() => set({ magnet: !s.magnet })}><Ico name="magnet" size={14} /><span className="tc-lbl">Магнит</span></button>
         <button type="button" className="tc-btn tc-desk" title="Прокрутить к последней свече" onClick={toEnd}><span aria-hidden>⇥</span><span className="tc-lbl">К концу</span></button>
-        <button type="button" className="tc-btn tc-desk" title="Сохранить снимок графика картинкой" onClick={shot}><span aria-hidden>📷</span><span className="tc-lbl">Снимок</span></button>
-        <button type="button" className="tc-btn tc-desk" title={full ? 'Выйти из полного экрана (Esc)' : 'Во весь экран'} aria-pressed={full} onClick={toggleFull}><span aria-hidden>{full ? '🗗' : '⛶'}</span><span className="tc-lbl">{full ? 'Свернуть' : 'Весь экран'}</span></button>
+        <button type="button" className="tc-btn tc-desk" title="Сохранить снимок графика картинкой" onClick={shot}><Ico name="camera" size={14} /><span className="tc-lbl">Снимок</span></button>
+        <button type="button" className="tc-btn tc-desk" title={full ? 'Выйти из полного экрана (Esc)' : 'Во весь экран'} aria-pressed={full} onClick={toggleFull}><Ico name={full ? 'shrink' : 'expand'} size={14} /><span className="tc-lbl">{full ? 'Свернуть' : 'Весь экран'}</span></button>
         {/* На телефоне редкие кнопки спрятаны в одно меню «⋯», чтобы панель влезла в две строки */}
         <Menu className="tc-more" align="right" label={<span aria-hidden>⋯</span>} title="Ещё: шкала, магнит, снимок, весь экран">
-          <button type="button" data-close className="tc-item" onClick={toggleFull}><span className="tc-ic" aria-hidden>{full ? '🗗' : '⛶'}</span>{full ? 'Свернуть' : 'Во весь экран'}</button>
+          <button type="button" data-close className="tc-item" onClick={toggleFull}><span className="tc-ic"><Ico name={full ? 'shrink' : 'expand'} size={14} /></span>{full ? 'Свернуть' : 'Во весь экран'}</button>
           <button type="button" data-close className="tc-item" onClick={toEnd}><span className="tc-ic" aria-hidden>⇥</span>К последней свече</button>
-          <button type="button" data-close className="tc-item" onClick={shot}><span className="tc-ic" aria-hidden>📷</span>Снимок картинкой</button>
+          <button type="button" data-close className="tc-item" onClick={shot}><span className="tc-ic"><Ico name="camera" size={14} /></span>Снимок картинкой</button>
           <div className="tc-row"><Check on={s.magnet} onChange={v => set({ magnet: v })}>Магнит к ценам свечей</Check></div>
           <div className="tc-pop-h">Шкала цены</div>
           {scaleItems}

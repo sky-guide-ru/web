@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react';
 import { coins, RARITY_COLOR } from '../api.js';
 import { Rich } from '../guides/Rich.jsx';
 import { ItemIcon } from './ItemIcon.jsx';
+import { Ico, Px } from './Icons.jsx';
 
 // Блок «Гемы в снаряжении»: какие слоты есть у вещей, что в них стоит, что вставить выгоднее всего под деньги игрока.
 // Расчёт — core/src/calc/gems.js (gear.gems из куска «Снаряжение»).
@@ -14,7 +15,7 @@ const gemName = id => String(id).replace(/_GEM$/, '').split('_').map(cap).join('
 const PIECE = / (Helmet|Chestplate|Leggings|Boots)$/;
 
 function Chip({ s }) {
-  if (s.locked) return <span className="gchip lock" title="Слот закрыт">🔒 {s.typeRu}</span>;
+  if (s.locked) return <span className="gchip lock" title="Слот закрыт"><Ico name="lock" size={11} /> {s.typeRu}</span>;
   if (!s.current) return <span className="gchip empty" style={{ '--g': COLOR[s.gem] }}>пусто · {s.typeRu}</span>;
   return <span className={`gchip${s.done ? ' done' : ''}`} style={{ '--g': COLOR[s.current.gem] }}><i />{QS[s.current.quality]} {cap(s.current.gem)}</span>;
 }

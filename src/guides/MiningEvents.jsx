@@ -129,7 +129,7 @@ export function MiningEventRow({ card = false }) {
   if (card) return <Card className="span-12 dailies" news="dailies" title="Дела на сегодня"><MiningEventRow /></Card>;
   return (
     <a className={`me-row ${e.hot ? 'hot' : ''}`} href="#/guides/mining">
-      <span className="badge warn">⛏ сейчас</span>
+      <span className="badge warn">сейчас</span>
       <b>{e.name}</b>
       <span className="muted small">{e.here ? `ты в ${e.island}` : e.island} · ещё {left(e.ends - now)}{e.tip ? ' · ' : ''}{e.tip && <Rich text={e.tip} />}</span>
       <span className="link small me-row-more">Ивенты майнинга →</span>

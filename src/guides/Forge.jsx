@@ -8,6 +8,7 @@ import { LOCALE } from '../i18n.js';
 import { useApp } from '../App.jsx';
 import { GuideHero, NextSteps, Section } from './parts.jsx';
 import { Rich } from './Rich.jsx';
+import { Ico, Px } from '../components/Icons.jsx';
 
 const VISIT_LABEL = { 4: 'каждые 4 ч', 12: '2 раза в день', 24: 'раз в сутки' };
 const hrs = h => `${(Math.round(h * 10) / 10).toLocaleString(LOCALE)} ч`;
@@ -123,7 +124,7 @@ function ProfitRow({ r, perHour, slots, slotH, locked, instant }) {
           {sl && <span className="forge-pill" title="Сколько твоих слотов занять этим рецептом">{sl}</span>}
           {fast && !locked && <span className="forge-pill" title="Куётся за секунды или минуты: забираешь в тот же заход, слот потом свободен">сразу</span>}
           {r.own && !locked && <span className="forge-pill own" title="Материалы на одну ковку уже есть у тебя">свои</span>}
-          {locked && <span className="forge-pill lock">🔒 {(r.locked || []).join(', ') || `HotM ${r.hotm}`}</span>}
+          {locked && <span className="forge-pill lock"><Ico name="lock" size={11} /> {(r.locked || []).join(', ') || `HotM ${r.hotm}`}</span>}
         </div>
         <div className="tiny muted forge-row-sub"><span className="forge-phone">{dur(r.durationH)} · </span>{parts ? <Rich text={parts} /> : null}{slotH && slotH > r.durationH + 0.5 ? <span> · слот занят {hrs(slotH)}</span> : null}</div>
       </div>
@@ -195,7 +196,7 @@ function DrillCard({ f }) {
               <span className="tiny muted">{p.label}</span>
               <span className="forge-part-name">{p.currentName || <span className="muted">нет</span>} <span className="muted">→</span> {p.nextName}</span>
             </span>
-            <span className="tiny muted forge-part-side">{p.locked ? <span className="red">🔒 {p.locked}</span> : p.why || days(p.hours)} {sel === p.key ? '▴' : '▾'}</span>
+            <span className="tiny muted forge-part-side">{p.locked ? <span className="red"><Ico name="lock" size={11} /> {p.locked}</span> : p.why || days(p.hours)} {sel === p.key ? '▴' : '▾'}</span>
           </button>
           {sel === p.key && <Chain p={p} f={f} ticks={ticks} tick={tick} />}
         </div>

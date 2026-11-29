@@ -6,6 +6,7 @@ import { ago, viewHeaders, useView, viewKey, me } from '../api.js';
 import Markdown, { fixStars } from './Markdown.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { useApp } from '../App.jsx';
+import { Ico, Px } from './Icons.jsx';
 
 const usd = v => `$${(v || 0).toFixed(v && v < 0.01 ? 4 : 2)}`;
 
@@ -180,17 +181,17 @@ function ChatDockInner() {
     <>
       {!open && (
         <button type="button" className="chat-fab" onClick={() => { setOpen(true); setTimeout(() => input.current?.focus(), 50); }} title="Спросить советчика про профиль" aria-label="Открыть чат с советчиком">
-          <span aria-hidden="true">🧠</span><span className="chat-fab-text">Советчик</span>
+          <Ico name="spark" size={18} /><span className="chat-fab-text">Советчик</span>
         </button>
       )}
       {open && (
         <section className="chat-dock" role="dialog" aria-label="Чат с советчиком">
           <header className="cd-head">
             <div>
-              <b>🧠 Советчик</b>
+              <b>Советчик</b>
               <div className="cd-sub">{adv.friend ? <>про профиль <b>{adv.friend}</b> · </> : null}<Budget s={s} /></div>
             </div>
-            {adv.chat.length > 0 && <button type="button" className="cd-icon" onClick={adv.clear} disabled={!!adv.busy} title="Очистить переписку">🗑</button>}
+            {adv.chat.length > 0 && <button type="button" className="cd-icon" onClick={adv.clear} disabled={!!adv.busy} title="Очистить переписку" aria-label="Очистить переписку"><Ico name="trash" size={15} /></button>}
             <button type="button" className="cd-icon" onClick={() => setOpen(false)} title="Свернуть (Esc)" aria-label="Закрыть чат">✕</button>
           </header>
           {adv.chat.length || adv.draft ? <ChatThread adv={adv} /> : (
@@ -225,7 +226,7 @@ function Goal({ g, note, canEdit, busy, onClear }) {
   return (
     <div className={`la-goal${g.done ? ' done' : ''}`}>
       <div className="la-goal-head">
-        <span>🎯 Цель: <b><Rich text={g.title} /></b>{g.done ? ' · достигнута!' : ''}</span>
+        <span><Ico name="target" size={14} /> Цель: <b><Rich text={g.title} /></b>{g.done ? ' · достигнута!' : ''}</span>
         {canEdit && <button type="button" className="chip tiny" disabled={busy} onClick={onClear} title="Убрать цель. Новую можно поставить в чате">убрать</button>}
       </div>
       <div className="la-goal-bars">
@@ -259,22 +260,22 @@ export default function LiveAdvisor({ className = 'span-12' }) {
     return (
       <div className={`la-compact muted small ${className}`}>
         {s.friend
-          ? <>🧠 {adv.offText} Подсказки «Что делать» и гайды работают и без него.</>
-          : <>🧠 Живой советчик {s.mode === 'off' ? 'выключен' : 'без ИИ'}: чтобы получать разбор профиля и задавать вопросы, добавь <code>ANTHROPIC_API_KEY</code> в <code>.env</code> (см. README).</>}
+          ? <>{adv.offText} Подсказки «Что делать» и гайды работают и без него.</>
+          : <>Живой советчик {s.mode === 'off' ? 'выключен' : 'без ИИ'}: чтобы получать разбор профиля и задавать вопросы, добавь <code>ANTHROPIC_API_KEY</code> в <code>.env</code> (см. README).</>}
       </div>
     );
   }
 
   // Старые советы (до диагноза) хранили «что изменилось» в changes
   const facts = a ? (a.facts || [a.changes]).filter(Boolean).slice(0, 2) : [];
-  const askBtn = <button type="button" className="btn sm" disabled={!live && !chat.length} onClick={() => openChat()}>💬 {chat.length ? `Чат (${chat.length})` : 'Спросить'}</button>;
+  const askBtn = <button type="button" className="btn sm" disabled={!live && !chat.length} onClick={() => openChat()}><Ico name="chat" size={14} /> {chat.length ? `Чат (${chat.length})` : 'Спросить'}</button>;
   return (
-    <Card title="Живой советчик" icon="🧠" right={<span className="muted small"><Budget s={s} /></span>} className={`live-advisor la-slim ${className}`}>
+    <Card title="Живой советчик" right={<span className="muted small"><Budget s={s} /></span>} className={`live-advisor la-slim ${className}`}>
       {friend && <p className="la-friend small">Открыт профиль <b>{friend}</b>{s.coopMate ? ' (сосед по коопу)' : ''}: разбор и чат про него.</p>}
       {!a && s.busy ? (
         <p className="muted"><span className="spinner sm" /> Советчик разбирает профиль{s.adviceFor ? ` ${s.adviceFor.split(' (')[0]}` : ''}…</p>
       ) : !a && s.friend && !s.adviceFor ? (
-        <p className="muted">Спроси советчика про свой профиль: почему застрял, на что копить, где взять предмет. Чат открывается кнопкой 🧠 в углу.</p>
+        <p className="muted">Спроси советчика про свой профиль: почему застрял, на что копить, где взять предмет. Чат открывается кнопкой в углу.</p>
       ) : a ? (
         <div className="la-advice">
           <div className="la-headline"><Rich text={fixStars(a.headline)} /></div>
@@ -291,7 +292,7 @@ export default function LiveAdvisor({ className = 'span-12' }) {
       <div className="la-bar">
         <span className="muted tiny">{a ? `разбор ${ago(a.at)}` : ''}</span>
         <div className="row-gap">
-          {!s.goal && s.canGoal && live && <button type="button" className="btn ghost sm" onClick={() => openChat('Хочу ')} title="Напиши в чате, чего хочешь добиться: советчик построит путь, а сайт будет вести прогресс">🎯 Цель</button>}
+          {!s.goal && s.canGoal && live && <button type="button" className="btn ghost sm" onClick={() => openChat('Хочу ')} title="Напиши в чате, чего хочешь добиться: советчик построит путь, а сайт будет вести прогресс"><Ico name="target" size={14} /> Цель</button>}
           {askBtn}
           {(!s.friend || s.adviceFor) && <button className="btn ghost sm" disabled={!!busy || !live || s.busy} onClick={() => adv.run('refresh', () => call('/refresh', {}))} title="Обновить разбор" aria-label="Обновить разбор">{busy === 'refresh' || s.busy ? '…' : '↻'}</button>}
         </div>

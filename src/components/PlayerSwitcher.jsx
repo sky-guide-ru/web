@@ -143,7 +143,7 @@ export default function PlayerSwitcher({ state, view }) {
                 {state.profiles.map(p => (
                   <button key={p.id} className={`ps-chip ${m?.profileId === p.id ? 'on' : ''}`} onClick={() => go({ player: curPlayer, profile: p.name })}
                     title={`${p.mode !== 'normal' ? `режим ${p.mode}, ` : ''}${p.members > 1 ? `кооп из ${p.members}` : 'соло'}`}>
-                    {p.name}{p.selected ? ' ★' : ''}{p.mode === 'ironman' ? ' ♲' : p.mode === 'bingo' ? ' 🎲' : ''}
+                    {p.name}{p.selected ? ' ★' : ''}{p.mode === 'ironman' ? ' ♲' : p.mode === 'bingo' ? ' Ⓑ' : ''}
                   </button>
                 ))}
               </div>
@@ -219,7 +219,7 @@ export function FriendBanner({ state, view }) {
 export function ApiOffNote({ name, self = false }) {
   return (
     <div className="api-off-note">
-      ⚠️ {self ? 'У тебя' : <>У <b>{name}</b></>} в настройках Hypixel выключен доступ к инвентарю через API, поэтому снаряжение, аксессуары, деньги и план здесь неполные.
+      {self ? 'У тебя' : <>У <b>{name}</b></>} в настройках Hypixel выключен доступ к инвентарю через API, поэтому снаряжение, аксессуары, деньги и план здесь неполные.
       {' '}Включить: в игре <b>SkyBlock Menu → Settings → API Settings</b>, затем подождать пару минут.
     </div>
   );

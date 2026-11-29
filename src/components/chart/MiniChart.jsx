@@ -6,6 +6,7 @@ import { createChart, AreaSeries, LineSeries, ColorType, LineStyle } from 'light
 import { api, coins } from '../../api.js';
 import { fmtPrice, toBars, tickLabel } from './TradingChart.jsx';
 import './chart.css';
+import { Ico, Px } from '../Icons.jsx';
 
 const PERIODS = [['1d', 'Сутки', '5m', 288], ['7d', 'Неделя', '1h', 168], ['30d', 'Месяц', '1h', 720], ['all', 'Всё время', '1d', 3000]];
 
@@ -75,7 +76,7 @@ export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenM
         </span>
       </div>
       <div className="mc-cta">
-        <button type="button" className="btn mc-open" onClick={onOpenMarket}>📈 График, продажи и варианты на «Рынке» →</button>
+        <button type="button" className="btn mc-open" onClick={onOpenMarket}><Ico name="chart" size={15} /> График, продажи и варианты на «Рынке» →</button>
       </div>
     </div>
   );

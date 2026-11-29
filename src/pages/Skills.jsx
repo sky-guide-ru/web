@@ -128,7 +128,7 @@ export default function Skills({ state, sub }) {
         <div className="stats-row">
           <Stat label="Catacombs" value={d.catacombs.level} sub={`${Math.round(d.catacombs.progress * 100)}% до следующего`} accent="#ff5e5e" icon={<img src="/api/texture/bone" alt="" />} />
           <Stat label="Class Average" value={d.classAverage.toFixed(1).replace('.', DEC)} sub={`выбран: ${d.classes[d.selectedClass]?.name || '—'}`} accent="#f59e0b" icon={<img src="/api/texture/bow" alt="" />} />
-          <Stat label="Secrets" value={num(d.secrets)} accent="#a78bfa" icon={<img src="/api/texture/map" alt="" />} />
+          <Stat label="Secrets" value={num(d.secrets)} accent="#7cc8ff" icon={<img src="/api/texture/map" alt="" />} />
         </div>
         <div className="classes">
           {Object.entries(d.classes).map(([k, c]) => (
