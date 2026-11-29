@@ -3,7 +3,7 @@
 // во что сет улучшается дальше. Данные считает core (analysis/armor-set.js) — поле set в «Как получить».
 import { ItemIcon } from './ItemIcon.jsx';
 import { coins } from '../api.js';
-import { EN } from '../i18n.js';
+import { EN, LOCALE } from '../i18n.js';
 import { Rich } from '../guides/Rich.jsx';
 import { useEffect, useState } from 'react';
 import { ObtainGuide } from './ObtainGuide.jsx';
@@ -52,6 +52,36 @@ function PieceHow({ p, open }) {
   );
 }
 
+// Итог по кускам, которых нет: материалы на крафт всего и три суммы — скрафтить всё, купить всё готовым, самый дешёвый путь
+function Totals({ t, n, open }) {
+  if (!t || (!t.materials.length && t.buy == null && t.cheapest == null)) return null;
+  const opts = [['Скрафтить всё', t.craft], ['Купить всё готовым', t.buy], ['Дешевле всего', t.cheapest]].filter(([, v]) => v != null);
+  return (
+    <div className="aset-totals">
+      <span className="aset-label">{t.pieces === n ? `Итого за весь сет (${n} шт.)` : `Итого за недостающие (${t.pieces} из ${n})`}</span>
+      {opts.length > 0 && (
+        <div className="aset-opts">
+          {opts.map(([label, v]) => <div key={label} className={`aset-opt${v === Math.min(...opts.map(o => o[1])) ? ' best' : ''}`}><span>{label}</span><b>{coins(v)}</b></div>)}
+        </div>
+      )}
+      {t.materials.length > 0 && (
+        <>
+          <span className="aset-label">Материалы на крафт</span>
+          <ul className="aset-mats">
+            {t.materials.map(m => (
+              <li key={m.id}>
+                <ItemIcon id={m.id} size={24} onClick={() => open(m.id)} title={m.name} />
+                <span className="aset-mat-name"><b>{m.count.toLocaleString(LOCALE)}×</b> <a className="link" role="button" tabIndex={0} onClick={() => open(m.id)}>{m.name}</a>{m.viaRu && <span className="muted tiny"> · {m.viaRu}</span>}</span>
+                <span className="aset-gold">{m.total != null ? coins(m.total) : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function ArmorSet({ set, open }) {
   // остальные куски подгружаем заранее: переключение между ними — сразу, без загрузки карточки
   const ids = (set?.pieces || []).filter(p => !p.current).map(p => p.id).join();
@@ -73,6 +103,7 @@ export function ArmorSet({ set, open }) {
         </div>
       </div>
       <div className="aset-pieces">{set.pieces.map(p => <Piece key={p.id} p={p} open={open} />)}</div>
+      <Totals t={set.totals} n={set.pieces.length} open={open} />
       {set.bonus && (
         <div className="aset-bonus">
           <span className="aset-label">{set.bonus.kind}</span> <b><Rich text={set.bonus.name} /></b>
