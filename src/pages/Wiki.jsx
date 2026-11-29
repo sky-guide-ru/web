@@ -9,6 +9,7 @@ import { useApp } from '../App.jsx';
 import { usePurchaseCart } from '../purchaseCart.js';
 import { UpgradePlan } from '../components/UpgradePlan.jsx';
 import { ObtainGuide } from '../components/ObtainGuide.jsx';
+import { ArmorSet } from '../components/ArmorSet.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx';
 import { AbiphoneContacts } from '../guides/Collectibles.jsx';
@@ -77,6 +78,8 @@ export function ItemView({ id, uuid, onOpen }) {
   const { data: inv } = useApi('/inventory', [], { keep: true });
   // Свои экземпляры предмета: вместо «где взять» показываем, как прокачать до максимума
   const { data: up } = useApi(`/item/${encodeURIComponent(id)}/upgrades`, [id]);
+  // «Как получить» грузим здесь один раз: из него же блок «Весь сет» у кусков брони
+  const obtain = useApi(`/item/${encodeURIComponent(id)}/obtain`, [id]);
   const [sel, setSel] = useState(uuid || null);
   useEffect(() => setSel(uuid || null), [id, uuid]);
   const copies = up?.copies || [];
@@ -123,6 +126,7 @@ export function ItemView({ id, uuid, onOpen }) {
       {data.ru?.descriptionRu && <p className="desc-ru"><Rich text={data.ru.descriptionRu} /></p>}
       {data.props && <ItemProps p={data.props} copy={copy} />}
       {/^ABIPHONE_/.test(data.id) && <PhoneContacts />}
+      {obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}
       <div className="item-view-body">
         <div>
           <h4 className="sub-h">{copy?.loreRu?.length ? 'Твой предмет (как в игре)' : 'Описание (характеристики на русском)'}</h4>
@@ -136,7 +140,7 @@ export function ItemView({ id, uuid, onOpen }) {
           </>}
           <ObtainSection collapsed={!!copy}>
           <h4 className="sub-h">Как получить — пошагово</h4>
-          <ObtainGuide id={data.id} open={open} fallbackText={data.crafttext}
+          <ObtainGuide id={data.id} open={open} fallbackText={data.crafttext} guide={obtain}
             extra={[...(data.ru?.whereToGet || []).filter(w => (w.kind === 'other' || w.kind === 'shop') && !['BAZAAR', 'AUCTION', 'KAT_NPC', 'WIKI'].includes(w.source) && w.subkind !== 'kat' && w.subkind !== 'unknown'),
               ...(data.obtainment && !data.variable?.obtain ? [{ kind: 'other', textRu: `По данным Hypixel: ${data.obtainment}` }] : [])]} />
           </ObtainSection>
