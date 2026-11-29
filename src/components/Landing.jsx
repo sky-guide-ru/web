@@ -1,7 +1,7 @@
 import { EN } from '../i18n.js';
 // Стартовая страница для гостя: ввёл ник — открылся весь сайт по этому игроку, как на SkyCrypt. Без регистрации.
 import { useState } from 'react';
-import { setView } from '../api.js';
+import { setView, showLogin } from '../api.js';
 import { AdSlot, DonateButton } from './Ads.jsx';
 import { DiscordCard } from './Discord.jsx';
 
@@ -41,7 +41,7 @@ export default function Landing() {
         {err && <div className="landing-err">{err}</div>}
         <div className="muted small">В игре должен быть включён доступ к API: SkyBlock Menu → Settings → API Settings.</div>
         <div className="landing-links">
-          <a href="#/guides" className="link">Гайды</a> · <a href="#/market" className="link">Рынок</a> · <a href="#/wiki" className="link">Вики предметов</a> · <a href="#/compare" className="link">Сравнение</a> · <a href={EN ? '/login?next=%2Fen%2F' : '/login'} className="link">Вход</a>
+          <a href="#/guides" className="link">Гайды</a> · <a href="#/market" className="link">Рынок</a> · <a href="#/wiki" className="link">Вики предметов</a> · <a href="#/compare" className="link">Сравнение</a> {showLogin && <> · <a href={EN ? '/login?next=%2Fen%2F' : '/login'} className="link">Вход</a></>}
         </div>
       </section>
       <section className="landing-grid">
