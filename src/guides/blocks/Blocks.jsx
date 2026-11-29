@@ -83,21 +83,29 @@ export function StatsBlock({ d }) {
 // ---------- «Как это делать — пошагово» ----------
 export function HowtoBlock({ s }) {
   const { openItem } = useApp();
+  const [open, setOpen] = useState(-1);
   return (
     <ol className="gb-howto">
-      {(s.items || []).map((it, i) => (
-        <li key={i}>
-          <span className="gb-howto-n">{i + 1}</span>
-          <div>
-            <b><Rich text={it.title} /></b>
-            <div className="muted small"><Rich text={Array.isArray(it.text) ? it.text.join(' ') : it.text} /></div>
-            {it.items?.length > 0 && (
-              <div className="gb-howto-items">{it.items.map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</div>
-            )}
-            {it.link?.guide && <a className="link-btn small" href={`#/guides/${it.link.guide}`}>{it.link.label || 'Открыть гайд'} →</a>}
-          </div>
-        </li>
-      ))}
+      {(s.items || []).map((it, i) => {
+        const text = Array.isArray(it.text) ? it.text.join(' ') : it.text;
+        const on = open === i;
+        return (
+          <li key={i} className={on ? 'open' : ''}>
+            <div role="button" tabIndex={0} className="gb-howto-row" aria-expanded={on} onClick={() => setOpen(on ? -1 : i)}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(on ? -1 : i); } }}>
+              <span className="gb-howto-n">{i + 1}</span>
+              <b><Rich text={it.title} /></b>
+              {it.items?.length > 0 && (
+                <span className="gb-howto-items" onClick={e => e.stopPropagation()}>
+                  {it.items.map(id => <ItemIcon key={id} id={id} size={22} onClick={() => openItem(id)} />)}
+                </span>
+              )}
+              <span className="gb-howto-chev">{on ? '−' : '+'}</span>
+            </div>
+            {on && <div className="gb-howto-body small"><Rich text={text} />{it.link?.guide && <> <a className="link-btn small" href={`#/guides/${it.link.guide}`}>{it.link.label || 'Открыть гайд'} →</a></>}</div>}
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -516,7 +524,7 @@ export function MethodsBlock({ d }) {
                 </div>
                 {m.reqs.length > 0 && (
                   <ul className="gb-reqs">
-                    {m.reqs.map((r, i) => <li key={i} className={r.state}><i>{REQ_ICO[r.state]}</i><Rich text={r.text} /></li>)}
+                    {m.reqs.map((r, i) => <li key={i} className={r.state}><i>{REQ_ICO[r.state]}</i><span><Rich text={r.text} /></span></li>)}
                   </ul>
                 )}
                 <div className="muted small gb-method-src"><Rich text={m.sourceText} /></div>
