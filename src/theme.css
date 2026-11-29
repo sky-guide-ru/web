@@ -72,14 +72,31 @@ a.link, .link { color: var(--link); }
 .next-step:hover, .road-card:hover, .ex-tile:hover { transform: none; }
 
 /* ── Шапка «Обзора»: сцена с островом справа, текст и фигурка слева ── */
-:root { --hs-s1: #040506; --hs-s2: #0c1218; --hs-s3: #1b232b; --hs-g1: rgba(255,150,80,.45); --hs-g2: rgba(255,150,80,0); --hs-cloud: rgba(255,255,255,.06); --hs-far: #1f2a33; --hs-moon: #f4ecd2; }
+:root { --hs-s2: #0c1218; }
+/* Готовые фоны шапки: один рисунок острова, разные цвета неба и земли (id — в core/src/hero/bg.js) */
+.hs-p-night { --hs-s1: #040506; --hs-s2: #0c1218; --hs-s3: #1b232b; --hs-g1: rgba(255,150,80,.45); --hs-cloud: rgba(255,255,255,.06); --hs-far: #1f2a33; --hs-moon: #f4ecd2; --hs-star: 1;
+  --hs-top: #62d14b; --hs-lit: #86e46d; --hs-l: #3fa437; --hs-r: #2e8a2a; --hs-d1: #8b5a34; --hs-d2: #4a2e1a; --hs-lt: #4fb73c; --hs-ll: #3a952f; --hs-lr: #2c7a26; --hs-water: #7cc8ff; }
+.hs-p-dawn { --hs-s1: #0d1b2a; --hs-s2: #3a4a5c; --hs-s3: #e8a273; --hs-g1: rgba(255,170,90,.55); --hs-cloud: rgba(255,225,200,.16); --hs-far: #4f5c6c; --hs-moon: #ffd9a0; --hs-star: .25; }
+.hs-p-day { --hs-s1: #2d6fb3; --hs-s2: #5fa8e0; --hs-s3: #a9d6f5; --hs-g1: rgba(255,255,255,.25); --hs-cloud: rgba(255,255,255,.4); --hs-far: #7aa6cc; --hs-moon: #fff6c9; --hs-star: 0; }
+.hs-p-winter { --hs-s1: #0b1622; --hs-s2: #1d3348; --hs-s3: #4a6a86; --hs-g1: rgba(160,210,255,.3); --hs-cloud: rgba(255,255,255,.1); --hs-far: #2c445a; --hs-moon: #e9f3ff;
+  --hs-top: #eef4f8; --hs-lit: #ffffff; --hs-l: #c9d6df; --hs-r: #a9bac6; --hs-lt: #dfe9ef; --hs-ll: #c4d3dd; --hs-lr: #a7b8c4; --hs-water: #bfe3ff; }
+.hs-p-crimson { --hs-s1: #120404; --hs-s2: #3a0d08; --hs-s3: #7a2410; --hs-g1: rgba(255,110,40,.55); --hs-cloud: rgba(255,140,90,.08); --hs-far: #4a1610; --hs-moon: #ff9b4a; --hs-star: 0;
+  --hs-top: #b02a2a; --hs-lit: #d2453c; --hs-l: #8a1f1f; --hs-r: #6e1818; --hs-d1: #6b2020; --hs-d2: #3a0e0e; --hs-lt: #c0392b; --hs-ll: #962c22; --hs-lr: #7a221b; --hs-water: #ff8a2a; }
+.hs-p-end { --hs-s1: #050508; --hs-s2: #0d1016; --hs-s3: #1d2128; --hs-g1: rgba(220,230,160,.18); --hs-cloud: rgba(255,255,255,.04); --hs-far: #262a22; --hs-moon: transparent;
+  --hs-top: #e8e6b0; --hs-lit: #f3f1c8; --hs-l: #c9c78f; --hs-r: #aeac78; --hs-d1: #cfcd98; --hs-d2: #8e8c62; --hs-lt: #9b86a8; --hs-ll: #7f6c8c; --hs-lr: #6a5a76; --hs-water: transparent; }
+:where(.hero-scene, .bgp-thumb) { --hs-top: #62d14b; --hs-lit: #86e46d; --hs-l: #3fa437; --hs-r: #2e8a2a; --hs-d1: #8b5a34; --hs-d2: #4a2e1a; --hs-lt: #4fb73c; --hs-ll: #3a952f; --hs-lr: #2c7a26; --hs-water: #7cc8ff; --hs-star: 1; }
+.hs-g-top { fill: var(--hs-top); } .hs-g-lit { fill: var(--hs-lit); } .hs-g-l { fill: var(--hs-l); } .hs-g-r { fill: var(--hs-r); }
+.hs-l-top { fill: var(--hs-lt); } .hs-l-l { fill: var(--hs-ll); } .hs-l-r { fill: var(--hs-lr); }
+.hs-d1 { stop-color: var(--hs-d1); } .hs-d2 { stop-color: var(--hs-d2); }
+.hs-w1 { stop-color: var(--hs-water); stop-opacity: .9; } .hs-w2 { stop-color: var(--hs-water); stop-opacity: 0; }
+.hs-stars { opacity: var(--hs-star); }
 .hero { position: relative; isolation: isolate; overflow: hidden; min-height: 360px; padding-top: 30px; background: var(--hs-s2); border-radius: 22px; }
 .hero-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 .hero::after { content: ''; display: block !important; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 34%, transparent 62%), linear-gradient(0deg, color-mix(in srgb, var(--bg) 70%, transparent), transparent 40%); filter: none; width: auto; height: auto; border-radius: 0; opacity: 1; }
 .hero-shot { background: center / cover no-repeat; }
 .hs-s1 { stop-color: var(--hs-s1); } .hs-s2 { stop-color: var(--hs-s2); } .hs-s3 { stop-color: var(--hs-s3); }
-.hs-g1 { stop-color: var(--hs-g1); } .hs-g2 { stop-color: var(--hs-g2); }
+.hs-g1 { stop-color: var(--hs-g1); } .hs-g2 { stop-color: var(--hs-g1); stop-opacity: 0; }
 .hs-moon { fill: var(--hs-moon); } .hs-clouds { fill: var(--hs-cloud); } .hs-far { fill: var(--hs-far); } .hs-route { fill: var(--gold); }
 .hero .stats-row { position: relative; }
 .hero .stat { background: color-mix(in srgb, var(--card) 88%, transparent); }
@@ -155,3 +172,22 @@ a.link, .link { color: var(--link); }
 /* Сеты брони в узкой колонке: имя переносится, цена не наезжает */
 .item-line .grow { min-width: 0; overflow-wrap: anywhere; }
 .item-line .price { flex: none; margin-left: 8px; }
+
+/* ── Выбор фона шапки ── */
+.hero-tools { margin-left: auto; align-self: flex-start; display: flex; gap: 8px; align-items: flex-start; position: relative; z-index: 3; }
+.hero-tools .share-btn { margin-left: 0; }
+.hero .bgp-btn { background: color-mix(in srgb, var(--card) 88%, transparent); border-color: var(--line2); display: inline-flex; align-items: center; gap: 6px; }
+.bgp { position: relative; }
+.bgp-pop { position: absolute; right: 0; top: calc(100% + 8px); width: min(420px, 86vw); padding: 12px; border-radius: 14px; background: var(--surface-pop); border: 1px solid var(--line2); box-shadow: 0 16px 40px rgba(0,0,0,.5); z-index: 50; }
+.bgp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bgp-item { display: flex; flex-direction: column; gap: 5px; padding: 4px; border-radius: 10px; border: 1px solid var(--card-b); background: var(--card2); color: var(--text2); font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; }
+.bgp-item:hover { border-color: var(--line2); color: var(--text); }
+.bgp-item.on { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
+.bgp-item span { padding: 0 3px 2px; }
+.bgp-thumb { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 420; border-radius: 7px; }
+.bgp-thumb .hs-isle, .bgp-thumb .hs-beam, .bgp-thumb .hs-stars circle, .bgp-thumb .hs-route circle, .bgp-thumb .hs-fall { animation: none; }
+.bgp-own { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.bgp-own .btn { display: inline-flex; align-items: center; gap: 6px; }
+.bgp-own .btn.on { border-color: var(--accent); }
+.bgp-pop p { margin: 8px 0 0; }
+@media (max-width: 520px) { .hero-tools { margin-left: 0; align-self: auto; } .bgp-pop { right: auto; left: 0; } }

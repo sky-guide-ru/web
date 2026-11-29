@@ -9,6 +9,8 @@ import { Rich } from '../guides/Rich.jsx';
 import { pricesLoaded } from './Gear.jsx';
 import PlayerModel from '../components/PlayerModel.jsx';
 import HeroScene from '../components/HeroScene.jsx';
+import BgPicker from '../components/BgPicker.jsx';
+import { useHeroBg } from '../heroBg.js';
 import { Ico } from '../components/Icons.jsx';
 import GuildTag from '../components/GuildTag.jsx';
 import LiveAdvisor from '../components/LiveAdvisor.jsx';
@@ -107,6 +109,7 @@ export default function Overview({ state }) {
   const [share, setShare] = useState(false);
   // Скрытые шаги: у вошедшего владельца — на сервере, у гостя — в этом браузере, в чужом плане скрывать нельзя
   const hs = useHiddenSteps(state);
+  const heroBg = useHeroBg(state);
   const { interests } = useInterests(); // «Нравится / Не хочу» из плана
   const [undo, setUndo] = useState(null); // только что скрытый шаг: «Отменить» несколько секунд
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 8000); return () => clearTimeout(t); }, [undo]);
@@ -125,7 +128,7 @@ export default function Overview({ state }) {
   return (
     <div className="grid">
       <div className="hero card span-12">
-        <HeroScene />
+        <HeroScene preset={heroBg.preset} bg={heroBg.custom} />
         <PlayerModel uuid={m.uuid} className="hero-body" width={170} height={260} />
         <div className="hero-main">
           <div className="hero-level">
@@ -144,7 +147,7 @@ export default function Overview({ state }) {
                 </div>
               )}
             </div>
-            <button className="btn ghost small share-btn" data-news="share" onClick={() => setShare(true)} title="Картинка с главными цифрами профиля, чтобы скинуть в Discord или ВК">Карточка для Discord</button>
+            <div className="hero-tools"><button className="btn ghost small share-btn" data-news="share" onClick={() => setShare(true)} title="Картинка с главными цифрами профиля, чтобы скинуть в Discord или ВК">Карточка для Discord</button><BgPicker bg={heroBg} /></div>
           </div>
           {top[0] && <a className="hero-cta" href={`#/roadmap/${encodeURIComponent(top[0].id)}`}><span>{`Главное сейчас: ${top[0].title}`}</span><Ico name="arrow" size={18} /></a>}
           <div className="stats-row">

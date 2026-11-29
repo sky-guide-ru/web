@@ -16,11 +16,14 @@
     <style>
       html,body{margin:0;background:#0a0a0a;color:#ededed;color-scheme:dark}
       #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;animation:boot-in .3s .4s forwards}
-      #boot img{width:56px;height:56px;animation:boot-pulse 1.4s ease-in-out infinite}
+      #boot i{position:relative;display:grid;place-items:center;width:96px;height:96px}
+      #boot i::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 62%,rgba(255,210,90,.15) 74%,#ffd25a 92%,#fff3c4 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));filter:drop-shadow(0 0 6px rgba(255,210,90,.6));animation:boot-spin 1.1s linear infinite}
+      #boot i::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.06)}
+      #boot img{width:56px;height:56px}
       #root:has(>:not(.seo-pre))~#boot,html:not(.js) #boot{display:none}
       @keyframes boot-in{to{opacity:1}}
-      @keyframes boot-pulse{50%{opacity:.45;transform:scale(.92)}}
-      @media (prefers-reduced-motion:reduce){#boot img{animation:none}}
+      @keyframes boot-spin{to{transform:rotate(1turn)}}
+      @media (prefers-reduced-motion:reduce){#boot i::before{animation-duration:3s}}
     </style>
     <!-- Страховка от белого экрана: если файл сайта не пришёл (сервер перезапускается, ошибка 502) или загрузка висит,
          показываем понятное сообщение, сами пробуем ещё раз (3 раза: через 3, 8 и 20 с) и открываем текст для поисковиков.
@@ -98,7 +101,7 @@
   </head>
   <body>
     <div id="root"></div>
-    <div id="boot" aria-hidden="true"><img src="/favicon.svg?v=2" alt="" /></div>
+    <div id="boot" aria-hidden="true"><i><img src="/favicon.svg?v=2" alt="" /></i></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

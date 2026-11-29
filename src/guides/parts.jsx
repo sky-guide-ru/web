@@ -12,7 +12,7 @@ import { CloakSection } from './Cloak.jsx';
 
 export const STATUS = {
   start: { text: 'не начато', color: '#8f8f8f' },
-  progress: { text: 'в процессе', color: '#7cc8ff' },
+  progress: { text: 'в процессе', color: '#ffd25a' },
   done: { text: '✔ пройдено', color: '#62d14b' },
   almost: { text: 'почти готово', color: '#ffd25a' },
   locked: { text: 'закрыто', color: '#ff7d6b' },
