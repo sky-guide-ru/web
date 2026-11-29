@@ -111,6 +111,12 @@ function Steps({ steps, byId, onPick, tree, tokensSpent, targets, powder }) {
               <b>{s.part ? 'Затем возьми' : tokensSpent === 0 ? 'Открой первые перки' : 'Возьми перки'}</b>
               <span className="muted small"> {s.free ? `· свободных токенов: ${s.free}, по порядку` : '· по одному токену, по порядку'}</span>
               <div className="tree-perks">{s.add.map(id => P(id, s.bridge, s.goals))}</div>
+              {s.spare > 0 && (
+                <div className="tree-perks">
+                  <span className="muted small">{s.spare === 1 ? 'Ещё 1 токен — по желанию:' : `Ещё ${s.spare} токена — по желанию:`}</span>
+                  {(s.spareFor || []).map(id => <Perk key={id} p={byId[id]} onPick={onPick} />)}
+                </div>
+              )}
             </>}
             {s.kind === 'swap' && <>
               <b>Переставь {s.add.length} {s.add.length === 1 ? 'токен' : s.add.length < 5 ? 'токена' : 'токенов'}</b>
