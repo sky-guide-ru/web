@@ -25,6 +25,16 @@ export default function Guides({ state, sub }) {
     else if (l.scrollHeight > l.clientHeight + 1 && (ar.top < lr.top || ar.bottom > lr.bottom)) l.scrollTop += ar.top - lr.top - 40;
   }, [id, guides.length]);
 
+  // Кнопка раздела ставит заголовок группы в самый верх списка (на телефоне — в начало ленты).
+  // Крутим сам список, а не страницу: scrollIntoView с 'nearest' сдвигал его лишь чуть-чуть.
+  const jumpTo = key => {
+    const l = listRef.current, g = document.getElementById(`guides-group-${key}`);
+    if (!l || !g) return;
+    const lr = l.getBoundingClientRect(), gr = g.getBoundingClientRect();
+    if (l.scrollWidth > l.clientWidth + 1) l.scrollTo({ left: l.scrollLeft + gr.left - lr.left, behavior: 'smooth' });
+    else l.scrollTo({ top: l.scrollTop + gr.top - lr.top, behavior: 'smooth' });
+  };
+
   if (error && !list) return <Empty>Гайды не загрузились: {error}</Empty>;
   if (list && !guides.length) return <Empty>Гайдов пока нет: они появятся после загрузки профиля.</Empty>;
 
@@ -47,7 +57,7 @@ export default function Guides({ state, sub }) {
         <nav className="guides-jump" aria-label="Разделы гайдов">
           {groups.map(grp => (
             <button key={grp.key} type="button" className={`guides-jump-btn ${grp.items.some(g => g.id === id) ? 'active' : ''}`}
-              onClick={() => document.getElementById(`guides-group-${grp.key}`)?.scrollIntoView({ block: 'nearest', inline: 'start', behavior: 'smooth' })}>
+              onClick={() => jumpTo(grp.key)}>
               {grp.title}
             </button>
           ))}
