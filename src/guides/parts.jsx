@@ -9,6 +9,7 @@ import { MiningEventsLive } from './MiningEvents.jsx';
 import { GuideTool } from './DungeonTools.jsx';
 import { EquipSection } from './Equip.jsx';
 import { CloakSection } from './Cloak.jsx';
+import { BLOCKS } from './blocks/Blocks.jsx';
 
 export const STATUS = {
   start: { text: 'не начато', color: '#8f8f8f' },
@@ -202,7 +203,10 @@ function Cards({ items }) {
 
 export function Section({ s }) {
   let body;
-  if (s.kind === 'text') {
+  const Block = s.view && BLOCKS[s.view.type];
+  if (Block) {
+    body = <Block s={s} d={s.view} />;
+  } else if (s.kind === 'text') {
     body = lines(s.text).map((t, i) => <p key={i}><Rich text={t} /></p>);
   } else if (s.kind === 'steps') {
     body = (
@@ -260,8 +264,8 @@ export function Section({ s }) {
     body = <Empty>Неизвестный тип секции: {s.kind}</Empty>;
   }
   return (
-    <Card title={s.title} className="guide-section" news={s.news}>
-      {s.note && <p className="muted small guide-note"><Rich text={s.note} /></p>}
+    <Card title={s.title} className={`guide-section${Block ? ` gbc gbc-${s.view.type}` : ''}`} news={s.news}>
+      {s.note && !(Block && s.view.type === 'howto') && <p className="muted small guide-note"><Rich text={s.note} /></p>}
       {body}
       {s.link && <a className="link small guide-sec-link" href={s.link.href}>{s.link.text}</a>}
     </Card>
