@@ -51,7 +51,7 @@ export function shareTiles(m, a) {
   if (cata?.level > 0) add({ id: 'catacombs', label: 'Catacombs', value: String(cata.level), sub: `классы ~${fx(m.dungeons?.classAverage)}`, color: '#ff5e5e', icon: 'wither_skeleton_skull', score: clamp(cata.level / 50) });
   const best = Object.values(m.dungeons?.classes || {}).sort((x, y) => (y.level || 0) - (x.level || 0))[0];
   if (best?.level > 0) add({ id: 'class', label: 'Лучший класс', value: `${best.name} ${best.level}`, sub: `средний ~${fx(m.dungeons?.classAverage)}`, color: '#f97316', icon: 'bow', score: clamp(best.level / 50) * 0.95 });
-  if (m.dungeons?.secrets > 0) add({ id: 'secrets', label: 'Secrets', value: num(m.dungeons.secrets), sub: 'найдено в Dungeons', color: '#94a3b8', icon: 'chest', score: clamp(m.dungeons.secrets / 30000) });
+  if (m.dungeons?.secrets > 0) add({ id: 'secrets', label: 'Secrets', value: num(m.dungeons.secrets), sub: 'найдено в Dungeons', color: '#a1a1a1', icon: 'chest', score: clamp(m.dungeons.secrets / 30000) });
 
   if (m.skillAverage > 0) add({ id: 'skillavg', label: 'Skill Average', value: fx(m.skillAverage), sub: m.skillAverageOverflow ? `с overflow ${fx(m.skillAverageOverflow)}` : '9 основных скиллов', color: '#62d14b', icon: 'experience_bottle', score: clamp(m.skillAverage / 55) });
   for (const [k, label, icon, color] of SKILLS) {

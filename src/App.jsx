@@ -325,7 +325,7 @@ export default function App() {
         <div className="layout">
           <aside className="sidebar">
             <div className="brand">
-              <img src="/favicon.svg" width={34} height={34} alt="" className="brand-mark" />
+              <img src="/favicon.svg?v=2" width={34} height={34} alt="" className="brand-mark" />
               <div><b>Sky Guide</b><small>гид по SkyBlock</small></div>
             </div>
             <nav>

@@ -152,7 +152,7 @@ function Hunting({ x, view }) {
           {shown.map(a => {
             const full = a.max && a.n >= a.max;
             return (
-              <div key={a.id} className={`ex-attr ${full ? 'full' : ''}`} style={{ '--r': RARITY_COLOR[a.rarity] || '#8e8e96' }} title={a.effect ? `${a.name} (ур. I): ${(EN && a.effectEn) || a.effect}` : a.name}>
+              <div key={a.id} className={`ex-attr ${full ? 'full' : ''}`} style={{ '--r': RARITY_COLOR[a.rarity] || '#8f8f8f' }} title={a.effect ? `${a.name} (ур. I): ${(EN && a.effectEn) || a.effect}` : a.name}>
                 {a.shardId ? <ItemIcon id={a.shardId} size={32} onClick={() => openItem(a.shardId)} /> : <span className="ex-attr-ph" />}
                 <div className="grow">
                   <div className="ex-attr-head"><b>{a.name}</b><span>{a.n}{a.max && <span className="muted">/{a.max}</span>}</span></div>
@@ -170,7 +170,7 @@ function Hunting({ x, view }) {
         <Section right={<span className="ex-note">{num(view.shards.reduce((s, x) => s + x.owned, 0))} шт.</span>}>Осколки в Hunting Box</Section>
         <div className="ex-shards">
           {view.shards.map(s => (
-            <div key={s.type} className="ex-shard" style={{ '--r': RARITY_COLOR[s.rarity] || '#8e8e96' }} title={s.attribute ? `Атрибут: ${s.attribute}` : s.name}>
+            <div key={s.type} className="ex-shard" style={{ '--r': RARITY_COLOR[s.rarity] || '#8f8f8f' }} title={s.attribute ? `Атрибут: ${s.attribute}` : s.name}>
               {s.shardId && <ItemIcon id={s.shardId} size={26} onClick={() => openItem(s.shardId)} />}
               <span>{s.name}</span><b>×{num(s.owned)}</b>
             </div>
@@ -183,7 +183,7 @@ function Hunting({ x, view }) {
 
 // Культуры Jacob's Contest: id из API → название в игре
 const CROP = { WHEAT: 'Wheat', CARROT_ITEM: 'Carrot', POTATO_ITEM: 'Potato', PUMPKIN: 'Pumpkin', MELON: 'Melon', SUGAR_CANE: 'Sugar Cane', CACTUS: 'Cactus', 'INK_SACK:3': 'Cocoa Beans', MUSHROOM_COLLECTION: 'Mushroom', NETHER_STALK: 'Nether Wart', DOUBLE_PLANT: 'Sunflower', MOONFLOWER: 'Moonflower', WILD_ROSE: 'Wild Rose' };
-const MEDAL = [['diamond', 'Diamond', '#7dd3fc'], ['platinum', 'Platinum', '#a5f3fc'], ['gold', 'Gold', '#ffd25a'], ['silver', 'Silver', '#cbd5e1'], ['bronze', 'Bronze', '#d97706']];
+const MEDAL = [['diamond', 'Diamond', '#7dd3fc'], ['platinum', 'Platinum', '#a5f3fc'], ['gold', 'Gold', '#ffd25a'], ['silver', 'Silver', '#d3d3d3'], ['bronze', 'Bronze', '#d97706']];
 
 // Jacob's Contest: сколько участвовал, медали за всё время, лучшее место и лучшая медаль по каждой культуре
 function JacobContests({ j }) {

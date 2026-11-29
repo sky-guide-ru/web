@@ -7,7 +7,7 @@ import { coins } from '../api.js';
 import { Rich } from './Rich.jsx';
 import { Ico, Px } from '../components/Icons.jsx';
 
-const TONE = { good: '#62d14b', warn: '#ffd25a', bad: '#ff7d6b', muted: '#8e8e96' };
+const TONE = { good: '#62d14b', warn: '#ffd25a', bad: '#ff7d6b', muted: '#8f8f8f' };
 const SLOT_ICON = { necklace: '◎', cloak: '⛉', belt: '▭', gloves: '✋' };
 
 // «+25 Foraging Fortune, +2 Sweep; бонус…» → статы чипами, остальное текстом

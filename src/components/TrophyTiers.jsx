@@ -4,7 +4,7 @@ import { Progress } from './ui.jsx';
 
 const TIERS = [
   ['bronze', 'Бронза', 'linear-gradient(90deg,#8a5a2b,#cd7f32)'],
-  ['silver', 'Серебро', 'linear-gradient(90deg,#8e9aa3,#e2e8f0)'],
+  ['silver', 'Серебро', 'linear-gradient(90deg,#979797,#e6e6e6)'],
   ['gold', 'Золото', 'linear-gradient(90deg,#c9971c,#ffd25a)'],
   ['diamond', 'Алмаз', 'linear-gradient(90deg,#7cc8ff,#a5f3fc)'],
 ];

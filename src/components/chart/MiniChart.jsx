@@ -27,7 +27,7 @@ export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenM
   useEffect(() => {
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#8e8e96', fontSize: 10, attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#8f8f8f', fontSize: 10, attributionLogo: false },
       grid: { vertLines: { visible: false }, horzLines: { color: 'rgba(255,255,255,.04)' } },
       rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, tickMarkFormatter: tickLabel },
       localization: { locale: LOCALE, priceFormatter: fmtPrice, timeFormatter: t => new Date(t * 1000).toLocaleString(LOCALE, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },

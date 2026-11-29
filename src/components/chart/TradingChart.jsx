@@ -39,7 +39,7 @@ const DEFAULTS = {
   ind: { vol: true, ma: false, ema: false, bb: false, rsi: false, macd: false },
   p: { ma: 20, ema: 50, bb: 20, rsi: 14 },
 };
-const C = { up: '#62d14b', down: '#ff7d6b', buy: '#7cc8ff', sell: '#ffd25a', text: '#8e8e96', grid: 'rgba(255,255,255,.05)', ma: '#ffd25a', ema: '#c084fc', bb: '#60a5fa', rsi: '#c084fc', macd: '#7cc8ff', signal: '#f59e0b' };
+const C = { up: '#62d14b', down: '#ff7d6b', buy: '#7cc8ff', sell: '#ffd25a', text: '#8f8f8f', grid: 'rgba(255,255,255,.05)', ma: '#ffd25a', ema: '#c084fc', bb: '#60a5fa', rsi: '#c084fc', macd: '#7cc8ff', signal: '#f59e0b' };
 
 function loadSettings() {
   try {
@@ -200,7 +200,7 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
       autoSize: true,
       layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: C.text, fontFamily: 'Onest, Inter, system-ui, sans-serif', fontSize: 11, attributionLogo: false, /* ссылка на TradingView — подписью под графиком (лицензия разрешает так) */ panes: { separatorColor: 'rgba(255,255,255,.08)', separatorHoverColor: 'rgba(98,209,75,.3)', enableResize: true } },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: 'rgba(255,255,255,.25)', labelBackgroundColor: '#2a2e48' }, horzLine: { color: 'rgba(255,255,255,.25)', labelBackgroundColor: '#2a2e48' } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: 'rgba(255,255,255,.25)', labelBackgroundColor: '#303030' }, horzLine: { color: 'rgba(255,255,255,.25)', labelBackgroundColor: '#303030' } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.22 } },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 6, barSpacing: 8, minBarSpacing: 1, tickMarkFormatter: tickLabel },
       localization: { locale: LOCALE, priceFormatter: fmtPrice, timeFormatter: t => timeLabel(t, st.current.tf) },
@@ -430,7 +430,7 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
           <div className="tc-row"><Check on={s.ind.ema} onChange={v => setInd('ema', v)} color={C.ema}>Экспоненциальная средняя</Check><Period value={s.p.ema} onChange={v => setP('ema', v)} /></div>
           <div className="tc-row"><Check on={s.ind.bb} onChange={v => setInd('bb', v)} color={C.bb}>Полосы Боллинджера</Check><Period value={s.p.bb} onChange={v => setP('bb', v)} /></div>
           <div className="tc-pop-h">Отдельно снизу</div>
-          <div className="tc-row"><Check on={s.ind.vol} onChange={v => setInd('vol', v)} color="#64748b">{L.vol}</Check></div>
+          <div className="tc-row"><Check on={s.ind.vol} onChange={v => setInd('vol', v)} color="#727272">{L.vol}</Check></div>
           <div className="tc-row"><Check on={s.ind.rsi} onChange={v => setInd('rsi', v)} color={C.rsi}>Индекс силы (RSI)</Check><Period value={s.p.rsi} onChange={v => setP('rsi', v)} /></div>
           <div className="tc-row"><Check on={s.ind.macd} onChange={v => setInd('macd', v)} color={C.macd}>Схождение средних (MACD)</Check></div>
           <div className="tc-pop-h">Цены</div>

@@ -95,7 +95,7 @@ export function ElectionCard({ cal, now }) {
   );
 }
 
-function Dot({ c }) { return c?.icon ? <ItemIcon id={c.icon} size={28} /> : <span className="el-dot" style={{ background: c?.color || '#9aa4b2' }} />; }
+function Dot({ c }) { return c?.icon ? <ItemIcon id={c.icon} size={28} /> : <span className="el-dot" style={{ background: c?.color || '#a3a3a3' }} />; }
 
 /** Лента «Ближайшие мэры». */
 export function NextMayorsCard({ now }) {
@@ -109,7 +109,7 @@ export function NextMayorsCard({ now }) {
       {rows.length ? (
         <ul className="el-tl">
           {rows.map((r, i) => (
-            <li key={i} style={{ '--ev': r.color || (r.kind === 'special' ? '#ff6bcb' : '#9aa4b2') }}>
+            <li key={i} style={{ '--ev': r.color || (r.kind === 'special' ? '#ff6bcb' : '#a3a3a3') }}>
               {r.kind === 'now' || r.kind === 'next' ? <Dot c={r} /> : <span className="el-dot" />}
               <div className="grow">
                 {r.kind === 'now' && <><b>{r.name}</b> <span className="muted small">сейчас{r.role ? ` · ${r.role}` : ''}</span></>}
