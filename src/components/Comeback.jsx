@@ -43,27 +43,27 @@ export function Returning({ info, steps }) {
   return (
     <Card className="span-12 comeback" news="returning" title={<Rich text={info.title} />}
       right={<button className="x-btn" title="Скрыть до следующего перерыва" aria-label="Скрыть" onClick={() => setClosed(info.since)}>✕</button>}>
-      <p className="muted small">
+      <p className="muted small comeback-sub">
         {info.state === 'away'
           ? <Rich text={`Последняя активность в профиле: ${dateOf(info.since)}. Ниже то, что изменилось и с чего начать.`} />
           : <Rich text={`Перерыв с ${dateOf(info.since)} по ${dateOf(info.backAt)}. Ниже то, что изменилось и с чего начать.`} />}
       </p>
       <div className="comeback-cols">
-        <div>
+        <div className="comeback-col">
           <h4>С чего начать</h4>
-          {top.length ? <ol className="comeback-list">{top.map(s => <li key={s.id}><a className="link" href={`#/roadmap/${encodeURIComponent(s.id)}`}><Rich text={s.title} /></a> <span className="muted tiny">{s.cat}</span></li>)}</ol>
+          {top.length ? <ol className="comeback-list comeback-steps">{top.map(s => <li key={s.id}><a className="link" href={`#/roadmap/${encodeURIComponent(s.id)}`}><Rich text={s.title} /></a>{s.cat && <span className="comeback-meta">{s.cat}</span>}</li>)}</ol>
             : <div className="muted small">План пуст: всё основное уже сделано.</div>}
         </div>
         {info.fresh?.length > 0 && (
-          <div>
+          <div className="comeback-col">
             <h4>Чего ещё нет в профиле</h4>
-            <ul className="comeback-list">{info.fresh.map(f => <li key={f.id}><a className="link" href={f.href}><Rich text={f.title} /></a> <span className="muted small"><Rich text={f.text} /></span></li>)}</ul>
+            <ul className="comeback-list">{info.fresh.map(f => <li key={f.id}><a className="link" href={f.href}><Rich text={f.title} /></a><span className="comeback-meta"><Rich text={f.text} /></span></li>)}</ul>
           </div>
         )}
-        <div>
+        <div className="comeback-col">
           <h4>Патчноуты за перерыв</h4>
           {patches == null ? <div className="muted small"><div className="spinner" /></div>
-            : patches.length ? <ul className="comeback-list">{patches.map(n => <li key={n.link}><a className="link" href={n.link} target="_blank" rel="noopener noreferrer nofollow">{n.title}</a> <span className="muted tiny">{Number.isFinite(n.t) ? dateOf(n.t) : n.date}</span></li>)}</ul>
+            : patches.length ? <ul className="comeback-list comeback-patches">{patches.map(n => <li key={n.link}><a className="link" href={n.link} target="_blank" rel="noopener noreferrer nofollow">{n.title}</a><span className="comeback-meta">{Number.isFinite(n.t) ? dateOf(n.t) : n.date}</span></li>)}</ul>
               : <div className="muted small">Свежих патчноутов не нашлось. Все — в разделе <a className="link" href="#/news">Новости</a>.</div>}
         </div>
       </div>
