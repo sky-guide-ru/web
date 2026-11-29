@@ -8,6 +8,7 @@ import { TreeView } from './Tree.jsx';
 import { MiningEventsLive } from './MiningEvents.jsx';
 import { GuideTool } from './DungeonTools.jsx';
 import { EquipSection } from './Equip.jsx';
+import { CloakSection } from './Cloak.jsx';
 
 export const STATUS = {
   start: { text: 'не начато', color: '#8b90b0' },
@@ -242,6 +243,8 @@ export function Section({ s }) {
     body = <Cards items={s.items || []} />;
   } else if (s.kind === 'equip') {
     body = <EquipSection s={s} />;
+  } else if (s.kind === 'cloak') {
+    body = <CloakSection s={s} />;
   } else if (s.kind === 'tool') {
     body = <GuideTool s={s} />;
   } else if (s.kind === 'table') {
