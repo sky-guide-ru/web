@@ -10,7 +10,7 @@ import { SKILL_ICON } from './Overview.jsx';
 
 const KEY = 'sb-compare';
 const MAX = 4;
-const COLORS = ['#7c5cff', '#22d3ee', '#f5c542', '#f472b6'];
+const COLORS = ['#62d14b', '#7cc8ff', '#ffd25a', '#f472b6'];
 const SLAYER_ICON = { zombie: 'rotten_flesh', spider: 'string', wolf: 'mutton', enderman: 'ender_pearl', blaze: 'blaze_rod', vampire: 'redstone' };
 const CLASS_ICON = { healer: 'potion', mage: 'blaze_rod', berserk: 'iron_sword', archer: 'bow', tank: 'leather_chestplate' };
 const KUUDRA = [['basic', 'Basic'], ['hot', 'Hot'], ['burning', 'Burning'], ['fiery', 'Fiery'], ['infernal', 'Infernal']];

@@ -24,8 +24,8 @@ function gardenLevel(exp) {
 const SKILLS = [
   ['farming', 'Farming', 'golden_hoe', '#facc15'],
   ['mining', 'Mining', 'diamond_pickaxe', '#38bdf8'],
-  ['combat', 'Combat', 'stone_sword', '#f87171'],
-  ['foraging', 'Foraging', 'jungle_sapling', '#4ade80'],
+  ['combat', 'Combat', 'stone_sword', '#ff7d6b'],
+  ['foraging', 'Foraging', 'jungle_sapling', '#62d14b'],
   ['fishing', 'Fishing', 'fishing_rod', '#60a5fa'],
   ['enchanting', 'Enchanting', 'enchanting_table', '#c084fc'],
   ['alchemy', 'Alchemy', 'brewing_stand', '#f472b6'],
@@ -44,7 +44,7 @@ export function shareTiles(m, a) {
   const add = t => { if (t.value != null && t.value !== '' && t.value !== '—') out.push(t); };
 
   const nw = a?.gear?.networth?.total;
-  if (nw > 0) add({ id: 'networth', label: 'Состояние', value: coins(nw), sub: 'оценка по рынку', color: '#f5c542', icon: 'gold_ingot', score: logScore(nw, 6, 10.5) });
+  if (nw > 0) add({ id: 'networth', label: 'Состояние', value: coins(nw), sub: 'оценка по рынку', color: '#ffd25a', icon: 'gold_ingot', score: logScore(nw, 6, 10.5) });
   if (m.magicalPower > 0) add({ id: 'mp', label: 'Magical Power', value: num(m.magicalPower), sub: m.selectedPower ? `сила ${prettyId(m.selectedPower)}` : 'сила не выбрана', color: '#c879ff', icon: 'ender_eye', score: clamp(m.magicalPower / 1600) });
 
   const cata = m.dungeons?.catacombs;
@@ -53,7 +53,7 @@ export function shareTiles(m, a) {
   if (best?.level > 0) add({ id: 'class', label: 'Лучший класс', value: `${best.name} ${best.level}`, sub: `средний ~${fx(m.dungeons?.classAverage)}`, color: '#f97316', icon: 'bow', score: clamp(best.level / 50) * 0.95 });
   if (m.dungeons?.secrets > 0) add({ id: 'secrets', label: 'Secrets', value: num(m.dungeons.secrets), sub: 'найдено в Dungeons', color: '#94a3b8', icon: 'chest', score: clamp(m.dungeons.secrets / 30000) });
 
-  if (m.skillAverage > 0) add({ id: 'skillavg', label: 'Skill Average', value: fx(m.skillAverage), sub: m.skillAverageOverflow ? `с overflow ${fx(m.skillAverageOverflow)}` : '9 основных скиллов', color: '#4ade80', icon: 'experience_bottle', score: clamp(m.skillAverage / 55) });
+  if (m.skillAverage > 0) add({ id: 'skillavg', label: 'Skill Average', value: fx(m.skillAverage), sub: m.skillAverageOverflow ? `с overflow ${fx(m.skillAverageOverflow)}` : '9 основных скиллов', color: '#62d14b', icon: 'experience_bottle', score: clamp(m.skillAverage / 55) });
   for (const [k, label, icon, color] of SKILLS) {
     const s = m.skills?.[k];
     if (!s || s.apiMissing || !(s.level > 0)) continue;
@@ -71,7 +71,7 @@ export function shareTiles(m, a) {
   const hotm = m.mining?.hotm;
   if (hotm?.level > 0) {
     const gem = m.mining?.powder?.gemstone;
-    add({ id: 'hotm', label: 'HOTM', value: String(hotm.level), sub: gem ? `Gemstone Powder ${coins(gem)}` : `из ${hotm.maxLevel || 10}`, color: '#22d3ee', icon: 'prismarine_shard', score: clamp(hotm.level / (hotm.maxLevel || 10)) * 0.95 });
+    add({ id: 'hotm', label: 'HOTM', value: String(hotm.level), sub: gem ? `Gemstone Powder ${coins(gem)}` : `из ${hotm.maxLevel || 10}`, color: '#7cc8ff', icon: 'prismarine_shard', score: clamp(hotm.level / (hotm.maxLevel || 10)) * 0.95 });
   }
 
   if (m.garden?.experience > 0) {

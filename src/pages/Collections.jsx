@@ -70,8 +70,8 @@ export default function Collections({ state }) {
   return (
     <div className="grid museum coll">
       <div className="span-12 stats-row">
-        <Stat label="Максимальных" value={`${co.maxed} / ${co.total}`} sub={`${Math.round(co.maxed / co.total * 100)}% коллекций`} accent="#f5c542" icon={<img src="/api/texture/nether_star" alt="" />} />
-        <Stat label="Тиров открыто" value={`${co.tiers} / ${co.tiersMax}`} sub="каждый тир — новые рецепты" accent="#4ade80" icon={<img src="/api/texture/experience_bottle" alt="" />} />
+        <Stat label="Максимальных" value={`${co.maxed} / ${co.total}`} sub={`${Math.round(co.maxed / co.total * 100)}% коллекций`} accent="#ffd25a" icon={<img src="/api/texture/nether_star" alt="" />} />
+        <Stat label="Тиров открыто" value={`${co.tiers} / ${co.tiersMax}`} sub="каждый тир — новые рецепты" accent="#62d14b" icon={<img src="/api/texture/experience_bottle" alt="" />} />
         <Stat label="SkyBlock XP" value={`${num(co.sbXp)}`} sub={`из ${num(co.sbXpMax)} · по 4 за тир`} accent="#60a5fa" icon={<img src="/api/texture/emerald" alt="" />} />
         <Stat label="Не начато" value={co.notStarted.length} sub={co.notStarted.length ? 'хватит одной штуки для I тира' : 'начаты все'} accent="#f472b6" icon={<img src="/api/texture/painting" alt="" />} />
       </div>

@@ -7,7 +7,7 @@ import { WarpScrolls } from './warps.jsx';
 
 // ---------- Калькулятор счёта ----------
 
-const RANK_COLOR = { 'S+': '#4ade80', S: '#f5c542', A: '#f87171', B: '#f87171', C: '#f87171', D: '#f87171' };
+const RANK_COLOR = { 'S+': '#62d14b', S: '#ffd25a', A: '#ff7d6b', B: '#ff7d6b', C: '#ff7d6b', D: '#ff7d6b' };
 const rankOf = s => (s >= 300 ? 'S+' : s >= 269.5 ? 'S' : s >= 230 ? 'A' : s >= 160 ? 'B' : s >= 100 ? 'C' : 'D');
 
 /** Та же формула, что dungeonScore в core (src/guides/dungeons-rooms.js), — там она покрыта тестами. */

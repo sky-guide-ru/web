@@ -6,7 +6,7 @@ import { ItemIcon } from './ItemIcon.jsx';
 // Блок «Гемы в снаряжении»: какие слоты есть у вещей, что в них стоит, что вставить выгоднее всего под деньги игрока.
 // Расчёт — core/src/calc/gems.js (gear.gems из куска «Снаряжение»).
 
-const COLOR = { RUBY: '#f87171', AMETHYST: '#c084fc', JADE: '#4ade80', SAPPHIRE: '#60a5fa', AMBER: '#f59e0b', TOPAZ: '#fde047', JASPER: '#f472b6', OPAL: '#f1f5f9', ONYX: '#9ca3af', AQUAMARINE: '#22d3ee', CITRINE: '#fb923c', PERIDOT: '#84cc16' };
+const COLOR = { RUBY: '#ff7d6b', AMETHYST: '#c084fc', JADE: '#62d14b', SAPPHIRE: '#60a5fa', AMBER: '#f59e0b', TOPAZ: '#fde047', JASPER: '#f472b6', OPAL: '#f1f5f9', ONYX: '#9ca3af', AQUAMARINE: '#7cc8ff', CITRINE: '#fb923c', PERIDOT: '#84cc16' };
 const QS = { ROUGH: 'Rough', FLAWED: 'Flawed', FINE: 'Fine', FLAWLESS: 'Flawless', PERFECT: 'Perfect' };
 const GROUPS = [['armor', 'Броня'], ['equipment', 'Экипировка'], ['weapon', 'Оружие'], ['tool', 'Инструменты']];
 const cap = s => (s ? s[0] + s.slice(1).toLowerCase() : '');

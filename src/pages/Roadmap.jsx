@@ -8,6 +8,7 @@ import { useApp } from '../App.jsx';
 import { Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx';
 import { useInterests, applyInterests, catKey } from '../interests.js';
+import { Ico } from '../components/Icons.jsx';
 
 const STATUS = { done: 'пройдено', current: 'сейчас', available: 'доступно', locked: 'закрыто' };
 
@@ -330,7 +331,7 @@ export default function Roadmap({ state, sub }) {
   return (
     <div className="grid">
       <Card className="span-12" title="Персональный план прогрессии" right={<Tabs value={view} onChange={setView} tabs={[{ id: 'steps', label: 'Шаги' }, { id: 'map', label: 'Карта прогрессии' }, { id: 'plan', label: state.member?.mode?.market === false ? 'План добычи' : 'План покупок' }]} />}>
-        {a?.summary?.headline && <div className="plan-summary"><span aria-hidden="true">🎯</span><span><Rich text={a.summary.headline} />{a.summary.quickWins ? ` · быстрых побед: ${a.summary.quickWins}` : ''}</span></div>}
+        {a?.summary?.headline && <div className="plan-summary"><Ico name="target" size={18} className="plan-summary-ico" /><span><Rich text={a.summary.headline} />{a.summary.quickWins ? ` · быстрых побед: ${a.summary.quickWins}` : ''}</span></div>}
         {view === 'map' && (map || !state.parts?.map ? <ProgressMap map={map} goStep={goStep} /> : <div className="muted small"><div className="spinner" />Загружаю карту…</div>)}
         {view === 'plan' && <PurchasePlan state={state} onStep={goStep} />}
         {view === 'steps' && <div className="chips">
@@ -365,7 +366,7 @@ export default function Roadmap({ state, sub }) {
               {(() => {
                 // «→ итог» не повторяем, если он слово в слово совпадает с началом объяснения
                 const payoff = s.payoff && !String(s.why || '').toLowerCase().startsWith(String(s.payoff).toLowerCase().replace(/\.$/, '')) ? s.payoff : null;
-                return (s.cost > 0 || payoff) && <div className="cost-line">{s.cost > 0 && <Badge color={s.needsSaving ? '#f87171' : '#f5c542'}>~{coins(s.cost)}{s.needsSaving ? ' · нужно накопить' : ''}</Badge>}{payoff && <span className="muted small">→ <Rich text={payoff} /></span>}</div>;
+                return (s.cost > 0 || payoff) && <div className="cost-line">{s.cost > 0 && <Badge color={s.needsSaving ? '#ff7d6b' : '#ffd25a'}>~{coins(s.cost)}{s.needsSaving ? ' · нужно накопить' : ''}</Badge>}{payoff && <span className="muted small">→ <Rich text={payoff} /></span>}</div>;
               })()}
               {s.how?.length > 0 && <ul className="how">{s.how.map((h, j) => <li key={j}><Rich text={h} /></li>)}</ul>}
               {s.items?.length > 0 && (

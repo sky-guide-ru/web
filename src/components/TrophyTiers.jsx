@@ -5,8 +5,8 @@ import { Progress } from './ui.jsx';
 const TIERS = [
   ['bronze', 'Бронза', 'linear-gradient(90deg,#8a5a2b,#cd7f32)'],
   ['silver', 'Серебро', 'linear-gradient(90deg,#8e9aa3,#e2e8f0)'],
-  ['gold', 'Золото', 'linear-gradient(90deg,#c9971c,#f5c542)'],
-  ['diamond', 'Алмаз', 'linear-gradient(90deg,#22d3ee,#a5f3fc)'],
+  ['gold', 'Золото', 'linear-gradient(90deg,#c9971c,#ffd25a)'],
+  ['diamond', 'Алмаз', 'linear-gradient(90deg,#7cc8ff,#a5f3fc)'],
 ];
 
 export default function TrophyTiers({ counts, compact = false }) {

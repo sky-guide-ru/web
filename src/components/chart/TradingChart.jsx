@@ -38,7 +38,7 @@ const DEFAULTS = {
   ind: { vol: true, ma: false, ema: false, bb: false, rsi: false, macd: false },
   p: { ma: 20, ema: 50, bb: 20, rsi: 14 },
 };
-const C = { up: '#4ade80', down: '#f87171', buy: '#22d3ee', sell: '#f5c542', text: '#8b90b0', grid: 'rgba(255,255,255,.05)', ma: '#f5c542', ema: '#c084fc', bb: '#60a5fa', rsi: '#c084fc', macd: '#22d3ee', signal: '#f59e0b' };
+const C = { up: '#62d14b', down: '#ff7d6b', buy: '#7cc8ff', sell: '#ffd25a', text: '#8e8e96', grid: 'rgba(255,255,255,.05)', ma: '#ffd25a', ema: '#c084fc', bb: '#60a5fa', rsi: '#c084fc', macd: '#7cc8ff', signal: '#f59e0b' };
 
 function loadSettings() {
   try {
@@ -197,7 +197,7 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
   useEffect(() => {
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: C.text, fontFamily: 'Inter Variable, Inter, system-ui, sans-serif', fontSize: 11, attributionLogo: false, /* ссылка на TradingView — подписью под графиком (лицензия разрешает так) */ panes: { separatorColor: 'rgba(255,255,255,.08)', separatorHoverColor: 'rgba(124,92,255,.3)', enableResize: true } },
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: C.text, fontFamily: 'Onest, Inter, system-ui, sans-serif', fontSize: 11, attributionLogo: false, /* ссылка на TradingView — подписью под графиком (лицензия разрешает так) */ panes: { separatorColor: 'rgba(255,255,255,.08)', separatorHoverColor: 'rgba(98,209,75,.3)', enableResize: true } },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
       crosshair: { mode: CrosshairMode.Normal, vertLine: { color: 'rgba(255,255,255,.25)', labelBackgroundColor: '#2a2e48' }, horzLine: { color: 'rgba(255,255,255,.25)', labelBackgroundColor: '#2a2e48' } },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.22 } },

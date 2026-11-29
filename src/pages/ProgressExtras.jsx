@@ -12,7 +12,7 @@ const SLAYER_RU = { zombie: 'Revenant Horror', spider: 'Tarantula Broodfather', 
 const SLAYER_ICON = { zombie: 'REVENANT_FLESH', spider: 'TARANTULA_WEB', wolf: 'WOLF_TOOTH', enderman: 'NULL_SPHERE', blaze: 'DERELICT_ASHE', vampire: 'COVEN_SEAL' };
 const fmtTime = ms => (ms ? `${(ms / 1000).toFixed(1).replace('.', DEC)} с` : '—');
 const title = s => String(s || '').toLowerCase().split('_').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
-const MAXED = 'linear-gradient(90deg,#f5c542,#ffdf7e,#f5c542)';
+const MAXED = 'linear-gradient(90deg,#ffd25a,#ffdf7e,#ffd25a)';
 
 // Маленькая плитка «иконка + подпись + значение»
 function Tile({ icon, label, value, sub, tone, title: tip }) {
@@ -152,7 +152,7 @@ function Hunting({ x, view }) {
           {shown.map(a => {
             const full = a.max && a.n >= a.max;
             return (
-              <div key={a.id} className={`ex-attr ${full ? 'full' : ''}`} style={{ '--r': RARITY_COLOR[a.rarity] || '#8b90b0' }} title={a.effect ? `${a.name} (ур. I): ${(EN && a.effectEn) || a.effect}` : a.name}>
+              <div key={a.id} className={`ex-attr ${full ? 'full' : ''}`} style={{ '--r': RARITY_COLOR[a.rarity] || '#8e8e96' }} title={a.effect ? `${a.name} (ур. I): ${(EN && a.effectEn) || a.effect}` : a.name}>
                 {a.shardId ? <ItemIcon id={a.shardId} size={32} onClick={() => openItem(a.shardId)} /> : <span className="ex-attr-ph" />}
                 <div className="grow">
                   <div className="ex-attr-head"><b>{a.name}</b><span>{a.n}{a.max && <span className="muted">/{a.max}</span>}</span></div>
@@ -170,7 +170,7 @@ function Hunting({ x, view }) {
         <Section right={<span className="ex-note">{num(view.shards.reduce((s, x) => s + x.owned, 0))} шт.</span>}>Осколки в Hunting Box</Section>
         <div className="ex-shards">
           {view.shards.map(s => (
-            <div key={s.type} className="ex-shard" style={{ '--r': RARITY_COLOR[s.rarity] || '#8b90b0' }} title={s.attribute ? `Атрибут: ${s.attribute}` : s.name}>
+            <div key={s.type} className="ex-shard" style={{ '--r': RARITY_COLOR[s.rarity] || '#8e8e96' }} title={s.attribute ? `Атрибут: ${s.attribute}` : s.name}>
               {s.shardId && <ItemIcon id={s.shardId} size={26} onClick={() => openItem(s.shardId)} />}
               <span>{s.name}</span><b>×{num(s.owned)}</b>
             </div>
@@ -183,7 +183,7 @@ function Hunting({ x, view }) {
 
 // Культуры Jacob's Contest: id из API → название в игре
 const CROP = { WHEAT: 'Wheat', CARROT_ITEM: 'Carrot', POTATO_ITEM: 'Potato', PUMPKIN: 'Pumpkin', MELON: 'Melon', SUGAR_CANE: 'Sugar Cane', CACTUS: 'Cactus', 'INK_SACK:3': 'Cocoa Beans', MUSHROOM_COLLECTION: 'Mushroom', NETHER_STALK: 'Nether Wart', DOUBLE_PLANT: 'Sunflower', MOONFLOWER: 'Moonflower', WILD_ROSE: 'Wild Rose' };
-const MEDAL = [['diamond', 'Diamond', '#7dd3fc'], ['platinum', 'Platinum', '#a5f3fc'], ['gold', 'Gold', '#f5c542'], ['silver', 'Silver', '#cbd5e1'], ['bronze', 'Bronze', '#d97706']];
+const MEDAL = [['diamond', 'Diamond', '#7dd3fc'], ['platinum', 'Platinum', '#a5f3fc'], ['gold', 'Gold', '#ffd25a'], ['silver', 'Silver', '#cbd5e1'], ['bronze', 'Bronze', '#d97706']];
 
 // Jacob's Contest: сколько участвовал, медали за всё время, лучшее место и лучшая медаль по каждой культуре
 function JacobContests({ j }) {
@@ -217,7 +217,7 @@ function Garden({ m, x, view }) {
       </div>
       <div className="ex-bar-row">
         <span>Участки</span>
-        <Progress value={(gd.unlockedPlots || 0) / plots} max={gd.unlockedPlots >= plots} color="linear-gradient(90deg,#4ade80,#22d3ee)" />
+        <Progress value={(gd.unlockedPlots || 0) / plots} max={gd.unlockedPlots >= plots} color="linear-gradient(90deg,#62d14b,#7cc8ff)" />
         <b>{gd.unlockedPlots || 0}<span className="muted">/{plots}</span></b>
       </div>
       {view?.greenhouse?.length > 0 && <div className="ex-pills">
@@ -233,7 +233,7 @@ function Garden({ m, x, view }) {
               {c.id && <ItemIcon id={c.id} size={26} onClick={() => openItem(c.id)} />}
               <div className="grow">
                 <div className="ex-attr-head"><b>{c.name}</b><span>{c.level}<span className="muted">/{c.max}</span></span></div>
-                <Progress value={c.level / c.max} max={c.level >= c.max} color="linear-gradient(90deg,#22d3ee,#7c5cff)" />
+                <Progress value={c.level / c.max} max={c.level >= c.max} color="linear-gradient(90deg,#7cc8ff,#62d14b)" />
               </div>
             </div>
           ))}
@@ -277,7 +277,7 @@ function IslandCoop({ x, view }) {
           {view.community.map(u => (
             <div key={u.key} className="ex-bar-row">
               <span>{u.name}</span>
-              {u.max ? <Progress value={u.level / u.max} max={u.level >= u.max} color="linear-gradient(90deg,#a78bfa,#7c5cff)" /> : <span />}
+              {u.max ? <Progress value={u.level / u.max} max={u.level >= u.max} color="linear-gradient(90deg,#a78bfa,#62d14b)" /> : <span />}
               <b>{u.level}{u.max && <span className="muted">/{u.max}</span>}</b>
             </div>
           ))}

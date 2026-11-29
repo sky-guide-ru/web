@@ -16,7 +16,7 @@ const RANGES = [
 
 const lvl = v => (v == null ? '—' : (Math.floor(v * 100) / 100).toLocaleString(LOCALE, { maximumFractionDigits: 2 }));
 const xp = v => `${coins(v)} опыта`;
-const SKILL_COLOR = '#4ade80', SLAYER_COLOR = '#ff7a59', DUNGEON_COLOR = '#ff5e5e', MINING_COLOR = '#60a5fa', MAIN_COLOR = '#f5c542', OTHER_COLOR = '#c879ff';
+const SKILL_COLOR = '#62d14b', SLAYER_COLOR = '#ff7a59', DUNGEON_COLOR = '#ff5e5e', MINING_COLOR = '#60a5fa', MAIN_COLOR = '#ffd25a', OTHER_COLOR = '#c879ff';
 
 /** Все показатели, у которых есть история. names — русские названия скиллов/слееров/классов из профиля. */
 function buildMetrics(m) {

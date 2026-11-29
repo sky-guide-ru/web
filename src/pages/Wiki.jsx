@@ -145,7 +145,7 @@ export function ItemView({ id, uuid, onOpen }) {
             <Suspense fallback={<div className="mc-stage" />}><MiniChart id={bz ? data.priceId || data.id : data.id} market={bz ? 'bazaar' : 'ah'} quote={q} onOpenMarket={goMarket} /></Suspense>
           </> : hist?.length > 1 ? <>
             <h4 className="sub-h">История цены (14 дней)</h4>
-            <Sparkline points={hist} color="#4ade80" format={coins} />
+            <Sparkline points={hist} color="#62d14b" format={coins} />
           </> : null}
           {data.usedIn?.length > 0 && (
             <>

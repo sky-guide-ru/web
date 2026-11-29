@@ -99,8 +99,8 @@ function Sacks({ res }) {
   return (
     <>
       <div className="span-12 stats-row">
-        <Stat label="Мешки стоят" value={coins(d.total)} sub="мгновенная продажа (или торговцу, если он платит больше)" accent="#4ade80" icon={<ItemIcon id="LARGE_ENCHANTED_MINING_SACK" size={28} />} />
-        <Stat label="Через ордер на продажу" value={coins(d.offerTotal)} sub="если выставить на базаре и подождать" accent="#f5c542" icon={<ItemIcon id="ENCHANTED_GOLD" size={28} />} />
+        <Stat label="Мешки стоят" value={coins(d.total)} sub="мгновенная продажа (или торговцу, если он платит больше)" accent="#62d14b" icon={<ItemIcon id="LARGE_ENCHANTED_MINING_SACK" size={28} />} />
+        <Stat label="Через ордер на продажу" value={coins(d.offerTotal)} sub="если выставить на базаре и подождать" accent="#ffd25a" icon={<ItemIcon id="ENCHANTED_GOLD" size={28} />} />
         <Stat label="Позиций" value={num(d.kinds)} sub={`${num(d.count)} шт. в ${d.groups.length} ${plural(d.groups.length, 'мешке', 'мешках', 'мешках')}`} accent="#60a5fa" icon={<ItemIcon id="LARGE_AGRONOMY_SACK" size={28} />} />
       </div>
 
@@ -186,9 +186,9 @@ function Essence({ res }) {
   return (
     <RefsProvider refs={d.refs}>
       <div className="span-12 stats-row">
-        <Stat label="Essence стоит" value={coins(d.total)} sub="по мгновенной продаже на базаре" accent="#22d3ee" icon={<ItemIcon id="ESSENCE_WITHER" size={28} />} />
+        <Stat label="Essence стоит" value={coins(d.total)} sub="по мгновенной продаже на базаре" accent="#7cc8ff" icon={<ItemIcon id="ESSENCE_WITHER" size={28} />} />
         <Stat label="Перки прокачаны" value={`${perksDone} / ${perksAll}`} sub="до максимального уровня" accent="#c084fc" icon={<ItemIcon id="ESSENCE_UNDEAD" size={28} />} />
-        <Stat label="Можно купить сейчас" value={num(buyable)} sub={`${plural(buyable, 'уровень', 'уровня', 'уровней')} перков на то, что есть`} accent="#4ade80" icon={<ItemIcon id="ESSENCE_CRIMSON" size={28} />} />
+        <Stat label="Можно купить сейчас" value={num(buyable)} sub={`${plural(buyable, 'уровень', 'уровня', 'уровней')} перков на то, что есть`} accent="#62d14b" icon={<ItemIcon id="ESSENCE_CRIMSON" size={28} />} />
       </div>
       <Card className="span-12" title="Что это и зачем">
         <p className="small">Essence — валюта для улучшений: <b>звёзды</b> на предметах (✪, +2% к статам за звезду, данжевым в Catacombs +10%) и <b>перки</b>. Перк — постоянный бонус: покупаешь уровень за эссенцию у NPC её магазина, и он действует навсегда (уровни берутся по порядку). У каждой эссенции свой магазин — где он, написано на карточке. Подробный разбор каждой эссенции — в гайде <a className="link" href="#/guides/essence">Essence и перки</a>.</p>

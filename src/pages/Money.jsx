@@ -578,8 +578,8 @@ function MethodCard({ mt, onOpen }) {
 const STAT_RE = /^(.+?)\s([\d\s .,]+)$/;
 const STAT_IC = [[/Speed/i, '⛏'], [/Fortune/i, '☘'], [/Pristine/i, '✧'], [/Magic Find/i, '🍀'], [/Strength|Damage/i, '⚔'], [/Farming/i, '🌾']];
 const statIcon = s => (STAT_IC.find(([re]) => re.test(s)) || [null, '•'])[1];
-const GEM_COLOR = { RUBY: '#ef4444', AMBER: '#f59e0b', SAPPHIRE: '#3b82f6', JADE: '#22c55e', AMETHYST: '#a855f7', TOPAZ: '#facc15', ONYX: '#9ca3af', AQUAMARINE: '#22d3ee', CITRINE: '#fb923c', PERIDOT: '#84cc16', JASPER: '#ec4899', OPAL: '#e5e7eb' };
-const barColor = id => GEM_COLOR[Object.keys(GEM_COLOR).find(g => String(id || '').includes(g))] || 'linear-gradient(90deg,#7c5cff,#22d3ee)';
+const GEM_COLOR = { RUBY: '#ef4444', AMBER: '#f59e0b', SAPPHIRE: '#3b82f6', JADE: '#22c55e', AMETHYST: '#a855f7', TOPAZ: '#facc15', ONYX: '#9ca3af', AQUAMARINE: '#7cc8ff', CITRINE: '#fb923c', PERIDOT: '#84cc16', JASPER: '#ec4899', OPAL: '#e5e7eb' };
+const barColor = id => GEM_COLOR[Object.keys(GEM_COLOR).find(g => String(id || '').includes(g))] || 'linear-gradient(90deg,#62d14b,#7cc8ff)';
 const pct1 = x => Number(x).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
 
 function Sec({ ic, title, right, news, children }) {

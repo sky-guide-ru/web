@@ -51,10 +51,10 @@ export default function StashSell({ res }) {
     <>
       <div className="span-12 stats-row">
         {iron
-          ? <Stat label="Торговцам" value={coins(d.totals.now)} sub="Bazaar и AH закрыты: только NPC" accent="#4ade80" icon={<ItemIcon id="GOLD_INGOT" size={28} />} />
+          ? <Stat label="Торговцам" value={coins(d.totals.now)} sub="Bazaar и AH закрыты: только NPC" accent="#62d14b" icon={<ItemIcon id="GOLD_INGOT" size={28} />} />
           : <>
-            <Stat label="Продать сразу" value={coins(d.totals.now)} sub="Sell Instantly, BIN чуть ниже всех, торговцу" accent="#4ade80" icon={<ItemIcon id="GOLD_INGOT" size={28} />} />
-            <Stat label="Если подождать" value={coins(d.totals.wait)} sub="Sell Offer и лоты по средней цене, после налога" accent="#f5c542" icon={<ItemIcon id="ENCHANTED_GOLD" size={28} />} />
+            <Stat label="Продать сразу" value={coins(d.totals.now)} sub="Sell Instantly, BIN чуть ниже всех, торговцу" accent="#62d14b" icon={<ItemIcon id="GOLD_INGOT" size={28} />} />
+            <Stat label="Если подождать" value={coins(d.totals.wait)} sub="Sell Offer и лоты по средней цене, после налога" accent="#ffd25a" icon={<ItemIcon id="ENCHANTED_GOLD" size={28} />} />
           </>}
         {d.keep.length > 0 && <Stat label="Лучше оставить" value={`${d.keep.length} ${plural(d.keep.length, 'вещь', 'вещи', 'вещей')}`} sub={`${coins(keepSum)} · нужны для плана`} accent="#60a5fa" icon={<ItemIcon id="CHEST" size={28} />} />}
       </div>

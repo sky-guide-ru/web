@@ -11,7 +11,7 @@ import { Rich } from '../guides/Rich.jsx';
 const RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'DIVINE', 'SPECIAL', 'VERY SPECIAL'];
 const STAT_L = { str: 'Strength', cd: 'Crit Damage', cc: 'Crit Chance', int: 'Intelligence', hp: 'Health', def: 'Defense', speed: 'Speed', atk: 'Attack Speed', mf: 'Magic Find', fish: 'Fishing', farm: 'Farming', mining: 'Mining', util: 'Особое' };
 const HOW_L = { ah: 'Аукцион', bazaar: 'Bazaar', craft: 'Крафт', drop: 'Выбить', npc: 'NPC', da: 'Dark Auction' };
-const KIND = { buy: ['Купить', '#22d3ee'], tier: ['Tier', '#f5c542'], recomb: ['Recomb', '#a78bfa'], enrich: ['Enrichment', '#4ade80'] };
+const KIND = { buy: ['Купить', '#7cc8ff'], tier: ['Tier', '#ffd25a'], recomb: ['Recomb', '#a78bfa'], enrich: ['Enrichment', '#62d14b'] };
 const OWN = { all: 'Все', yes: 'Мои', no: 'Нет' };
 const GAP = {
   tier: ['Не макс. tier', a => a.own && a.active && !!a.next],
@@ -371,7 +371,7 @@ export default function Accessories({ state, sub }) {
         <Stat label="Magical Power" value={num(mp)} sub="по данным игры" accent="#c879ff" icon={<img src="/api/texture/ender_eye" alt="" />} />
         <Stat label="В сумке" value={acc.count} sub={`${rows.filter(a => !a.own).length} ещё нет`} accent="#60a5fa" icon={<img src="/api/texture/leather" alt="" />} />
         <Stat label="Без рекомба" href="#/accessories/norecomb" title="Показать аксессуары без Recombobulator" value={acc.notRecombCount} sub={acc.recombPrice ? `рекомб ~${coins(acc.recombPrice)}` : ''} accent="#a78bfa" icon={<img src="/api/texture/nether_star" alt="" />} />
-        <a className="stat stat-link" style={{ '--stat-accent': '#f5c542' }} href="#/accessories" onClick={e => { e.preventDefault(); quick('tier'); }}>
+        <a className="stat stat-link" style={{ '--stat-accent': '#ffd25a' }} href="#/accessories" onClick={e => { e.preventDefault(); quick('tier'); }}>
           <div><div className="stat-label">Не макс. tier</div><div className="stat-value">{rows.filter(GAP.tier[1]).length}</div><div className="stat-sub">есть старшая версия</div></div></a>
       </div>
 

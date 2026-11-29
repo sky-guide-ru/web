@@ -148,7 +148,7 @@ function Worn({ g, member, openItem }) {
 }
 
 // Итог крупно + полоса долей, как на SkyCrypt
-const NW_PARTS = [['items', 'Предметы', '#f5c542'], ['pets', 'Питомцы', '#c879ff'], ['sacks', 'Мешки', '#4ade80'], ['essence', 'Essence', '#22d3ee'], ['coins', 'Монеты', '#60a5fa'], ['museum', 'Музей', '#f472b6']];
+const NW_PARTS = [['items', 'Предметы', '#ffd25a'], ['pets', 'Питомцы', '#c879ff'], ['sacks', 'Мешки', '#62d14b'], ['essence', 'Essence', '#7cc8ff'], ['coins', 'Монеты', '#60a5fa'], ['museum', 'Музей', '#f472b6']];
 function Networth({ nw, pricing }) {
   const total = nw.total || 0;
   const parts = NW_PARTS.map(([k, label, color]) => ({ k, label, color, v: nw[k] || 0 }));

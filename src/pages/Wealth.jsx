@@ -30,8 +30,8 @@ export function BankTab({ data } = {}) {
   return (
     <div className="wealth">
       <div className="stats-row">
-        <Stat label="Проценты" value={`+${coins(b.expected)}`} sub={`через ${left(next, now)} · ${clock(next)}`} accent="#4ade80" icon={<img src="/api/texture/clock_00" alt="" />} />
-        <Stat label="В среднем за сутки" value={coins(b.expectedPerDay)} sub="одно начисление раз в 31 час" accent="#f5c542" icon={<img src="/api/texture/gold_ingot" alt="" />} />
+        <Stat label="Проценты" value={`+${coins(b.expected)}`} sub={`через ${left(next, now)} · ${clock(next)}`} accent="#62d14b" icon={<img src="/api/texture/clock_00" alt="" />} />
+        <Stat label="В среднем за сутки" value={coins(b.expectedPerDay)} sub="одно начисление раз в 31 час" accent="#ffd25a" icon={<img src="/api/texture/gold_ingot" alt="" />} />
         <Stat label="Счёт" value={b.tier.name} sub={b.tier.known ? (b.tier.max ? `хранит до ${coins(b.tier.max)}` : 'потолок не сверен') : 'определён по балансу, может быть выше'} accent="#60a5fa" icon={<img src="/api/texture/gold_block" alt="" />} />
         <Stat label="Потолок процентов" value={coins(b.cap)} sub={`при балансе от ${coins(b.capBalance)}`} accent="#c879ff" icon={<img src="/api/texture/emerald" alt="" />} />
       </div>
@@ -97,9 +97,9 @@ export function BitsTab({ openItem, ctl }) {
       {r.cookieActive === false && <div className="mode-banner">Booster Cookie сейчас не активен, поэтому Bits не начисляются. Они начнут приходить после нового печенья: по {num(ck.bits)} за штуку при твоём ранге.</div>}
 
       <div className="stats-row">
-        <Stat label="Booster Cookie" value={coins(ck.price)} sub={`даёт ${num(ck.bits)} Bits при твоём ранге`} accent="#f5c542" icon={<ItemIcon id="BOOSTER_COOKIE" size={28} />} />
+        <Stat label="Booster Cookie" value={coins(ck.price)} sub={`даёт ${num(ck.bits)} Bits при твоём ранге`} accent="#ffd25a" icon={<ItemIcon id="BOOSTER_COOKIE" size={28} />} />
         <Stat label="1 Bit из печенья стоит" value={`${num(Math.round(ck.coinsPerBit))} монет`} sub="если покупать печенье ради Bits" accent="#60a5fa" icon={<img src="/api/texture/gold_nugget" alt="" />} />
-        <Stat label="Лучший обмен" value={r.best ? `${num(Math.round(r.best.perBit))} за Bit` : '—'} sub={r.best ? r.best.name : 'цены ещё грузятся'} accent="#4ade80" icon={r.best ? <ItemIcon id={r.best.id} size={28} /> : null} />
+        <Stat label="Лучший обмен" value={r.best ? `${num(Math.round(r.best.perBit))} за Bit` : '—'} sub={r.best ? r.best.name : 'цены ещё грузятся'} accent="#62d14b" icon={r.best ? <ItemIcon id={r.best.id} size={28} /> : null} />
         <Stat label="Твои Bits стоят" value={bits ? coins(r.bitsWorth) : '—'} sub={bits ? 'если продать через лучший товар' : 'впиши баланс выше'} accent="#c879ff" icon={<img src="/api/texture/emerald" alt="" />} />
       </div>
 
@@ -153,8 +153,8 @@ export function PassiveTab({ openItem }) {
   return (
     <div className="wealth" data-news="passive">
       <div className="stats-row">
-        <Stat label="Пассивно в день" value={`≈${coins(bankDay + bitsDay)}`} sub={bitsDay ? 'проценты Bank и Bits' : 'проценты Bank, без Bits'} accent="#4ade80" icon={<img src="/api/texture/clock_00" alt="" />} />
-        <Stat label="Bank: начисление" value={b?.balance != null ? `+${coins(b.expected)}` : '—'} sub={b?.balance != null ? 'раз в 31 час' : 'Bank не виден в API'} accent="#f5c542" icon={<img src="/api/texture/gold_ingot" alt="" />} />
+        <Stat label="Пассивно в день" value={`≈${coins(bankDay + bitsDay)}`} sub={bitsDay ? 'проценты Bank и Bits' : 'проценты Bank, без Bits'} accent="#62d14b" icon={<img src="/api/texture/clock_00" alt="" />} />
+        <Stat label="Bank: начисление" value={b?.balance != null ? `+${coins(b.expected)}` : '—'} sub={b?.balance != null ? 'раз в 31 час' : 'Bank не виден в API'} accent="#ffd25a" icon={<img src="/api/texture/gold_ingot" alt="" />} />
         <Stat label="Bits в сутки" value={r?.cookieActive ? num(ck.bitsPerDay) : '0'} sub={r?.cookieActive ? (bitsDay ? `≈${coins(bitsDay)} через ${r.best.name}` : 'пока действует Booster Cookie') : 'Booster Cookie не активен'} accent="#c879ff" icon={<ItemIcon id="BOOSTER_COOKIE" size={28} />} />
       </div>
       {ck && ck.price > 0 && r.best && ck.diff != null && (

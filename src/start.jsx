@@ -2,12 +2,18 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 // Шрифты лежат на нашем сервере (лицензия SIL OFL 1.1), а не грузятся с Google Fonts: так IP посетителя
 // не уходит иностранному сервису (152-ФЗ) и сайт не зависит от доступности Google.
-import '@fontsource-variable/inter/index.css';
+import '@fontsource/onest/400.css';
+import '@fontsource/onest/500.css';
+import '@fontsource/onest/600.css';
+import '@fontsource/onest/700.css';
+import '@fontsource/unbounded/600.css';
+import '@fontsource/unbounded/700.css';
 import '@fontsource-variable/rubik/index.css';
 import '@fontsource/pixelify-sans/400.css';
 import '@fontsource/pixelify-sans/700.css';
 import './styles.css';
 import './visual.css';
+import './theme.css';
 import './lite.css';
 import './spotlight.js';
 import { installKeyboardClicks } from './a11y.js';
