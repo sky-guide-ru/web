@@ -1545,10 +1545,32 @@ html:has(.modal-bg) .news-pop { visibility: hidden; }
 .mon-stats span { color: var(--muted); font-size: 12px; }
 .mon-days { display: flex; align-items: flex-end; gap: 3px; height: 70px; margin-top: 8px; }
 .mon-days > span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
-.mon-days i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, var(--accent), rgba(124,92,255,.35)); }
-.mon-days em { position: absolute; top: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--red); }
-.mon-days i.en { background: var(--accent2); border-radius: 3px 3px 0 0; } .mon-days i.en + i { border-radius: 0; }
+.mon-days > :not(.mon-tip) > i { display: block; width: 100%; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, var(--accent), rgba(124,92,255,.35)); }
+.mon-days > :not(.mon-tip) > em { position: absolute; top: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--red); }
+.mon-days > :not(.mon-tip) > i.en { background: var(--accent2); border-radius: 3px 3px 0 0; } .mon-days > :not(.mon-tip) > i.en + i { border-radius: 0; }
 .mon-hours { height: 56px; }
+.mon-chart { position: relative; height: 110px; gap: 4px; margin-top: 10px; padding-top: 10px; }
+.mon-chart > button { all: unset; box-sizing: border-box; flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; border-radius: var(--r-sm); cursor: pointer; min-width: 0; }
+.mon-chart > button > i { width: 78%; max-width: 56px; }
+.mon-chart > button.in { background: rgba(124,92,255,.07); }
+.mon-chart > button.sel { background: rgba(34,211,238,.12); outline: 1px solid rgba(34,211,238,.55); }
+.mon-chart > button:hover { background: var(--surface-hover); }
+.mon-chart > button:focus-visible { outline: 2px solid var(--accent); }
+.mon-chart > button > em { top: -8px; width: 6px; height: 6px; }
+.mon-chart-h { height: 80px; gap: 3px; }
+.mon-tip { position: absolute; bottom: calc(100% + 6px); z-index: var(--z-tooltip); width: 250px; background: var(--surface-pop); border: 1px solid rgba(255,255,255,.12); border-radius: var(--r-lg); padding: 10px 12px; font-size: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); pointer-events: none; }
+.mon-tip h4 { margin: 0 0 6px; font-size: 13px; }
+.mon-tip p { margin: 2px 0; display: flex; justify-content: space-between; gap: 8px; } .mon-tip p span { color: var(--muted); } .mon-tip p b { white-space: nowrap; }
+.mon-tip p.neg span, .mon-tip p.neg b { color: var(--red); }
+.mon-tip > em { display: block; margin-top: 6px; font-style: normal; color: var(--accent2); }
+.mon-key.err { background: var(--red); border-radius: 50%; width: 7px; height: 7px; }
+.mon-ctl { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.mon-seg { display: flex; background: rgba(255,255,255,.05); border-radius: var(--r-sm); padding: 2px; }
+.mon-seg button { all: unset; cursor: pointer; padding: 3px 10px; border-radius: var(--r-xs); font-size: 12px; color: var(--muted); }
+.mon-seg button.on { background: rgba(255,255,255,.1); color: var(--text); }
+.mon-seg button:focus-visible { outline: 2px solid var(--accent); }
+.tabs button.mon-picked { background: rgba(34,211,238,.14); border-color: rgba(34,211,238,.5); color: var(--text); }
+.tabs button.mon-picked b { opacity: .7; margin-left: 4px; }
 .mon-axis { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; margin-top: 4px; }
 .mon-key { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--accent); vertical-align: -1px; margin-left: 6px; } .mon-key.en { background: var(--accent2); }
 .mon-delta { font-style: normal; font-size: 11px; font-weight: 700; margin-left: 4px; white-space: nowrap; color: var(--muted); }
