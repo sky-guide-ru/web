@@ -10,6 +10,7 @@ const LOCAL_KEY = 'sb-purchase-cart';
 const EMPTY = { skip: {}, custom: {} };
 
 const st = { vk: null, sig: null, data: null, loading: false, error: '' };
+let retry = null, retries = 0;
 const listeners = new Set();
 const emit = () => listeners.forEach(f => f({ ...st }));
 
@@ -22,18 +23,28 @@ export const cartMode = state => (me.guest ? 'local' : state?.view?.owner ? 'ser
 
 async function load(mode) {
   const vk = viewKey(getView());
+  clearTimeout(retry); retry = null;
+  if (st.vk !== vk) retries = 0;
   st.vk = vk; st.loading = true; emit();
+  let wait = false; // ждём повтора — для страницы план всё ещё загружается
   try {
     const q = mode === 'local' ? `?local=${encodeURIComponent(JSON.stringify(readLocal()))}` : '';
     const d = await api(`/roadmap/cart${q}`);
     if (st.vk !== vk) return;
+    // Профиль на сервере ещё загружается (сайт только что перезапущен): план не ждёт его, а спрашивает снова через 3 с
+    if (d.pending && retries++ < 20) {
+      wait = true;
+      retry = setTimeout(() => { if (viewKey(getView()) === vk) load(mode); }, 3000);
+      return;
+    }
+    retries = 0;
     // Сервер убрал купленное и давно пропавшие шаги — у гостя сохраняем это в браузере
     if (mode === 'local' && d.cart) writeLocal(d.cart);
     st.data = d; st.error = '';
   } catch (e) {
     if (st.vk === vk) st.error = e.message;
   } finally {
-    if (st.vk === vk) { st.loading = false; emit(); }
+    if (st.vk === vk && !wait) { st.loading = false; emit(); }
   }
 }
 
