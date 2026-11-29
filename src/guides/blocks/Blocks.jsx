@@ -45,9 +45,11 @@ export function StatsBlock({ d }) {
         </div>
         <div className="gb-lvl-text">
           <div className="gb-k">{d.label || 'Уровень Fishing'}</div>
-          {L.value < L.max
-            ? <div className="small"><b className="gb-gold">{Math.round(L.progress * 100)}%</b> <span className="muted">до {L.value + 1}</span></div>
-            : <div className="small gb-good">максимум</div>}
+          {L.value >= L.max
+            ? <div className="small gb-good">максимум</div>
+            : L.hint
+              ? <div className="small muted"><Rich text={L.hint} /></div>
+              : <div className="small"><b className="gb-gold">{Math.round(L.progress * 100)}%</b> <span className="muted">до {L.value + 1}</span></div>}
           {d.facts?.length > 0 && <div className="gb-parts-mini">{d.facts.map(([k, v]) => <span key={k}>{k} <b>{v}</b></span>)}</div>}
           <div className="gb-rods">
             {d.rods.map(r => (
