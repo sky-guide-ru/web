@@ -157,7 +157,7 @@ export function PassiveTab({ openItem }) {
         <Stat label="Bank: начисление" value={b?.balance != null ? `+${coins(b.expected)}` : '—'} sub={b?.balance != null ? 'раз в 31 час' : 'Bank не виден в API'} accent="#f5c542" icon={<img src="/api/texture/gold_ingot" alt="" />} />
         <Stat label="Bits в сутки" value={r?.cookieActive ? num(ck.bitsPerDay) : '0'} sub={r?.cookieActive ? (bitsDay ? `≈${coins(bitsDay)} через ${r.best.name}` : 'пока действует Booster Cookie') : 'Booster Cookie не активен'} accent="#c879ff" icon={<ItemIcon id="BOOSTER_COOKIE" size={28} />} />
       </div>
-      {ck && ck.price > 0 && r.best && (
+      {ck && ck.price > 0 && r.best && ck.diff != null && (
         <div className="pv-cookie">
           <h4 className="sub-h">Стоит ли брать Booster Cookie</h4>
           <div className="table-wrap"><table className="table">
