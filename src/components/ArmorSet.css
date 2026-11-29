@@ -37,9 +37,8 @@
 .aset-how-price { font-size: var(--fs-sm); font-weight: 600; color: var(--gold); white-space: nowrap; }
 .aset-how > .link-btn { margin: 0 10px 8px; }
 .aset-obtain { padding: 0 10px 10px; font-size: var(--fs-md); }
-/* «Как получить» куска внутри блока — компактно: без повтора «дешевле всего» и кнопки вики, сетка верстака меньше */
+/* «Как получить» куска внутри блока — компактно: без повтора «дешевле всего» и кнопки вики */
 .aset-obtain .ob-summary, .aset-obtain .ob-wiki { display: none; }
-.aset-obtain .ob-grid-wrap .recipe-grid { zoom: .75; }
 
 .aset-totals { margin-top: 10px; padding: 10px; border-radius: var(--r-md); background: var(--card); border: 1px solid var(--card-b); display: flex; flex-direction: column; gap: 6px; }
 .aset-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
