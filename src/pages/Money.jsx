@@ -172,7 +172,7 @@ function Crops() {
         <input type="range" min="0" max="2500" step="10" value={ff} onChange={e => setFf(+e.target.value)} aria-label="Общий Farming Fortune" />
         <b>{fmtFF(ff)}</b>
         {stored && <button className="chip" onClick={() => setFf(null)}>по снаряжению</button>}
-        <span className="muted tiny"><Rich text="Без инструмента в руке: броня, Equipment, Farming и Anita. Питомец и временные бонусы не входят. Расчёт при ~19,5 блока/с и 90% времени в фарме, только урожай без Pests." /></span>
+        <span className="muted tiny"><Rich text="Без инструмента в руке: броня, Equipment, аксессуары, питомец, Farming и Anita. Бонусы сетов и временные бонусы не входят: если в Stats больше, поставь своё число. Расчёт при ~19,5 блока/с и 90% времени в фарме, только урожай без Pests." /></span>
       </div>
       <div className="table-wrap">
         <table className="table cr-table">
