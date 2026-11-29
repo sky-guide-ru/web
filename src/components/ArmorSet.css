@@ -1,0 +1,56 @@
+/* «Весь сет» в карточке куска брони (components/ArmorSet.jsx). Только свои классы aset-*, общие стили не трогает. */
+.aset { margin: 4px 0 14px; padding: 12px; border: 1px solid var(--card-b); border-radius: var(--r-lg); background: var(--card2); }
+.aset-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.aset-head .sub-h { margin: 0 0 8px; }
+.aset-sum { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text2); margin-bottom: 8px; }
+.aset-gold { color: var(--gold); }
+
+.aset-pieces { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.aset-piece { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px;
+  border: 1px solid var(--card-b); border-radius: var(--r-md); background: var(--card); text-align: center; min-width: 0; transition: border-color .15s; }
+.aset-piece:hover { border-color: var(--line2); }
+.aset-piece:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.aset-piece.cur { border-color: var(--gold); cursor: default; }
+.aset-piece:not(.have) .item-icon, .aset-piece:not(.have) img { opacity: .9; }
+.aset-slot { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.aset-pname { font-size: var(--fs-sm); line-height: 1.25; color: var(--text); overflow-wrap: anywhere; }
+.aset-pprice { font-size: var(--fs-sm); font-weight: 600; color: var(--gold); }
+.aset-pmark { font-size: var(--fs-2xs); padding: 1px 7px; border-radius: var(--r-pill); background: rgba(255,255,255,.05); color: var(--muted); }
+.aset-pmark.ok { background: rgba(98, 209, 75, .12); color: var(--green); }
+
+.aset-label { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.aset-bonus { margin-top: 10px; line-height: 1.4; }
+.aset-wear { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.aset-reqs { display: flex; flex-wrap: wrap; gap: 6px; }
+.aset-req { font-size: var(--fs-sm); padding: 3px 9px; border-radius: var(--r-pill); background: rgba(255,255,255,.05); border: 1px solid var(--card-b); }
+.aset-req.ok { color: var(--green); border-color: rgba(98, 209, 75, .3); }
+.aset-req.bad { color: var(--red); border-color: rgba(255, 125, 107, .35); }
+
+.aset-how-h { display: block; margin-top: 12px; margin-bottom: 4px; }
+.aset-hows { display: flex; flex-direction: column; gap: 4px; }
+.aset-how { border: 1px solid var(--card-b); border-radius: var(--r-md); background: var(--card); }
+.aset-how > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+.aset-how > summary::-webkit-details-marker { display: none; }
+.aset-how > summary::after { content: '▸'; color: var(--muted); font-size: 11px; }
+.aset-how[open] > summary::after { content: '▾'; }
+.aset-how-name { flex: 1; min-width: 0; font-size: var(--fs-md); }
+.aset-how-price { font-size: var(--fs-sm); font-weight: 600; color: var(--gold); white-space: nowrap; }
+.aset-how > .link-btn { margin: 0 10px 8px; }
+.aset-craft { padding: 0 10px 8px; }
+.aset-craft-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--fs-sm); color: var(--text2); margin-bottom: 6px; }
+.aset-inputs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.aset-inputs li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.aset-in-name { flex: 1; min-width: 0; }
+.aset-in-price { color: var(--gold); white-space: nowrap; }
+.aset-coin { width: 24px; text-align: center; color: var(--gold); }
+.aset-nocraft { padding: 0 10px 8px; }
+
+.aset-up { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.aset-up-item { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: var(--r-pill);
+  border: 1px solid var(--card-b); background: var(--card); font-size: var(--fs-sm); }
+.aset-up-item:hover { border-color: var(--line2); }
+
+@media (max-width: 560px) {
+  .aset { padding: 10px; }
+  .aset-pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
