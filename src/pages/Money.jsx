@@ -7,6 +7,7 @@ import { coins, num, useApi, useHashTab, saveLocal, friendlyError, useProfileSto
 import { useApp } from '../App.jsx';
 import { PassiveTab } from './Wealth.jsx';
 import MyItems from './MyItems.jsx';
+import MethodLoadout from './MoneyLoadout.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 
@@ -620,6 +621,8 @@ function BarRows({ rows, openItem, unit = '/ч' }) {
 }
 
 function MethodView({ mt, openItem, onClose }) {
+  // Вкладка «Подобрать вещи» — у способов с расчётом по вещам (гемы, фарм, слееры по Magic Find)
+  const [tab, setTab] = useState('over');
   const st = methodState(mt);
   const buys = [...(mt.upgrade || []).filter(u => u.cheapest).map(u => ({ text: u.text, cheapest: u.cheapest, owned: false })),
     ...(mt.kit || []).filter(k => !k.capital && k.owned === false && k.cheapest)];
@@ -642,8 +645,7 @@ function MethodView({ mt, openItem, onClose }) {
   const topRows = (mt.top || []).map(t => ({ id: t.id, name: t.name, value: t.perHour }));
   const bdRows = (mt.breakdown || []).map(b => ({ id: b.id, name: b.name, value: b.perHour, alt: coins(b.perKill), tag: b.rare ? 'удача' : null,
     note: `шанс ${fmtChance(b.chance)} за ${mt.breakdownUnit || 'раз'}${fmtEvery(b.everyHours) ? `, раз в ${fmtEvery(b.everyHours)}` : ''}` }));
-  return (
-    <div className="method-pane mm2">
+  const head = (
       <div className="mm2-head">
         <div className="mm2-ic"><ItemIcon id={methodIcon(mt)} size={44} /></div>
         <div className="grow">
@@ -655,6 +657,18 @@ function MethodView({ mt, openItem, onClose }) {
           </div>
         </div>
       </div>
+  );
+  const tabs = mt.tryable && (
+    <div className="ml-tabs" role="tablist">
+      <button role="tab" aria-selected={tab === 'over'} className={tab === 'over' ? 'on' : ''} onClick={() => setTab('over')}>Обзор</button>
+      <button role="tab" aria-selected={tab === 'calc'} className={tab === 'calc' ? 'on' : ''} onClick={() => setTab('calc')}>🧪 Подобрать вещи</button>
+    </div>
+  );
+  if (tab === 'calc') return <div className="method-pane mm2">{head}{tabs}<MethodLoadout mt={mt} openItem={openItem} /></div>;
+  return (
+    <div className="method-pane mm2">
+      {head}
+      {tabs}
 
       <div className="mm2-hero">
         <div className="mm2-num now">
@@ -674,6 +688,13 @@ function MethodView({ mt, openItem, onClose }) {
         {mt.riskText && <span className="mm2-pill">⚠ риск: <b>{mt.riskText}</b></span>}
         {mayor && <span className="mm2-pill mayor" title={mt.mayorNote}>🏛 {mayor}</span>}
       </div>
+      {mt.tryable && (
+        <button className="ml-try" onClick={() => setTab('calc')}>
+          <span className="ml-try-ic" aria-hidden>🧪</span>
+          <span className="grow"><b>Подобрать вещи</b><span className="tiny muted">Примерь другой бур, броню или питомца — и сразу увидишь доход и цену набора</span></span>
+          <span className="ml-try-arr" aria-hidden>›</span>
+        </button>
+      )}
       {owned.length > 0 && <div className="mm2-own small">✓ У тебя: {owned.map(k => k.text).join(', ')}</div>}
       <p className="mm2-desc"><Rich text={mt.desc} /></p>
 
