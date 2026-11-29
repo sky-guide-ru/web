@@ -1497,7 +1497,7 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
 .dc-now div { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; }
 .dc-now b { color: var(--text); }
 .dc-now span { color: var(--muted); }
-.dc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.dc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; align-items: start; }
 .dc-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-lg); background: rgba(255,255,255,.03); border: 1px solid var(--card-b); min-width: 0; }
 .dc-card.done { border-color: rgba(74,222,128,.28); background: rgba(74,222,128,.04); }
 .dc-card.near { border-color: rgba(245,197,66,.32); }
@@ -1515,8 +1515,21 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
 .dc-ticks i.part::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: rgba(124,92,255,.55); }
 .dc-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: var(--fs-sm); }
 .dc-foot span { color: var(--muted); }
-.dc-foot .dc-give { font-weight: 700; color: var(--gold); white-space: nowrap; }
+.dc-foot .dc-give { margin-left: auto; font-weight: 700; color: var(--gold); white-space: nowrap; }
 .dc-card.done .dc-foot .dc-give { color: var(--green); }
+.dc-card { cursor: pointer; transition: border-color .15s, background .15s; }
+.dc-card:hover { border-color: rgba(124,92,255,.35); }
+.dc-card:focus-visible { outline: none; box-shadow: var(--ring); }
+.dc-chev { width: 8px; height: 8px; flex: none; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translateY(-2px); transition: transform .15s; align-self: center; }
+.dc-card.open .dc-chev { transform: rotate(-135deg) translateY(-2px); }
+.dc-open { cursor: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--card-b); font-size: var(--fs-sm); }
+.dc-open p { margin: 0; color: var(--muted); }
+.dc-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dc-steps li { display: grid; grid-template-columns: 40px 44px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 4px 8px; border-radius: var(--r-sm); background: rgba(255,255,255,.03); }
+.dc-steps li:first-child { background: rgba(245,197,66,.07); }
+.dc-steps b { color: var(--text); }
+.dc-steps span { color: var(--muted); }
+.dc-steps .dc-step-give { color: var(--text); }
 .dc-more { font-size: var(--fs-sm); color: var(--muted); }
 .dc-more summary { cursor: pointer; color: var(--text); }
 .dc-more p { margin: 6px 0 0; }
