@@ -18,7 +18,7 @@ function readMe() {
     if (!raw) return null;
     const j = JSON.parse(decodeURIComponent(raw.slice(6)));
     if (j?.g) return { guest: true, name: null, role: 'guest', admin: false, profile: '' }; // гость без входа: смотрит профили по нику
-    return j?.n ? { name: j.n, role: j.r, admin: j.r === 'admin', profile: j.p || '', local: !!j.l } : null;
+    return j?.n ? { name: j.n, role: j.r, admin: j.r === 'admin', viewer: j.r === 'viewer', profile: j.p || '', local: !!j.l } : null;
   } catch { return null; }
 }
 // Без cookie считаем владельцем только на самом ПК (dev-режим); где угодно ещё — гость с пустыми данными
