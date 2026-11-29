@@ -300,7 +300,7 @@ function ApiCard({ api }) {
       </div>
       {api.key.error && <p className="neg small">Hypixel ответил: {api.key.error}. Выпусти новый ключ на developer.hypixel.net и введи его в разделе <a href="#/hypixelkey">Ключ Hypixel</a>.</p>}
       {api.key.expiring && !api.key.error && <p className="neg small">Ключ разработчика скоро истечёт. Выпусти новый и введи его в разделе <a href="#/hypixelkey">Ключ Hypixel</a>: сайт переключится сразу.</p>}
-      {api.key.type === 'dev' && !api.key.error && !api.key.expiring && <p className="muted small">Ключи разработчика Hypixel живут 3 суток. Заменить ключ можно в разделе <a href="#/hypixelkey">Ключ Hypixel</a>.</p>}
+      {api.key.type === 'dev' && !api.key.error && !api.key.expiring && <p className="muted small">Ключи разработчика Hypixel живут 2 суток. Заменить ключ можно в разделе <a href="#/hypixelkey">Ключ Hypixel</a>.</p>}
       {api.sources.length ? (
         <ul className="st-api">
           {api.sources.map(x => (

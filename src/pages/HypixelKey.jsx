@@ -63,7 +63,7 @@ export default function HypixelKey() {
           <div className="hk-kv">
             <span>Ключ</span><code>{d.masked}</code>
             <span>Введён</span><b>{d.since ? when(d.since) : '—'} <span className="muted">· {d.source === 'page' ? 'на этой странице' : 'в файле .env'}</span></b>
-            <span>Тип</span><b>{d.type === 'dev' ? 'ключ разработчика (живёт 3 суток)' : d.type === 'production' ? 'ключ приложения (без срока)' : 'станет известен после первого запроса'}</b>
+            <span>Тип</span><b>{d.type === 'dev' ? 'ключ разработчика (живёт 2 суток)' : d.type === 'production' ? 'ключ приложения (без срока)' : 'станет известен после первого запроса'}</b>
             {d.expiresAt && <><span>Истекает</span><b className={soon ? 'neg' : ''}>примерно {when(d.expiresAt)} <span className={soon ? '' : 'muted'}>· {left(d.expiresAt - now)}</span></b></>}
           </div>
         ) : <p className="muted small">Ключа нет: профили игроков не обновляются, работают только цены.</p>}
