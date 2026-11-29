@@ -22,6 +22,7 @@ import LiteToggle from './components/LiteToggle.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import { useNewsUnread } from './news.js';
 import SurveyDock from './components/SurveyDock.jsx';
+import SurveyInvite from './components/SurveyInvite.jsx';
 import NewsPopup, { NewsBadge, UpdateBar } from './components/NewsPopup.jsx';
 import { ElectionPopup } from './components/Election.jsx';
 import { LangSwitch } from './components/LangSwitch.jsx';
@@ -422,6 +423,8 @@ export default function App() {
         <CookieBanner />
         {!landing && <Suspense fallback={null}><ChatDock /></Suspense>}
         {!item && P.id !== 'progress-survey' && <SurveyDock />}{/* опрос один для RU и EN: ответы общие */}
+        {/* Приглашение в опрос «Этапы прогресса»: игрокам с ником, не владельцу и не «просмотру сервера» */}
+        {!landing && !me.admin && !me.viewer && P.id !== 'progress-survey' && <SurveyInvite nick={state?.player?.name || view?.player || me.name} />}
         {item && <Suspense fallback={null}><ItemModal id={item} uuid={itemUuid} onClose={closeItem} /></Suspense>}
       </RefsProvider>
       </TooltipProvider>
