@@ -153,7 +153,7 @@ function ChatThread({ adv }) {
 /** Кнопка в углу и окно чата поверх любой страницы. На телефоне окно на весь экран. */
 // Гостю советчик недоступен (/api/live только после входа): не дёргаем его вовсе, иначе 401 уводит гостя на страницу входа
 export function ChatDock() {
-  return me.guest ? null : <ChatDockInner />;
+  return me.guest || (me.viewer && !me.admin) ? null : <ChatDockInner />;
 }
 
 function ChatDockInner() {
