@@ -36,15 +36,7 @@
 .aset-how-name { flex: 1; min-width: 0; font-size: var(--fs-md); }
 .aset-how-price { font-size: var(--fs-sm); font-weight: 600; color: var(--gold); white-space: nowrap; }
 .aset-how > .link-btn { margin: 0 10px 8px; }
-.aset-craft { padding: 0 10px 8px; }
-.aset-craft-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: var(--fs-sm); color: var(--text2); margin-bottom: 6px; }
-.aset-inputs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.aset-inputs li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); }
-.aset-in-name { flex: 1; min-width: 0; }
-.aset-in-price { color: var(--gold); white-space: nowrap; }
-.aset-coin { width: 24px; text-align: center; color: var(--gold); }
-.aset-nocraft { padding: 0 10px 8px; }
-
+.aset-obtain { padding: 0 10px 10px; }
 .aset-up { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .aset-up-item { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 4px; border-radius: var(--r-pill);
   border: 1px solid var(--card-b); background: var(--card); font-size: var(--fs-sm); }

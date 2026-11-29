@@ -3,8 +3,11 @@
 // во что сет улучшается дальше. Данные считает core (analysis/armor-set.js) — поле set в «Как получить».
 import { ItemIcon } from './ItemIcon.jsx';
 import { coins } from '../api.js';
-import { LOCALE, EN } from '../i18n.js';
+import { EN } from '../i18n.js';
 import { Rich } from '../guides/Rich.jsx';
+import { useEffect, useState } from 'react';
+import { ObtainGuide } from './ObtainGuide.jsx';
+import { prefetchItem, useItemApi } from '../itemCache.js';
 import './ArmorSet.css';
 
 function Piece({ p, open }) {
@@ -28,43 +31,35 @@ function Wear({ w }) {
   );
 }
 
-// Где взять и из чего скрафтить один кусок: способ подешевле и ингредиенты рецепта
+// Все способы получить один кусок — те же, что в его собственной карточке («Как получить — пошагово»):
+// аукцион, NPC (где стоит и почём), крафт с деревом ингредиентов, дропы. Грузится при раскрытии (обычно уже подгружено заранее)
+function PieceObtain({ id, open }) {
+  const g = useItemApi(`/item/${encodeURIComponent(id)}/obtain`);
+  return <ObtainGuide id={id} open={open} guide={g} />;
+}
+
 function PieceHow({ p, open }) {
-  const c = p.craft;
+  const [shown, setShown] = useState(false);
   return (
-    <details className="aset-how" open={p.current}>
+    <details className="aset-how" onToggle={e => setShown(e.currentTarget.open)}>
       <summary>
         <ItemIcon id={p.id} size={26} />
-        <span className="aset-how-name"><b>{p.slotRu}</b> <span className="muted">· {p.how ? p.how.title : 'где взять — в карточке'}</span></span>
+        <span className="aset-how-name"><b>{p.slotRu}</b> <span className="muted">· {p.how ? p.how.title : 'способы получения'}</span>{p.how?.where && <span className="muted tiny"> · {p.how.where}</span>}</span>
         <span className="aset-how-price">{p.price != null ? coins(p.price) : ''}</span>
       </summary>
-      {c ? (
-        <div className="aset-craft">
-          <div className="aset-craft-h">
-            <span>{c.kind === 'forge' ? 'Выковать в Forge' : 'Крафт'}{c.total != null ? <> — ингредиенты на <b className="aset-gold">{coins(c.total)}</b></> : ''}</span>
-            {c.req && <Wear w={c.req} />}
-          </div>
-          <ul className="aset-inputs">
-            {c.inputs.map(n => (
-              <li key={n.id}>
-                {n.via === 'coins' ? <span className="aset-coin" aria-hidden="true">◎</span> : <ItemIcon id={n.id} size={24} onClick={() => open(n.id)} title={n.name} />}
-                <span className="aset-in-name">
-                  {n.via === 'coins' ? <b>{coins(n.count)} монет</b> : <><b>{n.count.toLocaleString(LOCALE)}×</b> <a className="link" role="button" tabIndex={0} onClick={() => open(n.id)}>{n.name}</a></>}
-                  {n.viaRu && n.via !== 'coins' && <span className="muted tiny"> · {n.viaRu}</span>}
-                  {n.have > 0 && <span className="aset-gold tiny"> · есть {n.have.toLocaleString(LOCALE)}</span>}
-                </span>
-                <span className="aset-in-price">{n.via !== 'coins' && n.total != null ? coins(n.total) : ''}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : <div className="muted small aset-nocraft">Не крафтится. Все способы — в карточке куска.</div>}
-      {!p.current && <button type="button" className="link-btn small" onClick={() => open(p.id)}>Пошагово в карточке →</button>}
+      {shown && <div className="aset-obtain"><PieceObtain id={p.id} open={open} /></div>}
     </details>
   );
 }
 
 export function ArmorSet({ set, open }) {
+  // остальные куски подгружаем заранее: переключение между ними — сразу, без загрузки карточки
+  const ids = (set?.pieces || []).filter(p => !p.current).map(p => p.id).join();
+  useEffect(() => {
+    if (!ids) return;
+    const t = setTimeout(() => ids.split(',').forEach(prefetchItem), 300);
+    return () => clearTimeout(t);
+  }, [ids]);
   if (!set?.pieces?.length) return null;
   const n = set.pieces.length;
   return (
