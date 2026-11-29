@@ -16,8 +16,8 @@ function texture(p) {
 const costText = obj => Object.entries(obj || {}).map(([k, v]) => `${coins(v)} ${RES_SHORT[k] || k}`).join(' + ');
 
 // Номера шагов и пометки на клетках: id → { n, mark: 'add' | 'remove' | 'up' }
-const TG = { add: '+', up: '↑', remove: '×', done: '✓', later: '…', bridge: '⇄' };
-const TG_RU = { add: 'взять', up: 'докачать', remove: 'снять', done: 'готово', opt: 'по желанию', later: 'откроется позже', skip: 'не брать', bridge: 'для прохода' };
+const TG = { add: '+', up: '↑', remove: '×', done: '✓', later: '…', bridge: '⇄', notoken: '–' };
+const TG_RU = { add: 'взять', up: 'докачать', remove: 'снять', done: 'готово', opt: 'по желанию', later: 'откроется позже', skip: 'не брать', bridge: 'для прохода', notoken: 'не хватает токенов' };
 const tgLabel = (p, t) => (!t?.target ? 'не брать' : t.target >= p.max ? (p.max > 1 ? `МАКС ${p.max}` : 'взять') : t.target === 1 ? 'взять, уровни по остатку' : `до ${t.target}`);
 
 function marksOf(steps = []) {
@@ -141,7 +141,7 @@ function PerkInfo({ p, mk, tg, buildTitle }) {
       </div>
       {tg && (
         <div className={`tree-goal tg-${tg.status}`}>
-          Сборка «{buildTitle}»: <b>{tg.status === 'remove' ? 'снять' : tg.status === 'bridge' ? (p.level ? 'оставить: через него проход к нужным перкам' : 'взять за токен: через него проход к нужным перкам') : tg.status === 'opt' ? 'по желанию, если есть лишний токен' : tg.status === 'skip' ? 'не брать' : tgLabel(p, tg)}</b>
+          Сборка «{buildTitle}»: <b>{tg.status === 'remove' ? 'снять' : tg.status === 'bridge' ? (p.level ? 'оставить: через него проход к нужным перкам' : 'взять за токен: через него проход к нужным перкам') : tg.status === 'notoken' ? 'не хватает токенов: на остальные перки и проходы уходят все' : tg.status === 'opt' ? 'по желанию, если есть лишний токен' : tg.status === 'skip' ? 'не брать' : tgLabel(p, tg)}</b>
           {tg.status === 'done' && ' · ✓ готово'}{tg.status === 'up' && ` · сейчас ${p.level}`}{tg.status === 'later' && ' · откроется с уровнем дерева'}
           {mk && mk.mark !== 'remove' && <span className="muted"> · шаг {mk.n}</span>}
         </div>
@@ -175,7 +175,7 @@ function Goals({ build, byId, onPick, only, className = '' }) {
             {list.map(p => (
               <button key={p.id} type="button" className="tree-perk" onClick={() => onPick(p.id)}>
                 {p.name}
-                {!['remove', 'done', 'bridge'].includes(st) && <b className="tree-perk-t">{tgLabel(p, build.targets[p.id])}</b>}
+                {!['remove', 'done', 'bridge', 'notoken'].includes(st) && <b className="tree-perk-t">{tgLabel(p, build.targets[p.id])}</b>}
                 {st === 'later' && <span className="muted">с {p.tier} ур.</span>}
                 {st === 'up' && <span className="muted">сейчас {p.level}</span>}
               </button>
@@ -259,7 +259,7 @@ export function TreeView({ s }) {
           {build && <Goals build={build} byId={byId} onPick={pick} only={['add', 'up', 'remove']} />}
         </div>
         {/* «позже», «для прохода» и «готово»: на обычном ПК — под деревом на всю ширину, на широком экране — справа под главным */}
-        {build && <Goals build={build} byId={byId} onPick={pick} only={['later', 'bridge', 'done']} className="wide" />}
+        {build && <Goals build={build} byId={byId} onPick={pick} only={['later', 'notoken', 'bridge', 'done']} className="wide" />}
       </div>
 
       {build && (

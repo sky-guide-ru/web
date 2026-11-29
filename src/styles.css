@@ -1171,7 +1171,7 @@ button.coll-unlock { cursor: pointer; } button.coll-unlock:hover { border-color:
 .tree-cell.st-open { background: #262626; }
 .tree-cell.st-locked { opacity: .4; }
 /* Вид «Как надо»: цвет рамки и значок — что делать с перком; лишнее для сборки приглушено */
-.tree-grid.plan .tree-cell.tg-skip, .tree-grid.plan .tree-cell.tg-later { opacity: .22; }
+.tree-grid.plan .tree-cell.tg-skip, .tree-grid.plan .tree-cell.tg-later, .tree-grid.plan .tree-cell.tg-notoken { opacity: .22; }
 .tree-grid.plan .tree-cell.tg-opt { opacity: .5; }
 .tree-grid.plan .tree-cell.has-step:is(.tg-skip, .tg-opt, .tg-later) { opacity: 1; border: 2px solid var(--gold); }
 .tree-cell.tg-add { border: 2px solid var(--gold); box-shadow: 0 0 0 3px rgba(255, 210, 90,.22); }
@@ -1186,8 +1186,8 @@ button.coll-unlock { cursor: pointer; } button.coll-unlock:hover { border-color:
 .tree-cell.tg-up .tree-num, .lg.tg-up, .tree-goal-g.tg-up .tree-goal-i { background: var(--green); color: #052010; }
 .tree-cell.tg-remove .tree-num, .lg.tg-remove, .tree-goal-g.tg-remove .tree-goal-i { background: var(--red); color: #fff; }
 .tree-cell.tg-done .tree-num, .lg.tg-done, .tree-goal-g.tg-done .tree-goal-i { background: var(--accent2); color: #04222a; }
-.tree-cell.tg-later .tree-num, .tree-goal-g.tg-later .tree-goal-i { background: #5c5c5c; color: #fff; }
-.tree-goal-g.tg-later .tree-perk { border-color: var(--card-b); background: rgba(255,255,255,.03); }
+.tree-cell.tg-later .tree-num, .tree-goal-g.tg-later .tree-goal-i, .tree-goal-g.tg-notoken .tree-goal-i { background: #5c5c5c; color: #fff; }
+.tree-goal-g.tg-later .tree-perk, .tree-goal-g.tg-notoken .tree-perk { border-color: var(--card-b); background: rgba(255,255,255,.03); }
 .tree-view { margin: 0; }
 .tree-side { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .tree-goal { margin-top: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); background: rgba(255,255,255,.04); font-size: var(--fs-md); }
