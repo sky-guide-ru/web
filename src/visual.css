@@ -1319,8 +1319,8 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
 .fs { margin-bottom: 18px; }
 .fs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; }
 .fs-row input[type=range] { vertical-align: middle; width: 180px; }
-.fs-slots { display: grid; gap: 5px; margin: 8px 0 12px; }
-.fs-slot { aspect-ratio: 1; border-radius: 8px; border: 1px dashed rgba(255,255,255,.15); display: grid; place-items: center; font-size: 11px; color: var(--muted); background: none; padding: 0; min-width: 0; }
+.fs-slots { display: grid; gap: 5px; margin: 8px 0 12px; max-width: 760px; }
+.fs-slot { height: 38px; max-width: 52px; border-radius: 8px; border: 1px dashed rgba(255,255,255,.15); display: grid; place-items: center; font-size: 11px; color: var(--muted); background: none; padding: 0; min-width: 0; }
 .fs-slot.on { border: 1px solid rgba(124,92,255,.6); background: rgba(124,92,255,.15); cursor: pointer; }
 .pv-cookie { margin: 6px 0 16px; }
 .pv-cookie .table { max-width: 520px; }
