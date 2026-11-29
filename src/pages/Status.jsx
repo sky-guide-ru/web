@@ -295,10 +295,12 @@ function ApiCard({ api }) {
         <span>Ключ Hypixel</span><b className={keyCls}>{keyLabel}</b>
         {api.key.type && <><span>Тип ключа</span><b>{api.key.type === 'dev' ? 'ключ разработчика' : 'ключ приложения'}</b></>}
         {api.key.since && <><span>Этот ключ работает</span><b>с {new Date(api.key.since).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}</b></>}
+        {api.key.expiresAt && <><span>Истекает</span><b className={api.key.expiring ? 'neg' : ''}>примерно {new Date(api.key.expiresAt).toLocaleString(LOCALE, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</b></>}
         {r && <><span title="По заголовкам ответа Hypixel">Осталось запросов</span><b>{num(r.remaining)} / {num(r.limit)}{resetIn != null ? <span className="muted"> · сброс через {resetIn} с</span> : null}</b></>}
       </div>
-      {api.key.error && <p className="neg small">Hypixel ответил: {api.key.error}. Выпусти новый ключ на developer.hypixel.net и впиши его в .env (HYPIXEL_API_KEY).</p>}
-      {api.key.type === 'dev' && !api.key.error && <p className="muted small">Ключи разработчика Hypixel временные: когда ключ перестанет приниматься, здесь появится ошибка и подсказка.</p>}
+      {api.key.error && <p className="neg small">Hypixel ответил: {api.key.error}. Выпусти новый ключ на developer.hypixel.net и введи его в разделе <a href="#/hypixelkey">Ключ Hypixel</a>.</p>}
+      {api.key.expiring && !api.key.error && <p className="neg small">Ключ разработчика скоро истечёт. Выпусти новый и введи его в разделе <a href="#/hypixelkey">Ключ Hypixel</a>: сайт переключится сразу.</p>}
+      {api.key.type === 'dev' && !api.key.error && !api.key.expiring && <p className="muted small">Ключи разработчика Hypixel живут 3 суток. Заменить ключ можно в разделе <a href="#/hypixelkey">Ключ Hypixel</a>.</p>}
       {api.sources.length ? (
         <ul className="st-api">
           {api.sources.map(x => (
