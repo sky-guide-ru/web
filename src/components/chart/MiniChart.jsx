@@ -6,6 +6,7 @@ import { createChart, AreaSeries, LineSeries, ColorType, LineStyle } from 'light
 import { api, coins } from '../../api.js';
 import { fmtPrice, toBars, tickLabel } from './TradingChart.jsx';
 import './chart.css';
+import { Ico, Px } from '../Icons.jsx';
 
 const PERIODS = [['1d', 'Сутки', '5m', 288], ['7d', 'Неделя', '1h', 168], ['30d', 'Месяц', '1h', 720], ['all', 'Всё время', '1d', 3000]];
 
@@ -26,7 +27,7 @@ export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenM
   useEffect(() => {
     const c = createChart(box.current, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#8b90b0', fontSize: 10, attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: '#8e8e96', fontSize: 10, attributionLogo: false },
       grid: { vertLines: { visible: false }, horzLines: { color: 'rgba(255,255,255,.04)' } },
       rightPriceScale: { borderVisible: false }, timeScale: { borderVisible: false, timeVisible: true, tickMarkFormatter: tickLabel },
       localization: { locale: LOCALE, priceFormatter: fmtPrice, timeFormatter: t => new Date(t * 1000).toLocaleString(LOCALE, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) },
@@ -34,8 +35,8 @@ export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenM
     });
     chart.current = c;
     ser.current = {
-      sell: c.addSeries(AreaSeries, { lineColor: '#f5c542', topColor: 'rgba(245,197,66,.3)', bottomColor: 'rgba(245,197,66,.02)', lineWidth: 2, priceLineVisible: false }),
-      buy: c.addSeries(LineSeries, { color: '#22d3ee', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
+      sell: c.addSeries(AreaSeries, { lineColor: '#ffd25a', topColor: 'rgba(255,210,90,.3)', bottomColor: 'rgba(255,210,90,.02)', lineWidth: 2, priceLineVisible: false }),
+      buy: c.addSeries(LineSeries, { color: '#7cc8ff', lineWidth: 1, lineStyle: LineStyle.Dotted, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }),
     };
     return () => { c.remove(); chart.current = null; };
   }, []);
@@ -75,7 +76,7 @@ export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenM
         </span>
       </div>
       <div className="mc-cta">
-        <button type="button" className="btn mc-open" onClick={onOpenMarket}>📈 График, продажи и варианты на «Рынке» →</button>
+        <button type="button" className="btn mc-open" onClick={onOpenMarket}><Ico name="chart" size={15} /> График, продажи и варианты на «Рынке» →</button>
       </div>
     </div>
   );

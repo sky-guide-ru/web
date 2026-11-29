@@ -42,7 +42,7 @@ function DungeonChests({ c }) {
             <td>{f.main}</td>
             <td>{f.ev > 0 ? `+${coins(f.ev)}` : <span className="muted">≈0</span>}</td>
             <td>{f.keyEv == null ? <span className="muted">—</span> : f.keyWorth ? <span title={f.keyItems.map(k => `${k.name}: +${coins(k.gain)}`).join(', ')}>+{coins(f.keyEv)}</span> : <span className="muted">не стоит</span>}</td>
-            <td>{f.kismetWorth ? <Badge color="#4ade80">да</Badge> : <span className="muted">нет</span>}</td>
+            <td>{f.kismetWorth ? <Badge color="#62d14b">да</Badge> : <span className="muted">нет</span>}</td>
             <td className="muted"><Rich text={f.worth.slice(0, 2).map(w => w.name).join(', ') || '—'} /></td>
           </tr>
         ))}</tbody>
@@ -61,7 +61,7 @@ function SbXp({ p }) {
         {p.rows.map(r => (
           <a key={r.id} className="sbxp-row" href={r.href}>
             <b>{r.title}</b>
-            <span className="sbxp-val">{r.free > 0 ? <Badge color="#4ade80">+{num(r.free)} XP бесплатно</Badge> : r.perXp > 0 ? <Badge color="#f5c542">{coins(r.perXp)} за 1 XP</Badge> : <span className="muted tiny">за время</span>}</span>
+            <span className="sbxp-val">{r.free > 0 ? <Badge color="#62d14b">+{num(r.free)} XP бесплатно</Badge> : r.perXp > 0 ? <Badge color="#ffd25a">{coins(r.perXp)} за 1 XP</Badge> : <span className="muted tiny">за время</span>}</span>
             <span className="muted small grow"><Rich text={r.text} /></span>
             {r.max ? <span className="sbxp-bar"><Progress value={Math.min(1, (r.have || 0) / r.max)} /><span className="muted tiny">{num(r.have || 0)} / {num(r.max)}</span></span> : <span className="sbxp-bar" />}
           </a>
@@ -128,7 +128,7 @@ export default function Skills({ state, sub }) {
         <div className="stats-row">
           <Stat label="Catacombs" value={d.catacombs.level} sub={`${Math.round(d.catacombs.progress * 100)}% до следующего`} accent="#ff5e5e" icon={<img src="/api/texture/bone" alt="" />} />
           <Stat label="Class Average" value={d.classAverage.toFixed(1).replace('.', DEC)} sub={`выбран: ${d.classes[d.selectedClass]?.name || '—'}`} accent="#f59e0b" icon={<img src="/api/texture/bow" alt="" />} />
-          <Stat label="Secrets" value={num(d.secrets)} accent="#a78bfa" icon={<img src="/api/texture/map" alt="" />} />
+          <Stat label="Secrets" value={num(d.secrets)} accent="#7cc8ff" icon={<img src="/api/texture/map" alt="" />} />
         </div>
         <div className="classes">
           {Object.entries(d.classes).map(([k, c]) => (

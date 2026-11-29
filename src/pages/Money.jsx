@@ -10,6 +10,7 @@ import MyItems from './MyItems.jsx';
 import MethodLoadout from './MoneyLoadout.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
+import { Ico, Px } from '../components/Icons.jsx';
 
 // ---------- общие помощники вкладки ----------
 
@@ -182,7 +183,7 @@ function Crops() {
             const f = c.ff;
             return (
               <tr key={c.id} className={i ? '' : 'row-current'}>
-                <td><div className="cr-name"><ItemIcon id={c.id} size={28} /><div>{c.name}<div className="muted tiny">≈{num(c.items)} шт/ч · {c.unit ? `${c.unit.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} за шт` : 'не продаётся'} · продавать: {c.sellAsName || c.name}</div>{c.volumeWarning && <div className="tiny crop-warn">⚠ {c.volumeWarning}</div>}</div></div></td>
+                <td><div className="cr-name"><ItemIcon id={c.id} size={28} /><div>{c.name}<div className="muted tiny">≈{num(c.items)} шт/ч · {c.unit ? `${c.unit.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} за шт` : 'не продаётся'} · продавать: {c.sellAsName || c.name}</div>{c.volumeWarning && <div className="tiny crop-warn">{c.volumeWarning}</div>}</div></div></td>
                 <td><div className="cr-ff">{f && <div className="cr-parts" title={`${fmtFF(f.general)} + ${fmtFF(f.tool + f.toolFF)} + ${f.upgrade}`}><i className="p1" style={{ width: `${f.general / ffMax * 100}%` }} /><i className="p2" style={{ width: `${(f.tool + f.toolFF) / ffMax * 100}%` }} /><i className="p3" style={{ width: `${f.upgrade / ffMax * 100}%` }} /></div>}<b>{fmtFF(c.fortune)}</b></div></td>
                 {perCrop && <><td className="num">{f.toolId ? <span title={f.toolName}>+{fmtFF(f.tool + f.toolFF)}<div className="muted tiny">{f.toolName}</div></span> : <span className="muted tiny">нет</span>}</td>
                   <td className="num hide-sm">{f.upgradeLvl}/9</td></>}
@@ -259,9 +260,9 @@ function Flips({ openItem, liquid = 50 }) {
         <span><b>{coins(f.invest)}</b> в ордерах за час</span>
         <span>Конкуренты: <b>{num(f.competition?.buyOrders)}</b> ордеров на покупку, <b>{num(f.competition?.sellOrders)}</b> на продажу</span>
       </div>
-      {f.warning && <p className="red small">⚠ Похоже на накрутку: {f.warning}</p>}
+      {f.warning && <p className="red small">Похоже на накрутку: {f.warning}</p>}
       <div className="row-gap">
-        <a className="chip" href={`#/market/${encodeURIComponent(f.id)}`}>📈 График на «Рынке» →</a>
+        <a className="chip" href={`#/market/${encodeURIComponent(f.id)}`}><Ico name="chart" size={14} /> График на «Рынке» →</a>
         <button className="chip" onClick={() => openItem(f.id)}>Карточка предмета →</button>
       </div>
     </div>
@@ -299,8 +300,8 @@ function Flips({ openItem, liquid = 50 }) {
           ))}</tbody>
         </table></div>}
         <p className="small">{set.length < orders
-          ? <>💡 Свободно ордеров: {orders - set.length}, денег осталось {coins(Math.max(0, budget - setInvest))}. <Rich text="Больше капитала — больше набор; Bazaar Flipper в Community Shop даёт +7 ордеров." /></>
-          : <>✓ Все {orders} ордеров заняты, свободно {coins(Math.max(0, budget - setInvest))}.</>}</p>
+          ? <>Свободно ордеров: {orders - set.length}, денег осталось {coins(Math.max(0, budget - setInvest))}. <Rich text="Больше капитала — больше набор; Bazaar Flipper в Community Shop даёт +7 ордеров." /></>
+          : <>Все {orders} ордеров заняты, свободно {coins(Math.max(0, budget - setInvest))}.</>}</p>
         <p className="muted tiny">Набор подбирается по доходу на вложенную монету: дорогие флипы, которые съедают весь капитал, уступают нескольким дешёвым. Полный список — ниже.</p>
       </section>
       <h4 className="sub-h">Все флипы</h4>
@@ -339,7 +340,7 @@ function Crafts({ openItem, liquid = Infinity }) {
   if (!data.length) return <Empty>Выгодных крафтов не найдено (или цены ещё грузятся).</Empty>;
   const cols = [
     { key: 'name', label: 'Предмет', text: true, render: c => <ItemCell id={c.id} openItem={openItem} name={<>{c.name}{c.count > 1 ? ` ×${c.count}` : ''}</>}
-      sub={<>{c.kind === 'forge' ? '⚒ Forge' : 'Крафт'} · {c.category}{c.locked ? <span className="mt-lock"> · 🔒 нужно {c.locked.join(', ')}</span> : ''}</>} /> },
+      sub={<>{c.kind === 'forge' ? 'Forge' : 'Крафт'} · {c.category}{c.locked ? <span className="mt-lock"> · нужно {c.locked.join(', ')}</span> : ''}</>} /> },
     { key: 'cost', label: 'Себестоимость', cls: 'num', render: c => coins(c.cost) },
     { key: 'sell', label: 'Продажа', cls: 'num', title: 'Сколько получишь после налога', render: c => coins(c.sell) },
     { key: 'profit', label: 'Прибыль', cls: 'num green', render: c => coins(c.profit) },
@@ -347,7 +348,7 @@ function Crafts({ openItem, liquid = Infinity }) {
     { key: 'volumeDay', label: 'Продаж/день', cls: 'num', render: c => num(c.volumeDay) },
     { key: 'perHour', label: '~В час', cls: 'num gold', title: 'Крафт: сколько успеешь продать за час. Forge: доход одного слота в час с учётом спроса', sort: c => c.perHour * (c.slotFill ?? 1), render: c => coins(c.perHour * (c.slotFill ?? 1)) },
     { key: 'hotm', label: 'HotM', cls: 'num', title: 'Какой уровень Heart of the Mountain нужен для рецепта Forge', sort: c => c.hotm || 0,
-      render: c => (c.hotm ? <span className={c.locked?.some(x => /HotM/i.test(x)) ? 'red' : ''}>{c.hotm}{c.locked?.some(x => /HotM/i.test(x)) ? ' 🔒' : ' ✓'}</span> : '—') },
+      render: c => (c.hotm ? <span className={c.locked?.some(x => /HotM/i.test(x)) ? 'red' : ''}>{c.hotm}{c.locked?.some(x => /HotM/i.test(x)) ? ' — закрыто' : ' ✓'}</span> : '—') },
     { key: 'durationH', label: 'Время', cls: 'num', sort: c => c.durationH ?? 0, render: c => (c.durationH ? forgeDur(c.durationH) : 'сразу') },
     { key: 'market', label: 'Где продать', text: true },
   ];
@@ -369,7 +370,7 @@ function Crafts({ openItem, liquid = Infinity }) {
         {c.req && <span>{c.req}</span>}
       </div>
       {c.subCrafts?.length > 0 && <p className="muted small">Часть ингредиентов выгоднее скрафтить самому: они отмечены «дешевле скрафтить».</p>}
-      {c.warning && <p className="small gold">⚠ {c.warning}</p>}
+      {c.warning && <p className="small gold">{c.warning}</p>}
       <button className="chip" onClick={() => openItem(c.id)}>Карточка предмета и рецепт →</button>
     </div>
   );
@@ -457,7 +458,7 @@ function Movers({ openItem }) {
         <div key={r.id} className="item-line" onClick={() => openItem(r.id)}>
           <ItemIcon id={r.id} size={30} /><div className="grow">{r.name}<div className="muted tiny">{r.category ? `${r.category} · ` : ''}{r.market}{r.weekly ? ` · оборот ${coins(r.weekly)}/нед` : r.lots ? ` · лотов: ${r.lots}` : ''}</div></div>
           <div className="tiny muted">{coins(r.from)} → {coins(r.now)}</div><b className={up ? 'green' : 'red'}>{r.pct > 0 ? '+' : ''}{r.pct.toFixed(1).replace('.', DEC)}%</b>
-          {(r.market === 'Bazaar' || r.market === 'Auction House') && <a className="mv-chart" href={`#/market/${r.market === 'Bazaar' ? '' : 'ah:'}${encodeURIComponent(r.id)}`} onClick={e => e.stopPropagation()} title="Открыть график на «Рынке»" aria-label="График на «Рынке»">📈</a>}
+          {(r.market === 'Bazaar' || r.market === 'Auction House') && <a className="mv-chart" href={`#/market/${r.market === 'Bazaar' ? '' : 'ah:'}${encodeURIComponent(r.id)}`} onClick={e => e.stopPropagation()} title="Открыть график на «Рынке»" aria-label="График на «Рынке»"><Ico name="chart" size={16} /></a>}
         </div>
       )) : <Empty>{data && all.length ? 'Ничего не подходит под фильтры.' : 'История цен ещё копится.'}</Empty>}
     </div>
@@ -561,7 +562,7 @@ function MethodCard({ mt, onOpen }) {
       ) : <div className="mc-nums"><div><div className="mc-l">Доход</div><div className="mc-v muted">зависит от дня</div></div></div>}
       <LuckBar mt={mt} />
       <Basis mt={mt} />
-      {mt.mayorNote && <div className={`mt-mayor-badge ${mt.mayorFactor && mt.mayorFactor < 1 ? 'down' : ''}`} title={mt.mayorNote}>🏛️ {mt.mayorFactor ? `мэр: доход ${mt.mayorFactor > 1 ? '+' : '−'}${Math.round(Math.abs(mt.mayorFactor - 1) * 100)}%` : 'мэр помогает этому способу'}</div>}
+      {mt.mayorNote && <div className={`mt-mayor-badge ${mt.mayorFactor && mt.mayorFactor < 1 ? 'down' : ''}`} title={mt.mayorNote}>{mt.mayorFactor ? `мэр: доход ${mt.mayorFactor > 1 ? '+' : '−'}${Math.round(Math.abs(mt.mayorFactor - 1) * 100)}%` : 'мэр помогает этому способу'}</div>}
       <div className="mc-meta">
         <span className={`mc-m ${st === 'ready' ? 'ok' : st === 'locked' ? 'no' : ''}`}>{st === 'ready' ? '✓ ' : ''}{STATE_TEXT[st]}{lacking.length ? `: ${lacking[0]}${lacking.length > 1 ? '…' : ''}` : ''}</span>
         {mt.effortText && <span className="mc-m">{mt.effortText}</span>}
@@ -576,16 +577,16 @@ function MethodCard({ mt, onOpen }) {
 // Окно способа: блоками вместо абзацев — две главные цифры, вещи плитками, таблица с полосками, шаги по строке,
 // улучшения с прибавкой и ценой, второстепенное свёрнуто (в заголовке видно главное).
 const STAT_RE = /^(.+?)\s([\d\s .,]+)$/;
-const STAT_IC = [[/Speed/i, '⛏'], [/Fortune/i, '☘'], [/Pristine/i, '✧'], [/Magic Find/i, '🍀'], [/Strength|Damage/i, '⚔'], [/Farming/i, '🌾']];
-const statIcon = s => (STAT_IC.find(([re]) => re.test(s)) || [null, '•'])[1];
-const GEM_COLOR = { RUBY: '#ef4444', AMBER: '#f59e0b', SAPPHIRE: '#3b82f6', JADE: '#22c55e', AMETHYST: '#a855f7', TOPAZ: '#facc15', ONYX: '#9ca3af', AQUAMARINE: '#22d3ee', CITRINE: '#fb923c', PERIDOT: '#84cc16', JASPER: '#ec4899', OPAL: '#e5e7eb' };
-const barColor = id => GEM_COLOR[Object.keys(GEM_COLOR).find(g => String(id || '').includes(g))] || 'linear-gradient(90deg,#7c5cff,#22d3ee)';
+const STAT_IC = [[/Speed/i, 'sugar'], [/Fortune/i, 'golden_carrot'], [/Pristine/i, 'prismarine_crystals'], [/Magic Find/i, 'rabbit_foot'], [/Strength|Damage/i, 'blaze_powder'], [/Farming/i, 'wheat']];
+const statIcon = s => { const t = (STAT_IC.find(([re]) => re.test(s)) || [])[1]; return t ? <Px t={t} size={18} /> : '•'; };
+const GEM_COLOR = { RUBY: '#ef4444', AMBER: '#f59e0b', SAPPHIRE: '#3b82f6', JADE: '#22c55e', AMETHYST: '#a855f7', TOPAZ: '#facc15', ONYX: '#9ca3af', AQUAMARINE: '#7cc8ff', CITRINE: '#fb923c', PERIDOT: '#84cc16', JASPER: '#ec4899', OPAL: '#e5e7eb' };
+const barColor = id => GEM_COLOR[Object.keys(GEM_COLOR).find(g => String(id || '').includes(g))] || 'linear-gradient(90deg,#62d14b,#7cc8ff)';
 const pct1 = x => Number(x).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
 
 function Sec({ ic, title, right, news, children }) {
   return (
     <section className="mm2-sec" data-news={news}>
-      <h4 className="mm2-h"><span className="mm2-hi" aria-hidden>{ic}</span>{title}{right != null && <span className="mm2-hr">{right}</span>}</h4>
+      <h4 className="mm2-h">{ic && <Px t={ic} size={18} className="mm2-hi" />}{title}{right != null && <span className="mm2-hr">{right}</span>}</h4>
       {children}
     </section>
   );
@@ -594,7 +595,7 @@ function Sec({ ic, title, right, news, children }) {
 function Fold({ ic, title, badge, tone, open, children }) {
   return (
     <details className="mm2-fold" open={open}>
-      <summary><span className="mm2-hi" aria-hidden>{ic}</span><span className="grow">{title}</span>{badge != null && badge !== '' && <span className={`mm2-badge ${tone || ''}`}>{badge}</span>}</summary>
+      <summary>{ic && <Px t={ic} size={18} className="mm2-hi" />}<span className="grow">{title}</span>{badge != null && badge !== '' && <span className={`mm2-badge ${tone || ''}`}>{badge}</span>}</summary>
       <div className="mm2-fb">{children}</div>
     </details>
   );
@@ -661,7 +662,7 @@ function MethodView({ mt, openItem, onClose }) {
   const tabs = mt.tryable && (
     <div className="ml-tabs" role="tablist">
       <button role="tab" aria-selected={tab === 'over'} className={tab === 'over' ? 'on' : ''} onClick={() => setTab('over')}>Обзор</button>
-      <button role="tab" aria-selected={tab === 'calc'} className={tab === 'calc' ? 'on' : ''} onClick={() => setTab('calc')}>🧪 Подобрать вещи</button>
+      <button role="tab" aria-selected={tab === 'calc'} className={tab === 'calc' ? 'on' : ''} onClick={() => setTab('calc')}>Подобрать вещи</button>
     </div>
   );
   if (tab === 'calc') return <div className="method-pane mm2">{head}{tabs}<MethodLoadout mt={mt} openItem={openItem} /></div>;
@@ -683,14 +684,14 @@ function MethodView({ mt, openItem, onClose }) {
         </div>
       </div>
       <div className="mm2-pills">
-        {luck && <span className="mm2-pill">🛡 {luck}</span>}
-        <span className="mm2-pill">💰 вложить: <b>{mt.startCost ? coins(mt.startCost) : 'нет'}</b></span>
-        {mt.riskText && <span className="mm2-pill">⚠ риск: <b>{mt.riskText}</b></span>}
-        {mayor && <span className="mm2-pill mayor" title={mt.mayorNote}>🏛 {mayor}</span>}
+        {luck && <span className="mm2-pill">{luck}</span>}
+        <span className="mm2-pill">вложить: <b>{mt.startCost ? coins(mt.startCost) : 'нет'}</b></span>
+        {mt.riskText && <span className="mm2-pill">риск: <b>{mt.riskText}</b></span>}
+        {mayor && <span className="mm2-pill mayor" title={mt.mayorNote}>{mayor}</span>}
       </div>
       {mt.tryable && (
         <button className="ml-try" onClick={() => setTab('calc')}>
-          <span className="ml-try-ic" aria-hidden>🧪</span>
+          <Px t="brewing_stand" size={26} className="ml-try-ic" />
           <span className="grow"><b>Подобрать вещи</b><span className="tiny muted">Примерь другой бур, броню или питомца — и сразу увидишь доход и цену набора</span></span>
           <span className="ml-try-arr" aria-hidden>›</span>
         </button>
@@ -701,7 +702,7 @@ function MethodView({ mt, openItem, onClose }) {
       <div className="item-view-body">
         <div>
           {(gear.length > 0 || stats.length > 0 || typical.length > 0) && (
-            <Sec ic="🎒" title={gear.length || stats.length ? 'Посчитано с твоими вещами' : 'Как посчитано'}>
+            <Sec ic="chest" title={gear.length || stats.length ? 'Посчитано с твоими вещами' : 'Как посчитано'}>
               <div className="mm2-box">
                 {gear.length > 0 && <div className="mm2-gear">{gear.map((b, i) => (
                   <button key={i} className="mm2-g" onClick={b.item ? () => openItem(b.item) : undefined} disabled={!b.item}>
@@ -716,21 +717,21 @@ function MethodView({ mt, openItem, onClose }) {
               </div>
             </Sec>
           )}
-          {topRows.length > 0 && !bdRows.length && <Sec ic="📊" title="Что выгоднее сейчас" right="в час"><BarRows rows={topRows} openItem={openItem} /></Sec>}
+          {topRows.length > 0 && !bdRows.length && <Sec ic="map" title="Что выгоднее сейчас" right="в час"><BarRows rows={topRows} openItem={openItem} /></Sec>}
           {bdRows.length > 0 && (
-            <Sec ic="💸" title="Откуда деньги" right={p && mt.luckShare > 0 ? `удача ${Math.round(mt.luckShare * 100)}%` : null}>
+            <Sec ic="gold_nugget" title="Откуда деньги" right={p && mt.luckShare > 0 ? `удача ${Math.round(mt.luckShare * 100)}%` : null}>
               <BarRows rows={bdRows} openItem={openItem} />
               <p className="muted tiny mm2-foot">Шансы с вики × цены сейчас. «Удача» — шанс меньше 5%: в среднем за долгий срок, а не каждый час.</p>
             </Sec>
           )}
-          {mt.detail && <Fold ic="🧮" title="Как посчитано"><p className="small"><Rich text={mt.detail} /></p></Fold>}
+          {mt.detail && <Fold ic="paper" title="Как посчитано"><p className="small"><Rich text={mt.detail} /></p></Fold>}
           {mt.steps?.length > 0 && (
-            <Sec ic="🧭" title="Как делать">
+            <Sec ic="compass" title="Как делать">
               <ol className="mm2-steps">{mt.steps.map((s, i) => <li key={i}><span className="mm2-sn">{i + 1}</span><div className="grow small"><Rich text={s} /></div></li>)}</ol>
             </Sec>
           )}
           {(buys.length > 0 || mt.capital > 0) && (
-            <Fold ic="🛒" title="Что докупить для старта" badge={mt.startCost ? coins(mt.startCost) : null} tone="y" open={!mt.available || buys.length > 0}>
+            <Fold ic="emerald" title="Что докупить для старта" badge={mt.startCost ? coins(mt.startCost) : null} tone="y" open={!mt.available || buys.length > 0}>
               <div className="mm-calc">
                 {buys.map((k, i) => <div key={i} className="mm-cr"><span><Rich text={k.text} /></span><button className="link-btn" onClick={() => openItem(k.cheapest.id)}>{k.cheapest.name}: {coins(k.cheapest.price)}</button></div>)}
                 {(mt.kit || []).filter(k => k.capital).map((k, i) => <div key={'c' + i} className="mm-cr"><span><Rich text={k.text} /></span><b>{coins(k.capital)}</b></div>)}
@@ -741,7 +742,7 @@ function MethodView({ mt, openItem, onClose }) {
         </div>
         <div>
           {mt.upgrades?.length > 0 && (
-            <Sec ic="📈" title="Как поднять доход" right={done ? `выжато на ${done}%` : null}>
+            <Sec ic="experience_bottle" title="Как поднять доход" right={done ? `выжато на ${done}%` : null}>
               <div className="mm2-box">
                 <div className="mm2-prog"><i style={{ width: `${done}%` }} /></div>
                 <div className="small muted mm2-upsum">До максимума <b className="green">+{coins(mt.future - mt.coinsPerHour)}/ч</b>{mt.futurePayback ? ` · окупится за ${hours(mt.futurePayback)}` : ''}</div>
@@ -763,29 +764,29 @@ function MethodView({ mt, openItem, onClose }) {
             </Sec>
           )}
           {!mt.upgrades?.length && mt.available && mt.coinsPerHour > 0 && (
-            <Sec ic="📈" title="Как поднять доход">
+            <Sec ic="experience_bottle" title="Как поднять доход">
               <p className="small muted mm2-box">Улучшений из гайдов, которые заметно поднимут доход, не нашлось: нужное уже есть или для этого способа прибавку пока не считаем.</p>
             </Sec>
           )}
-          {mt.meter && <Fold ic="🎰" title="RNG-метр"><NucleusMeter meter={mt.meter} openItem={openItem} /></Fold>}
+          {mt.meter && <Fold ic="ender_eye" title="RNG-метр"><NucleusMeter meter={mt.meter} openItem={openItem} /></Fold>}
           {mt.reqs?.length > 0 && (
-            <Fold ic={reqOk ? '✅' : '🔒'} title="Требования" badge={`${mt.reqDone}/${mt.reqTotal}`} tone={reqOk ? '' : 'y'} open={!mt.available}>
+            <Fold ic={reqOk ? 'lime_dye' : 'tripwire_hook'} title="Требования" badge={`${mt.reqDone}/${mt.reqTotal}`} tone={reqOk ? '' : 'y'} open={!mt.available}>
               <div className="req">{mt.reqs.map((r, i) => <ReqLine key={i} r={r} />)}</div>
             </Fold>
           )}
           {mt.risks?.length > 0 && (
-            <Fold ic="⚠" title="Риски" badge={mt.riskText} tone={mt.risk === 'high' ? 'r' : mt.risk === 'mid' ? 'y' : ''}>
+            <Fold ic="redstone_torch" title="Риски" badge={mt.riskText} tone={mt.risk === 'high' ? 'r' : mt.risk === 'mid' ? 'y' : ''}>
               <ul className="md-risks">{mt.risks.map((r, i) => <li key={i}><Rich text={r} /></li>)}</ul>
             </Fold>
           )}
           {mt.dropPrices?.length > 0 && (
-            <Fold ic="🏷" title="Что падает и почём" badge={moveTop && Math.abs(moveTop.d7) >= 5 ? `${moveTop.d7 >= 0 ? '▲' : '▼'}${pct1(Math.abs(moveTop.d7))}% за неделю` : null} tone={moveTop && moveTop.d7 < 0 ? 'r' : ''}>
+            <Fold ic="name_tag" title="Что падает и почём" badge={moveTop && Math.abs(moveTop.d7) >= 5 ? `${moveTop.d7 >= 0 ? '▲' : '▼'}${pct1(Math.abs(moveTop.d7))}% за неделю` : null} tone={moveTop && moveTop.d7 < 0 ? 'r' : ''}>
               <div className="drops">{mt.dropPrices.map(d => (
                 <div key={d.id} className="drop" onClick={() => openItem(d.id)} title={d.name}><ItemIcon id={d.id} size={30} /><span className="tiny drop-name">{d.name}</span><span className="tiny">{coins(d.price)}</span>{d.d7 != null && <span className={`tiny ${d.d7 >= 0 ? 'green' : 'red'}`} title="изменение за неделю">{d.d7 >= 0 ? '▲' : '▼'}{pct1(Math.abs(d.d7))}%</span>}</div>
               ))}</div>
             </Fold>
           )}
-          {mt.xp && <Fold ic="🎓" title="Что прокачивается"><p className="small"><Rich text={mt.xp} /></p></Fold>}
+          {mt.xp && <Fold ic="enchanted_book" title="Что прокачивается"><p className="small"><Rich text={mt.xp} /></p></Fold>}
           {mt.sourceText && <p className="muted tiny mm-src">{mt.sourceText[0].toUpperCase() + mt.sourceText.slice(1)}.</p>}
         </div>
       </div>
@@ -951,7 +952,7 @@ export default function Money({ state: appState, sub }) {
   return (
     <div className="grid">
       <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={shown} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge' }, { id: 'mine', label: 'Твои вещи', market: true }, { id: 'passive', label: 'Пассивное' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
-        {st?.member?.mode && !st.member.mode.market && <div className="mode-banner">⚠️ Профиль {st.member.mode.label}: {st.member.mode.note}. Флипы скрыты, доход посчитан по ценам продажи NPC.</div>}
+        {st?.member?.mode && !st.member.mode.market && <div className="mode-banner">Профиль {st.member.mode.label}: {st.member.mode.note}. Флипы скрыты, доход посчитан по ценам продажи NPC.</div>}
         {tab === 'methods' && <MoneyMethods openItem={openItem} />}
         {tab === 'crops' && <Crops />}
         {tab === 'flips' && <Flips openItem={openItem} liquid={liquidM(st?.member)} />}

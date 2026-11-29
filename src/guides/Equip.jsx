@@ -5,8 +5,9 @@ import { Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { coins } from '../api.js';
 import { Rich } from './Rich.jsx';
+import { Ico, Px } from '../components/Icons.jsx';
 
-const TONE = { good: '#4ade80', warn: '#f5c542', bad: '#f87171', muted: '#8b90b0' };
+const TONE = { good: '#62d14b', warn: '#ffd25a', bad: '#ff7d6b', muted: '#8e8e96' };
 const SLOT_ICON = { necklace: '◎', cloak: '⛉', belt: '▭', gloves: '✋' };
 
 // «+25 Foraging Fortune, +2 Sweep; бонус…» → статы чипами, остальное текстом
@@ -151,7 +152,7 @@ function Slot({ s }) {
 }
 
 const ROLE_KEY = 'sb-eq-role';
-const ROLE_ICO = { dmg: '⚔', surv: '🛡', mage: '✦' };
+const ROLE_ICO = { dmg: 'iron_sword', surv: 'shield', mage: 'blaze_rod' };
 const savedRole = () => { try { return localStorage.getItem(ROLE_KEY); } catch { return null; } };
 
 export function EquipSection({ s }) {
@@ -172,7 +173,7 @@ export function EquipSection({ s }) {
         <div className="eq-roles" role="tablist" aria-label="Роль">
           {s.roles.map(r => (
             <button key={r.key} type="button" role="tab" aria-selected={r.key === role} className={`eq-role${r.key === role ? ' on' : ''}`} onClick={() => choose(r.key)}>
-              <span className="eq-role-ico" aria-hidden="true">{ROLE_ICO[r.key]}</span>
+              <span className="eq-role-ico"><Px t={ROLE_ICO[r.key]} size={18} /></span>
               <span><b>{r.label}</b><span className="small"><Rich text={r.why} /></span></span>
               {r.key === s.role && <span className="eq-role-mine">твой класс</span>}
             </button>

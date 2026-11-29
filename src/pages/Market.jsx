@@ -92,7 +92,7 @@ export default function Market({ state, sub }) {
   );
   return (
     <div className={`mk ${narrow ? 'narrow' : ''}`} data-news="market">
-      {noMarket && <div className="mode-banner mk-banner">⚠️ Профиль {state.member.mode.label}: Bazaar и аукцион недоступны. Цены здесь — только для ориентира.</div>}
+      {noMarket && <div className="mode-banner mk-banner">Профиль {state.member.mode.label}: Bazaar и аукцион недоступны. Цены здесь — только для ориентира.</div>}
       <div className="mk-stack">
         {seen.bz && pane('bz', <MarketBazaar state={stateFor('bz')} picked={pickFor('bz')} narrow={narrow} modeSwitch={modeSwitch} active={mode === 'bz'} />)}
         {seen.ah && pane('ah', (

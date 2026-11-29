@@ -3,6 +3,7 @@
 // После 10 ответов кнопка становится маленькой (только значок): вернуться и поменять ответы можно всегда.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { chunk } from '../update.js';
+import { Ico } from './Icons.jsx';
 
 const Survey = lazy(chunk(() => import('../pages/Survey.jsx')));
 const DONE = 'sb-survey-done'; // ставит pages/Survey.jsx
@@ -60,7 +61,7 @@ export default function SurveyDock() {
   if (!open) {
     return (
       <button type="button" className={`survey-fab${done ? ' mini' : ''}${away ? ' away' : ''}`} onClick={() => setOpen(true)} title={done ? 'Опрос: посмотреть или поменять ответы' : 'Каким быть советчику? Короткий опрос'} aria-label="Открыть опрос">
-        <span aria-hidden="true">📝</span>{!done && <span className="survey-fab-text">Опрос</span>}
+        <Ico name="pen" size={16} />{!done && <span className="survey-fab-text">Опрос</span>}
       </button>
     );
   }

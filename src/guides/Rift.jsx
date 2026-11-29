@@ -5,6 +5,7 @@ import { api } from '../api.js';
 import { Card, Progress } from '../components/ui.jsx';
 import { GuideHero, NextSteps, Section } from './parts.jsx';
 import { Rich } from './Rich.jsx';
+import { Ico, Px } from '../components/Icons.jsx';
 
 const STATUS = {
   found: { text: 'найдена', cls: 'good' },
@@ -68,7 +69,7 @@ function Souls({ rift, onMark, busy }) {
               <div className="muted small">{s.areaName}</div>
               <div className="small"><Rich text={s.hint} /></div>
               <div className="rift-soul-foot">
-                {s.pos && <button className="chip tiny" title="Скопировать координаты" onClick={() => copy(s.pos.split(':').join(' '))}>📍 {s.pos.split(':').join(' ')}</button>}
+                {s.pos && <button className="chip tiny" title="Скопировать координаты" onClick={() => copy(s.pos.split(':').join(' '))}><Ico name="pin" size={13} /> {s.pos.split(':').join(' ')}</button>}
                 {s.status !== 'found' && <button className="chip tiny" disabled={busy} onClick={() => onMark(s.id, true)}>Найдена</button>}
                 {s.marked && <button className="chip tiny" disabled={busy} onClick={() => onMark(s.id, null)}>Сбросить</button>}
                 {s.status === 'maybe' && <button className="chip tiny" disabled={busy} onClick={() => onMark(s.id, false)}>Нет</button>}
@@ -76,7 +77,7 @@ function Souls({ rift, onMark, busy }) {
             </div>
           ))}
         </div>
-      ) : <p className="muted">{show === 'left' ? 'Здесь все души найдены 🎉' : 'Пусто.'}</p>}
+      ) : <p className="muted">{show === 'left' ? 'Здесь все души найдены' : 'Пусто.'}</p>}
     </Card>
   );
 }

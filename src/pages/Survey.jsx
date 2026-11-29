@@ -141,14 +141,14 @@ export default function Survey() {
   return (
     <div className="survey" ref={top}>
       <Card className="sv-hero">
-        <h2>🧠 Каким быть советчику?</h2>
+        <h2>Каким быть советчику?</h2>
         <p>Мы делаем личного советчика по профилю: он будет смотреть твой прогресс и отвечать на вопросы. Расскажи, что ему стоит уметь. Сколько вопросов ответишь, решаешь ты: любой можно пропустить, ответы сохраняются сами, вернуться и поменять их можно когда угодно.</p>
         <div className="sv-progress">
           <div className="goal" style={{ '--g': 'var(--accent)' }}><span className="goal-label">Твои ответы</span><span className="goal-bar"><i style={{ width: `${Math.max(2, answered / total * 100)}%` }} /></span><b>{answered} / {total}</b></div>
           <div className="goal" style={{ '--g': 'var(--gold)' }}><span className="goal-label">До пилота</span><span className="goal-bar"><i style={{ width: `${Math.max(2, Math.min(1, count / d.goal) * 100)}%` }} /></span><b>{count} / {d.goal}</b></div>
         </div>
         <p className="muted small">Когда опрос пройдут {d.goal} игроков (от {d.countFrom} ответов), советчик откроется для всех как пилотная часть сайта.{me.guest ? ' Ответы привязаны к этому браузеру.' : ''}</p>
-        {me.admin && !me.guest && <button type="button" className="chip" onClick={() => setResults(v => !v)}>{results ? '← К вопросам' : '📊 Итоги опроса'}</button>}
+        {me.admin && !me.guest && <button type="button" className="chip" onClick={() => setResults(v => !v)}>{results ? '← К вопросам' : 'Итоги опроса'}</button>}
       </Card>
 
       {results ? <Card title="Итоги"><Results /></Card> : (

@@ -5,6 +5,7 @@ import { RefsProvider } from '../guides/Rich.jsx';
 import { NewsText } from '../newsLinks.jsx';
 import { useNewsPopup, dismissNewsPopup, markNewsSeen } from '../news.js';
 import { updateInfo, onUpdate, updateNow, dismissUpdate, wasJustUpdated, STALE_MS } from '../update.js';
+import { Ico } from './Icons.jsx';
 
 /** Красный кружок с числом непрочитанного (9+ если больше). */
 export function NewsBadge({ n }) {
@@ -24,7 +25,7 @@ export default function NewsPopup() {
     <RefsProvider refs={refs}>
       <aside className={`news-pop news-${top.kind}`} role="status" aria-label="Что нового на сайте">
         <button type="button" className="x-btn news-pop-x" onClick={dismissNewsPopup} aria-label="Закрыть" title="Закрыть">×</button>
-        <div className="news-pop-head"><span className="news-pop-bell" aria-hidden="true">🔔</span>Что нового на сайте</div>
+        <div className="news-pop-head"><span className="news-pop-bell"><Ico name="bell" size={15} /></span>Что нового на сайте</div>
         <div className="news-pop-title"><span className={`news-kind k-${top.kind}`}>{top.kindRu}</span><b><NewsText text={top.title} onGo={() => markNewsSeen(top.id)} /></b></div>
         <p className="news-pop-text"><NewsText text={top.items[0]} onGo={() => markNewsSeen(top.id)} /></p>
         <div className="news-pop-btns">

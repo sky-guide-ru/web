@@ -7,10 +7,11 @@ import { ItemIcon } from './ItemIcon.jsx';
 import { coins, useApi } from '../api.js';
 import { Rich } from '../guides/Rich.jsx';
 import { quoteTitle, priceCoins } from './PriceDuo.jsx';
+import { Ico, Px } from './Icons.jsx';
 
 const KIND = {
-  market: { ico: '🏦', cls: 'ob-market' }, npc: { ico: '🧑‍🌾', cls: 'ob-npc' }, craft: { ico: '🛠️', cls: 'ob-craft' },
-  forge: { ico: '⚒️', cls: 'ob-forge' }, 'dark-auction': { ico: '🌑', cls: 'ob-da' }, kat: { ico: '🐾', cls: 'ob-kat' }, drop: { ico: '⚔️', cls: 'ob-drop' }, rift: { ico: '🌀', cls: 'ob-rift' }, trade: { ico: '🔁', cls: 'ob-trade' },
+  market: { ico: 'gold_ingot', cls: 'ob-market' }, npc: { ico: 'emerald', cls: 'ob-npc' }, craft: { ico: 'crafting_table', cls: 'ob-craft' },
+  forge: { ico: 'anvil', cls: 'ob-forge' }, 'dark-auction': { ico: 'ender_eye', cls: 'ob-da' }, kat: { ico: 'bone', cls: 'ob-kat' }, drop: { ico: 'iron_sword', cls: 'ob-drop' }, rift: { ico: 'ender_pearl', cls: 'ob-rift' }, trade: { ico: 'paper', cls: 'ob-trade' },
 };
 const VIA = { bazaar: 'Bazaar', ah: 'аукцион', npc: 'NPC', craft: 'крафт', forge: 'Forge', drop: 'дроп', coins: '', currency: 'валюта', rift: 'Rift', none: '?' };
 const SLOTS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
@@ -21,7 +22,7 @@ function Req({ req }) {
   const mark = req.ok === true ? '✔ уже открыто' : req.ok === false ? `✖ пока не открыто${req.missing?.length ? `: не хватает ${req.missing.join(', ')}` : ''}` : '';
   return <>
     {(mark || req.have) && <div className={`ob-req ob-req-${cls}`}>{mark}{mark && req.have ? ' · ' : ''}{req.have}</div>}
-    {req.hint && req.ok !== true && <div className="ob-req-hint">💡 <Rich text={req.hint} /></div>}
+    {req.hint && req.ok !== true && <div className="ob-req-hint"><Rich text={req.hint} /></div>}
   </>;
 }
 
@@ -34,7 +35,7 @@ function Node({ n, open, depth = 0 }) {
     <li className="ob-node">
       <div className="ob-node-row">
         {n.children ? <button className="ob-tog" onClick={() => setShow(s => !s)} aria-label={show ? 'Свернуть' : 'Из чего крафтится'}>{show ? '▾' : '▸'}</button> : <span className="ob-tog-sp" />}
-        {clickable ? <ItemIcon id={n.id} size={26} onClick={() => open(n.id)} title={n.name} /> : <span className="ob-coin">🪙</span>}
+        {clickable ? <ItemIcon id={n.id} size={26} onClick={() => open(n.id)} title={n.name} /> : <span className="ob-coin"><Px t="gold_nugget" size={20} /></span>}
         <span className="ob-node-name">
           {n.via === 'coins' ? <b>{coins(n.count)} монет</b> : <>
             <b>{n.count.toLocaleString(LOCALE)}×</b>{' '}
@@ -73,10 +74,10 @@ function Method({ m, open, startOpen }) {
   return (
     <details className={`ob-method ${k.cls}${m.best ? ' ob-best' : ''}`} open={startOpen}>
       <summary>
-        <span className="ob-ico" aria-hidden>{k.ico}</span>
+        <span className="ob-ico"><Px t={k.ico} size={20} /></span>
         <span className="ob-title">{m.title}</span>
         {m.best && <span className="ob-badge-best">выгоднее всего</span>}
-        {m.req?.ok === false && <span className="ob-badge-lock">🔒 не открыто</span>}
+        {m.req?.ok === false && <span className="ob-badge-lock"><Ico name="lock" size={12} /> не открыто</span>}
         {m.quote ? <span className="ob-total ob-duo" title={quoteTitle(m.quote)}>
           <span>купить <b>{priceCoins(m.quote.buy)}</b></span>
           {m.quote.sell > 0 && <span className="muted">{m.quote.market === 'ah' && m.quote.sellFrom === 'sales' ? 'продают за' : 'продать'} {priceCoins(m.quote.sell)}</span>}
@@ -111,7 +112,7 @@ export function ObtainGuide({ id, open, extra = [], fallbackText }) {
   return (
     <div className="obtain">
       {data?.cheapest && methods.length > 1 && (
-        <div className="ob-summary">💡 Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — {coins(data.cheapest.total)} монет</div>
+        <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — {coins(data.cheapest.total)} монет</div>
       )}
       {methods.map((m, i) => <Method key={`${id}-${i}`} m={m} open={open} startOpen={m.best || i === 0 || (methods.length <= 3 && m.kind !== 'trade')} />)}
       {extra.length > 0 && (
@@ -123,8 +124,8 @@ export function ObtainGuide({ id, open, extra = [], fallbackText }) {
       {wiki && (
         <div className="ob-wiki">
           {wiki.page
-            ? <a className="btn-wiki" href={wiki.page} target="_blank" rel="noreferrer">📖 Полная страница на вики Hypixel SkyBlock →</a>
-            : <a className="btn-wiki" href={wiki.search} target="_blank" rel="noreferrer">📖 Найти на вики Hypixel SkyBlock →</a>}
+            ? <a className="btn-wiki" href={wiki.page} target="_blank" rel="noreferrer"><Ico name="book" size={14} /> Полная страница на вики Hypixel SkyBlock →</a>
+            : <a className="btn-wiki" href={wiki.search} target="_blank" rel="noreferrer"><Ico name="book" size={14} /> Найти на вики Hypixel SkyBlock →</a>}
           <span className="muted tiny"> вики на английском</span>
         </div>
       )}

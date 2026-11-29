@@ -22,7 +22,7 @@ export function Progress({ value, color = 'var(--accent)', label, sub, max }) {
     <div className="progress-wrap">
       {(label || sub) && <div className="progress-labels"><span>{label}</span><span className="muted">{sub}</span></div>}
       <div className={`progress ${max ? 'maxed' : ''}`}>
-        <div className="progress-fill" style={{ width: `${w * 100}%`, background: max ? 'linear-gradient(90deg,#f5c542,#ffdf7e,#f5c542)' : color }} />
+        <div className="progress-fill" style={{ width: `${w * 100}%`, background: max ? 'linear-gradient(90deg,#ffd25a,#ffdf7e,#ffd25a)' : color }} />
       </div>
     </div>
   );

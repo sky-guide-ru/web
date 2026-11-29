@@ -6,6 +6,7 @@ import { Card, Progress } from '../components/ui.jsx';
 import { GuideHero, NextSteps, Section } from './parts.jsx';
 import { Rich } from './Rich.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
+import { Ico, Px } from '../components/Icons.jsx';
 
 function copy(text) {
   try { navigator.clipboard?.writeText(text); } catch { /* буфер недоступен — не страшно */ }
@@ -67,14 +68,14 @@ function Fairy({ f, onMark, busy, readOnly }) {
                   </div>
                   <div className="small">{s.hint}</div>
                   <div className="rift-soul-foot">
-                    <button className="chip tiny" title="Скопировать координаты" onClick={() => copy(`${s.x} ${s.y} ${s.z}`)}>📍 {s.x} {s.y} {s.z}</button>
+                    <button className="chip tiny" title="Скопировать координаты" onClick={() => copy(`${s.x} ${s.y} ${s.z}`)}><Ico name="pin" size={13} /> {s.x} {s.y} {s.z}</button>
                     {!readOnly && s.status !== 'found' && <button className="chip tiny" disabled={busy} onClick={() => onMark([s.id], true)}>Нашёл</button>}
                     {!readOnly && s.marked && <button className="chip tiny" disabled={busy} onClick={() => onMark([s.id], null)}>Сбросить</button>}
                   </div>
                 </div>
               ))}
             </div>
-          ) : <p className="muted">{show === 'left' ? 'На этом острове всё отмечено 🎉' : 'Пусто.'}</p>}
+          ) : <p className="muted">{show === 'left' ? 'На этом острове всё отмечено' : 'Пусто.'}</p>}
         </>
       )}
     </Card>
@@ -99,7 +100,7 @@ function ContactRow({ c, className = '' }) {
       <div className="collect-row-req small">
         {c.requirement.length ? c.requirement.map((r, i) => <div key={i}><Rich text={r} /></div>) : '—'}
       </div>
-      {c.pos && <button className="chip tiny" title="Скопировать координаты" onClick={() => copy(`${c.pos.x} ${c.pos.y} ${c.pos.z}`)}>📍 {c.pos.x} {c.pos.y} {c.pos.z}</button>}
+      {c.pos && <button className="chip tiny" title="Скопировать координаты" onClick={() => copy(`${c.pos.x} ${c.pos.y} ${c.pos.z}`)}><Ico name="pin" size={13} /> {c.pos.x} {c.pos.y} {c.pos.z}</button>}
     </div>
   );
 }
@@ -139,7 +140,7 @@ export function AbiphoneContacts({ a, compact = false }) {
     <>
       {!a.available && <p className="small rift-warn">В профиле нет данных Abiphone: телефона ещё не было или API их не отдал. Ниже — все контакты и что для них нужно.</p>}
       <Filter value={show} onChange={setShow} options={[['left', `нет в телефоне${n(a.total - a.have)}`], ['have', `в телефоне${n(a.have)}`], ['all', 'все']]} />
-      {!list.length ? <p className="muted">{show === 'left' ? 'Все контакты собраны 🎉' : 'Пусто.'}</p>
+      {!list.length ? <p className="muted">{show === 'left' ? 'Все контакты собраны' : 'Пусто.'}</p>
         : compact ? <PhoneGrid list={list} />
         : <div className="collect-rows">{list.map(c => <ContactRow key={c.name} c={c} />)}</div>}
       {a.other?.length > 0 && <p className="small muted">Ещё в телефоне (нет в справочнике): {a.other.join(', ')}</p>}
@@ -191,7 +192,7 @@ function Enigma({ e }) {
         <ul className="collect-areas small">
           {e.byArea.map(a => <li key={a.area}><span>{a.name}</span><b>{a.left}</b></li>)}
         </ul>
-      ) : <p className="muted">Все Enigma Souls найдены 🎉</p>}
+      ) : <p className="muted">Все Enigma Souls найдены</p>}
       <p className="small muted">Подсказки к каждой душе, координаты и отметки — в гайде «Рифт».</p>
     </Card>
   );

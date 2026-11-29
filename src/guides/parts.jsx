@@ -11,12 +11,12 @@ import { EquipSection } from './Equip.jsx';
 import { CloakSection } from './Cloak.jsx';
 
 export const STATUS = {
-  start: { text: 'не начато', color: '#8b90b0' },
-  progress: { text: 'в процессе', color: '#22d3ee' },
-  done: { text: '✔ пройдено', color: '#4ade80' },
-  almost: { text: 'почти готово', color: '#f5c542' },
-  locked: { text: 'закрыто', color: '#f87171' },
-  error: { text: 'ошибка', color: '#f87171' },
+  start: { text: 'не начато', color: '#8e8e96' },
+  progress: { text: 'в процессе', color: '#7cc8ff' },
+  done: { text: '✔ пройдено', color: '#62d14b' },
+  almost: { text: 'почти готово', color: '#ffd25a' },
+  locked: { text: 'закрыто', color: '#ff7d6b' },
+  error: { text: 'ошибка', color: '#ff7d6b' },
 };
 
 export function StatusBadge({ status, almost }) {
@@ -176,7 +176,7 @@ function Shapes({ items }) {
 const lines = t => (Array.isArray(t) ? t : [t]).filter(Boolean);
 
 // Карточки с раскрываемыми подробностями (загадки Dungeons): название, метки, суть, решение, «Подробнее»
-const TAG_COLOR = { good: '#4ade80', warn: '#f5c542', bad: '#f87171', muted: '#8b90b0' };
+const TAG_COLOR = { good: '#62d14b', warn: '#ffd25a', bad: '#ff7d6b', muted: '#8e8e96' };
 function Cards({ items }) {
   return (
     <div className="guide-cards">

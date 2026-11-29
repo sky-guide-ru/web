@@ -27,7 +27,6 @@ const BOARDS = [
 const MODES = [['all', 'Все профили'], ['normal', 'Обычные'], ['ironman', 'Ironman'], ['other', 'Stranded и Bingo']];
 const MODE_LABEL = { ironman: 'Ironman', island: 'Stranded', bingo: 'Bingo' };
 const CLASS_RU = { healer: 'лекарь', mage: 'маг', berserk: 'берсерк', archer: 'лучник', tank: 'танк' };
-const MEDAL = ['🥇', '🥈', '🥉'];
 
 function mainValue(board, r) {
   if (board === 'networth') return coins(r.value);
@@ -91,7 +90,7 @@ export default function Leaderboard({ sub }) {
   const meRow = data?.me;
   const row = (r, extra = '') => (
     <tr key={`${r.uuid}${extra}`} className={`${r.place <= 3 ? `lb-top lb-top${r.place}` : ''} ${meRow && r.uuid === meRow.uuid ? 'row-current' : ''}`} onClick={() => open(r)} title={`Открыть профиль ${r.name}`}>
-      <td className="lb-place">{MEDAL[r.place - 1] || r.place}</td>
+      <td className="lb-place"><span className={`lb-medal m${r.place}`}>{r.place}</span></td>
       <td>
         <div className="lb-who">
           <img className="lb-head" width={28} height={28} src={`/api/head/${encodeURIComponent(r.uuid)}?size=56`} alt="" loading="lazy" onError={e => e.currentTarget.classList.add('broken')} />
@@ -114,7 +113,7 @@ export default function Leaderboard({ sub }) {
 
   return (
     <>
-      <Card title="Рейтинг игроков" icon="🏆" right={data ? <span className="muted small">{num(data.total)} {plural(data.total, 'игрок', 'игрока', 'игроков')} в таблице</span> : null}>
+      <Card title="Рейтинг игроков" right={data ? <span className="muted small">{num(data.total)} {plural(data.total, 'игрок', 'игрока', 'игроков')} в таблице</span> : null}>
         <p className="muted small lb-note">
           Hypixel не даёт общего списка всех игроков, поэтому здесь только профили, которые кто-то открывал на этом сайте. Цифры обновляются, когда профиль открывают снова.
           Открой свой профиль через поиск ника, и он появится в рейтинге.

@@ -62,8 +62,8 @@ export default function Museum({ state, sub }) {
     <div className="grid museum">
       <div className="span-12 stats-row">
         <Stat label="XP музея" value={num(mu.xp)} sub={`из ${num(mu.xpMax)} · это SkyBlock XP`} accent="#f472b6" icon={<img src="/api/texture/gold_block" alt="" />} />
-        <Stat label="Веха" value={`${ms.n} / ${ms.max}`} sub={ms.nextXp ? `до ${ms.next}-й: ${ms.toNext} XP` : 'все вехи пройдены'} accent="#f5c542" icon={<img src="/api/texture/nether_star" alt="" />} />
-        <Stat label="Пожертвовано" value={`${mu.donated} / ${mu.total}`} sub={`${Math.round(mu.donated / mu.total * 100)}% · сдано напрямую ${mu.direct}`} accent="#4ade80" icon={<img src="/api/texture/item_frame" alt="" />} />
+        <Stat label="Веха" value={`${ms.n} / ${ms.max}`} sub={ms.nextXp ? `до ${ms.next}-й: ${ms.toNext} XP` : 'все вехи пройдены'} accent="#ffd25a" icon={<img src="/api/texture/nether_star" alt="" />} />
+        <Stat label="Пожертвовано" value={`${mu.donated} / ${mu.total}`} sub={`${Math.round(mu.donated / mu.total * 100)}% · сдано напрямую ${mu.direct}`} accent="#62d14b" icon={<img src="/api/texture/item_frame" alt="" />} />
         <Stat label="Оценка музея" value={mu.value ? coins(mu.value) : '—'} sub={mu.appraisal ? 'оценён (Museum Appraisal)' : mu.value ? 'по данным Hypixel' : 'не оценён'} accent="#60a5fa" icon={<img src="/api/texture/emerald" alt="" />} />
       </div>
 

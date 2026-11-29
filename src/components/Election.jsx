@@ -11,6 +11,7 @@ import { ItemIcon } from './ItemIcon.jsx';
 import { useNow, left } from '../pages/Events.jsx';
 import { useNewsPopup } from '../news.js';
 import { updateInfo } from '../update.js';
+import { Px } from './Icons.jsx';
 
 const URL = `/v1/election${EN ? '?lang=en' : ''}`;
 let shared = { data: null, at: 0, pending: null };
@@ -153,7 +154,7 @@ export function ElectionLine({ className = '' }) {
   const [a, b] = el.candidates;
   return (
     <a href="#/events" className={`card el-line ${className}`} data-news="election-line">
-      <span aria-hidden="true">🗳️</span>
+      <Px t="name_tag" size={20} />
       <span className="grow"><b>Выборы:</b> лидирует {a.name}, {pct(Math.round(a.pct))} (шанс {a.chanceText}){b ? ` · ${b.name} ${pct(Math.round(b.pct))}` : ''} · итоги через {left(el.closes - now)}</span>
       <span className="link small">Все кандидаты →</span>
     </a>
@@ -197,14 +198,14 @@ export function ElectionPopup() {
   const [a, b] = el.candidates || [];
   let head, title, body, btn = 'Открыть выборы';
   if (p.kind === 'result') {
-    head = '🏛️ Новый мэр'; title = `${el.mayor.name} стал мэром${el.minister ? `, министр ${el.minister.name}` : ''}`;
+    head = 'Новый мэр'; title = `${el.mayor.name} стал мэром${el.minister ? `, министр ${el.minister.name}` : ''}`;
     body = <p className="news-pop-text">{el.mayor.tip || el.mayor.role || ''} Срок — до {when(el.termEnd)}.</p>; btn = 'Что даёт мэр';
   } else if (p.kind === 'final') {
     head = `⏳ Выборы: итоги через ${left(el.closes - now)}`;
     title = a.chance >= 0.9 ? `${a.name} почти наверняка победит` : `Лидирует ${a.name}, но исход не решён`;
     body = <p className="news-pop-text">{a.name} {pct(Math.round(a.pct))}{b ? `, ${b.name} ${pct(Math.round(b.pct))}. Министром, скорее всего, станет ${b.name}.` : '.'}{a.ifWin ? ` ${a.name}: ${a.ifWin}.` : ''}</p>;
   } else {
-    head = '🗳️ Идут выборы мэра'; title = `Лидирует ${a.name}, ${pct(Math.round(a.pct))} · шанс ${a.chanceText}`; btn = 'Все кандидаты';
+    head = 'Идут выборы мэра'; title = `Лидирует ${a.name}, ${pct(Math.round(a.pct))} · шанс ${a.chanceText}`; btn = 'Все кандидаты';
     const fresh = el.candidates.find(c => c.isNew);
     const chaser = el.candidates.slice(1).find(c => (c.trend || 0) >= 1.5);
     body = (

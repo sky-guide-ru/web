@@ -8,6 +8,8 @@ import { useApp } from '../App.jsx';
 import { Rich } from '../guides/Rich.jsx';
 import { pricesLoaded } from './Gear.jsx';
 import PlayerModel from '../components/PlayerModel.jsx';
+import HeroScene from '../components/HeroScene.jsx';
+import { Ico } from '../components/Icons.jsx';
 import GuildTag from '../components/GuildTag.jsx';
 import LiveAdvisor from '../components/LiveAdvisor.jsx';
 import { EventsStrip } from './Events.jsx';
@@ -123,6 +125,7 @@ export default function Overview({ state }) {
   return (
     <div className="grid">
       <div className="hero card span-12">
+        <HeroScene />
         <PlayerModel uuid={m.uuid} className="hero-body" width={170} height={260} />
         <div className="hero-main">
           <div className="hero-level">
@@ -143,11 +146,12 @@ export default function Overview({ state }) {
             </div>
             <button className="btn ghost small share-btn" data-news="share" onClick={() => setShare(true)} title="Картинка с главными цифрами профиля, чтобы скинуть в Discord или ВК">Карточка для Discord</button>
           </div>
+          {top[0] && <a className="hero-cta" href={`#/roadmap/${encodeURIComponent(top[0].id)}`}><span>{`Главное сейчас: ${top[0].title}`}</span><Ico name="arrow" size={18} /></a>}
           <div className="stats-row">
-            <Stat href="#/gear" title="Из чего складывается — на «Снаряжении»" label="Состояние" value={coins(nw.total)} sub={pricesLoaded(state) ? `оценка · предметы ${coins(nw.items)} · монеты ${coins(nw.coins)}` : `монеты ${coins(nw.coins)} · цены предметов ещё грузятся…`} accent="#f5c542" icon={<img src="/api/texture/gold_ingot" alt="" />} />
+            <Stat href="#/gear" title="Из чего складывается — на «Снаряжении»" label="Состояние" value={coins(nw.total)} sub={pricesLoaded(state) ? `оценка · предметы ${coins(nw.items)} · монеты ${coins(nw.coins)}` : `монеты ${coins(nw.coins)} · цены предметов ещё грузятся…`} accent="#ffd25a" icon={<img src="/api/texture/gold_ingot" alt="" />} />
             <Stat href="#/accessories" title="Как поднять — на «Аксессуарах»" label="Magical Power" value={num(m.magicalPower)} sub={m.selectedPower ? `сила: ${prettyId(m.selectedPower)}` : 'сила не выбрана'} accent="#c879ff" icon={<img src="/api/texture/ender_eye" alt="" />} />
             <Stat href="#/skills" title="Классы и этажи — на «Прогрессе»" label="Catacombs" value={m.dungeons.catacombs.level} sub={`классы ~${m.dungeons.classAverage.toFixed(1).replace('.', DEC)}`} accent="#ff5e5e" icon={<img src="/api/texture/bone" alt="" />} />
-            <Stat href="#/skills" title="Все скиллы — на «Прогрессе»" label="Skill Average" value={m.skillAverage.toFixed(1).replace('.', DEC)} sub="9 основных скиллов" accent="#4ade80" icon={<img src="/api/texture/experience_bottle" alt="" />} />
+            <Stat href="#/skills" title="Все скиллы — на «Прогрессе»" label="Skill Average" value={m.skillAverage.toFixed(1).replace('.', DEC)} sub="9 основных скиллов" accent="#62d14b" icon={<img src="/api/texture/experience_bottle" alt="" />} />
             <Stat href="#/money" title={m.coopMembers > 1 ? 'Общий Bank кооп-острова. Как заработать — на «Заработке»' : 'Как заработать — на «Заработке»'} label={m.coopMembers > 1 ? 'Bank коопа' : 'Bank'} value={coins(m.bank)} sub={m.personalBank >= 1000 ? `кошелёк ${coins(m.purse)} · личный ${coins(m.personalBank)}` : `кошелёк ${coins(m.purse)}`} accent="#60a5fa" icon={<img src="/api/texture/gold_block" alt="" />} />
           </div>
         </div>
@@ -213,7 +217,7 @@ export default function Overview({ state }) {
       </Card>
 
       <Card title="Состояние за время отслеживания" className="span-6" right={<a href="#/skills/history" className="link">все графики →</a>}>
-        <Sparkline points={nwHist} color="#f5c542" format={coins} />
+        <Sparkline points={nwHist} color="#ffd25a" format={coins} />
         <div className="mini-stats">
           <div><span className="muted small">Самые ценные предметы</span></div>
           <div className="item-row">

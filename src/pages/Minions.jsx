@@ -7,6 +7,7 @@ import { Card, Stat, Empty, Progress } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { useApi, coins, num, plural } from '../api.js';
 import { useApp } from '../App.jsx';
+import { Ico, Px } from '../components/Icons.jsx';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const roman = n => ROMAN[n] || String(n);
@@ -38,8 +39,8 @@ export default function Minions({ state }) {
   return (
     <div className="grid museum minions">
       <div className="span-12 stats-row">
-        <Stat label="Слотов миньонов" value={mi.totalSlots} sub={mi.community ? `${mi.slots} за крафты + ${mi.community} из Community Shop` : `за крафты · Community Shop: 0/${mi.communityMax}`} accent="#f5c542" icon={<img src="/api/texture/hopper" alt="" />} />
-        <Stat label="Уникальных крафтов" value={`${mi.unique} / ${mi.totalPossible}`} sub={mi.coop ? `весь кооп · твоих ${mi.ownUnique}` : `${Math.round(mi.unique / Math.max(1, mi.totalPossible) * 100)}% всех тиров`} accent="#4ade80" icon={<img src="/api/texture/crafting_table" alt="" />} />
+        <Stat label="Слотов миньонов" value={mi.totalSlots} sub={mi.community ? `${mi.slots} за крафты + ${mi.community} из Community Shop` : `за крафты · Community Shop: 0/${mi.communityMax}`} accent="#ffd25a" icon={<img src="/api/texture/hopper" alt="" />} />
+        <Stat label="Уникальных крафтов" value={`${mi.unique} / ${mi.totalPossible}`} sub={mi.coop ? `весь кооп · твоих ${mi.ownUnique}` : `${Math.round(mi.unique / Math.max(1, mi.totalPossible) * 100)}% всех тиров`} accent="#62d14b" icon={<img src="/api/texture/crafting_table" alt="" />} />
         <Stat label={mi.nextAt ? `До ${nextTotal}-го слота` : 'Слоты'} value={mi.nextAt ? `${mi.left} ${plural(mi.left, 'крафт', 'крафта', 'крафтов')}` : 'максимум'} sub={mi.nextAt ? (mi.toNextCost != null ? `дешевле всего ~${coins(mi.toNextCost)}` : 'цены ещё грузятся') : `все ${mi.maxSlots} слотов за крафты`} accent="#60a5fa" icon={<img src="/api/texture/gold_ingot" alt="" />} />
         <Stat label="Типов на максимуме" value={`${mi.maxed} / ${mi.types.length}`} sub={`не начато ${mi.notStarted.length}`} accent="#f472b6" icon={<img src="/api/texture/nether_star" alt="" />} />
       </div>
@@ -47,7 +48,7 @@ export default function Minions({ state }) {
       {mi.status === 'empty' && <div className="span-12 small muted coll-note">Hypixel не прислал ни одного крафта миньона: либо их правда нет, либо профиль пустой. Цифры ниже — с нуля.</div>}
 
       <Card className="span-12" title={mi.nextAt ? `До ${nextTotal}-го слота: ${mi.left} ${plural(mi.left, 'новый крафт', 'новых крафта', 'новых крафтов')}` : 'Все слоты за крафты открыты'}>
-        {mi.nextAt && <Progress value={(mi.unique - prevNeed) / Math.max(1, mi.nextAt - prevNeed)} label={`${mi.unique} уникальных`} sub={`следующий слот на ${mi.nextAt}`} color="#f5c542" />}
+        {mi.nextAt && <Progress value={(mi.unique - prevNeed) / Math.max(1, mi.nextAt - prevNeed)} label={`${mi.unique} уникальных`} sub={`следующий слот на ${mi.nextAt}`} color="#ffd25a" />}
         <div className="minion-ladder" aria-label="Лестница слотов">
           {mi.ladder.map(l => <span key={l.slots} className={`museum-ms-cell ${l.done ? 'done' : l.slots === nextSlot ? 'next' : ''}`} title={`${l.slots} слотов за крафты — ${l.need} уникальных`}>{l.slots}</span>)}
         </div>
@@ -137,7 +138,7 @@ function MinionCard({ t, openItem }) {
         {Array.from({ length: t.max }, (_, i) => i + 1).map(n => <span key={n} className={set.has(n) ? 'on' : gaps.has(n) ? 'gap' : ''} title={`${roman(n)}: ${set.has(n) ? 'скрафчен' : gaps.has(n) ? 'пропущен — скрафти ради уникального крафта' : 'ещё нет'}`} />)}
       </div>
       <div className="tiny minion-next">
-        {t.locked ? <span className="warn">🔒 {t.locked.kind === 'collection' ? `нужна коллекция ${t.locked.text}${t.locked.need ? ` (${num(t.locked.have)} / ${num(t.locked.need)})` : ''}` : t.locked.kind === 'slayer' && t.locked.tier ? `нужен ${t.locked.text} (сейчас ${t.locked.have})` : t.locked.text}</span>
+        {t.locked ? <span className="warn"><Ico name="lock" size={11} /> {t.locked.kind === 'collection' ? `нужна коллекция ${t.locked.text}${t.locked.need ? ` (${num(t.locked.have)} / ${num(t.locked.need)})` : ''}` : t.locked.kind === 'slayer' && t.locked.tier ? `нужен ${t.locked.text} (сейчас ${t.locked.have})` : t.locked.text}</span>
           : t.next ? (t.next.noRecipe ? <span className="muted">{roman(t.next.tier)}: рецепта на верстаке нет</span> : <span>{roman(t.next.tier)}: {t.next.cost != null ? <b className="gold">~{coins(t.next.cost)}</b> : <span className="muted" title="Часть материалов сейчас нельзя купить на рынке">часть не продаётся</span>} <span className="muted">· {t.next.parts.map(p => `${p.n}× ${p.name}`).join(', ')}</span></span>)
           : <span className="gold">максимум</span>}
       </div>
