@@ -108,6 +108,10 @@ const PAGES = [
     { id: 'hypixelkey', label: 'Ключ Hypixel', icon: 'tripwire_hook', fb: '🔑', C: HypixelKey, free: true },
     { id: 'feedback', label: 'Отзывы', icon: 'writable_book', fb: '✉', C: FeedbackAdmin, free: true },
   ] : []),
+  // Роль «просмотр сервера»: только страница «Сервер», без действий и без почты
+  ...(me.viewer && !me.admin && !me.guest ? [
+    { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: Status, free: true },
+  ] : []),
 ];
 
 const AppCtx = createContext(null);

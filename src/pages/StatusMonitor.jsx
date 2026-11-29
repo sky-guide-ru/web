@@ -361,7 +361,7 @@ export default function StatusMonitor() {
                     {g.sections.length > 0 && <div><span className="muted">Раздел:</span> {g.sections.map(k => SECTIONS[k] || k).join(', ')}</div>}
                     <div className="muted">Впервые {ago(g.first)}{g.mobile ? ` · с телефона ${g.mobile} раз` : ''}{g.build ? ` · сборка ${g.build}` : ''}{g.last10m ? ` · за 10 минут ${g.last10m} раз` : ''}</div>
                     {g.stack && <pre>{g.stack}</pre>}
-                    <button className="btn ghost small" onClick={() => resolve(g.fp)}>Исправлено — убрать из списка</button>
+                    {!m.viewer && <button className="btn ghost small" onClick={() => resolve(g.fp)}>Исправлено — убрать из списка</button>}
                   </div>
                 )}
               </li>
@@ -370,7 +370,7 @@ export default function StatusMonitor() {
         ) : <p className="muted small">Ошибок нет. Если появятся, здесь будет текст, место и сколько раз повторилась.</p>}
       </div>
 
-      <div className="card span-12">
+      {m.mail && <div className="card span-12">
         <h3>Почта, Discord и тревоги</h3>
         <div className="st-kv">
           <span>Почта</span><b className={m.mail.configured ? 'pos' : 'neg'}>{m.mail.configured ? `шлёт на ${m.mail.to}` : 'не настроена'}</b>
@@ -394,7 +394,7 @@ export default function StatusMonitor() {
             ))}
           </ul>
         )}
-      </div>
+      </div>}
     </>
   );
 }
