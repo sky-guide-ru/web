@@ -521,7 +521,7 @@ export function MethodsBlock({ d }) {
                 </div>
                 {m.reqs.length > 0 && (
                   <ul className="gb-reqs">
-                    {m.reqs.map((r, i) => <li key={i} className={r.state}><i>{REQ_ICO[r.state]}</i><Rich text={r.text} /></li>)}
+                    {m.reqs.map((r, i) => <li key={i} className={r.state}><i>{REQ_ICO[r.state]}</i><span><Rich text={r.text} /></span></li>)}
                   </ul>
                 )}
                 <div className="muted small gb-method-src"><Rich text={m.sourceText} /></div>
