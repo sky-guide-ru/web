@@ -22,6 +22,7 @@ import LiteToggle from './components/LiteToggle.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import { useNewsUnread } from './news.js';
 import SurveyDock from './components/SurveyDock.jsx';
+import SurveyInvite from './components/SurveyInvite.jsx';
 import NewsPopup, { NewsBadge, UpdateBar } from './components/NewsPopup.jsx';
 import { ElectionPopup } from './components/Election.jsx';
 import { LangSwitch } from './components/LangSwitch.jsx';
@@ -52,12 +53,15 @@ const LOAD = {
   feedback: (() => import('./pages/FeedbackAdmin.jsx')),
   discordbot: (() => import('./pages/DiscordBot.jsx')),
   hypixelkey: (() => import('./pages/HypixelKey.jsx')),
+  surveys: (() => import('./pages/SurveyAdmin.jsx')),
+  'progress-survey': (() => import('./pages/ProgressSurvey.jsx')),
   chat: (() => import('./components/LiveAdvisor.jsx')),
 };
 const L = id => lazy(chunk(LOAD[id]));
 const Overview = L('overview'), Roadmap = L('roadmap'), Skills = L('skills'), Gear = L('gear'), Accessories = L('accessories'), Pets = L('pets'),
   Museum = L('museum'), Stash = L('stash'), Collections = L('collections'), Minions = L('minions'), Guides = L('guides'), Events = L('events'),
-  Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot'), HypixelKey = L('hypixelkey');
+  Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot'), HypixelKey = L('hypixelkey'),
+  SurveyAdmin = L('surveys'), ProgressSurvey = L('progress-survey');
 const ItemModal = lazy(chunk(() => LOAD.wiki().then(m => ({ default: m.ItemModal }))));
 const ChatDock = lazy(chunk(() => LOAD.chat().then(m => ({ default: m.ChatDock }))));
 // Остальные страницы — в простое браузера, чтобы переход по меню был мгновенным. При экономии трафика не грузим заранее
@@ -80,7 +84,7 @@ function PageSkeleton() {
 }
 
 // Разделы, которые гость видит и без ника (остальные без выбранного игрока показывают стартовую страницу)
-const GUEST_FREE = new Set(['guides', 'market', 'wiki', 'compare', 'top', 'news']);
+const GUEST_FREE = new Set(['guides', 'market', 'wiki', 'compare', 'top', 'news', 'progress-survey']);
 
 const PAGES = [
   { id: 'overview', label: 'Обзор', icon: 'nether_star', fb: '✦', C: Overview },
@@ -107,11 +111,17 @@ const PAGES = [
     { id: 'discordbot', label: 'Discord-бот', icon: 'name_tag', fb: '🤖', C: DiscordBot, free: true },
     { id: 'hypixelkey', label: 'Ключ Hypixel', icon: 'tripwire_hook', fb: '🔑', C: HypixelKey, free: true },
     { id: 'feedback', label: 'Отзывы', icon: 'writable_book', fb: '✉', C: FeedbackAdmin, free: true },
+    { id: 'surveys', label: 'Опросы', icon: 'paper', fb: '📝', C: SurveyAdmin, free: true },
   ] : []),
   // Роль «просмотр сервера»: только страница «Сервер», без действий и без почты
   ...(me.viewer && !me.admin && !me.guest ? [
     { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: Status, free: true },
   ] : []),
+];
+
+// Страницы по ссылке, без пункта в меню: опрос «Этапы прогресса» (/#/progress-survey)
+const LINK_PAGES = [
+  { id: 'progress-survey', label: 'Опрос', icon: 'paper', fb: '📝', C: ProgressSurvey, free: true },
 ];
 
 const AppCtx = createContext(null);
@@ -294,7 +304,7 @@ export default function App() {
   }, []);
   const newsUnread = useNewsUnread(); // число непрочитанных новостей: на кнопке «Новости» и в заголовке вкладки
   const [refreshing, setRefreshing] = useState(false);
-  const P = PAGES.find(p => p.id === page) || PAGES[0];
+  const P = PAGES.find(p => p.id === page) || LINK_PAGES.find(p => p.id === page) || PAGES[0];
   const landing = me.guest && !view && !GUEST_FREE.has(P.id); // гость ещё не ввёл ник
   // Заголовок вкладки браузера: видно, что открыто, в истории и среди вкладок
   useEffect(() => { document.title = `${newsUnread ? `(${newsUnread}) ` : ''}${P.label} · Sky Guide`; }, [P.label, newsUnread]);
@@ -412,7 +422,9 @@ export default function App() {
         <LiveToasts feed={state?.feed} profileKey={state?.player?.uuid && state?.member?.profileId ? `${state.player.uuid}:${state.member.profileId}` : null} />
         <CookieBanner />
         {!landing && <Suspense fallback={null}><ChatDock /></Suspense>}
-        {!item && <SurveyDock />}{/* опрос один для RU и EN: ответы общие */}
+        {!item && P.id !== 'progress-survey' && <SurveyDock />}{/* опрос один для RU и EN: ответы общие */}
+        {/* Приглашение в опрос «Этапы прогресса»: игрокам с ником, не владельцу и не «просмотру сервера» */}
+        {!landing && !me.admin && !me.viewer && P.id !== 'progress-survey' && <SurveyInvite nick={state?.player?.name || view?.player || me.name} />}
         {item && <Suspense fallback={null}><ItemModal id={item} uuid={itemUuid} onClose={closeItem} /></Suspense>}
       </RefsProvider>
       </TooltipProvider>
