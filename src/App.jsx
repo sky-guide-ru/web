@@ -3,7 +3,7 @@ import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useS
 import { Ico } from './components/Icons.jsx';
 import { restorePlace } from './keepPlace.js';
 import { chunk } from './update.js';
-import { useLiveState, ago, api, setView, viewKey, me } from './api.js';
+import { useLiveState, ago, api, setView, viewKey, me, showLogin } from './api.js';
 import PlayerSwitcher, { FriendBanner, ApiOffNote } from './components/PlayerSwitcher.jsx';
 import { TooltipProvider } from './components/Tooltip.jsx';
 import { RefsProvider } from './guides/Rich.jsx';
@@ -224,7 +224,7 @@ function Account() {
       </div>
     );
   }
-  if (me.guest) return (
+  if (me.guest && showLogin) return (
     <a href={EN ? '/login?next=%2Fen%2F' : '/login'} className="acct acct-main acct-login" title="Вход по нику и паролю сайта">
       <span className="acct-ava"><Ico name="login" size={18} /></span>
       <span className="acct-text"><b className="acct-name">Войти</b><span className="acct-sub">ник и пароль сайта</span></span>

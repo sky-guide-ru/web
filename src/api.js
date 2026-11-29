@@ -25,6 +25,12 @@ function readMe() {
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 export const me = readMe() || (LOCAL ? { name: null, role: 'admin', admin: true, profile: '' } : { guest: true, name: null, role: 'guest', admin: false, profile: '' });
 
+// Вход на сайт пока только для своих (владелец и его друзья): гостям кнопку «Войти» не показываем.
+// Кто уже входил в этом браузере, видит её и после выхода; остальные входят по прямому адресу /login.
+const SIGNED_KEY = 'sb-signed-in';
+try { if (me.name && !LOCAL) localStorage.setItem(SIGNED_KEY, '1'); } catch { /* ignore */ }
+export const showLogin = (() => { try { return localStorage.getItem(SIGNED_KEY) === '1'; } catch { return false; } })();
+
 // В этом браузере вошёл другой человек — его выбор игрока, избранное, кэш профиля и отметки не должны достаться следующему
 const PER_USER_KEYS = ['sb-view', 'sb-owner', 'sb-state-cache', 'sb-state-cache-en', 'sb-favorites', 'sb-roadmap-done', 'sb-roadmap-hide-done', 'sb-farming-fortune', 'sb-compare'];
 try {
