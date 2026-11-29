@@ -34,7 +34,7 @@ export default function SiteFooter() {
       <div className="sf-grid">
         <div className="sf-about">
           <div className="sf-brand">
-            <img src="/favicon.svg" width={28} height={28} alt="" />
+            <img src="/favicon.svg?v=2" width={28} height={28} alt="" />
             <b>Sky Guide</b>
           </div>
           <p className="muted">Гид по Hypixel SkyBlock на русском: что делать дальше, заработок и цены.</p>

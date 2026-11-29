@@ -31,7 +31,7 @@ export default function Landing() {
     <div className="landing">
       <section className="card landing-hero">
         {/* значок SkyBlock Menu в паке текстур — три точки, похожие на «загрузку»: ставим знак сайта */}
-        <img src="/favicon.svg" width={56} height={56} alt="" className="landing-mark" />
+        <img src="/favicon.svg?v=2" width={56} height={56} alt="" className="landing-mark" />
         <h1>Sky Guide — гид по SkyBlock на русском</h1>
         <p className="muted">Введи ник в Minecraft, и сайт покажет твой профиль Hypixel SkyBlock, план прогрессии, снаряжение и способы заработка. Без регистрации и паролей.</p>
         <form className="landing-form" onSubmit={open}>

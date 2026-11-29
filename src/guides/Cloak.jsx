@@ -6,7 +6,7 @@ import { ItemIcon } from '../components/ItemIcon.jsx';
 import { Rich } from './Rich.jsx';
 
 // Цвета редкостей как в игре (чуть светлее для тёмной темы)
-const RC = { COMMON: '#e8eaf6', UNCOMMON: '#55ff55', RARE: '#6b8cff', EPIC: '#c065ff', LEGENDARY: '#ffaa00', MYTHIC: '#ff55ff' };
+const RC = { COMMON: '#ebebeb', UNCOMMON: '#55ff55', RARE: '#6b8cff', EPIC: '#c065ff', LEGENDARY: '#ffaa00', MYTHIC: '#ff55ff' };
 const name = r => r.charAt(0) + r.slice(1).toLowerCase();
 
 function Track({ t }) {

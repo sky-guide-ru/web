@@ -32,7 +32,7 @@ h1, h2, h3, h4 { letter-spacing: -.01em; }
 
 /* ── Вкладки и фишки: выбранная — светлая плашка, а не цветная ── */
 .tabs button, .chip { background: var(--card2); border: 1px solid var(--card-b); }
-.tabs button.active, .chip.active { background: #2a2a2f; border-color: var(--line2); color: var(--text); }
+.tabs button.active, .chip.active { background: #2a2a2a; border-color: var(--line2); color: var(--text); }
 
 /* ── Плитки показателей ── */
 .stat { background: var(--card2); border-color: var(--card-b); }

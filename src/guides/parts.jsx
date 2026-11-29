@@ -11,7 +11,7 @@ import { EquipSection } from './Equip.jsx';
 import { CloakSection } from './Cloak.jsx';
 
 export const STATUS = {
-  start: { text: 'не начато', color: '#8e8e96' },
+  start: { text: 'не начато', color: '#8f8f8f' },
   progress: { text: 'в процессе', color: '#7cc8ff' },
   done: { text: '✔ пройдено', color: '#62d14b' },
   almost: { text: 'почти готово', color: '#ffd25a' },
@@ -176,7 +176,7 @@ function Shapes({ items }) {
 const lines = t => (Array.isArray(t) ? t : [t]).filter(Boolean);
 
 // Карточки с раскрываемыми подробностями (загадки Dungeons): название, метки, суть, решение, «Подробнее»
-const TAG_COLOR = { good: '#62d14b', warn: '#ffd25a', bad: '#ff7d6b', muted: '#8e8e96' };
+const TAG_COLOR = { good: '#62d14b', warn: '#ffd25a', bad: '#ff7d6b', muted: '#8f8f8f' };
 function Cards({ items }) {
   return (
     <div className="guide-cards">
