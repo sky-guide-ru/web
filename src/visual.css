@@ -1303,6 +1303,29 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
   .mi-idle > .chip { grid-area: x; justify-self: start; }
 }
 
+/* «Культуры»: Fortune по частям, «Флипы»: набор ордеров, «Пассивное» */
+.cr-name { display: flex; align-items: center; gap: 8px; }
+.cr-ff { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.cr-parts { flex: 1; display: flex; height: 10px; border-radius: var(--r-pill); overflow: hidden; background: rgba(255,255,255,.05); }
+.cr-parts i, .cr-legend span::before { display: block; height: 100%; }
+.cr-parts .p1, .cr-legend .p1::before { background: #7c5cff; }
+.cr-parts .p2, .cr-legend .p2::before { background: #22d3ee; }
+.cr-parts .p3, .cr-legend .p3::before { background: #4ade80; }
+.cr-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0 12px; }
+.cr-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cr-legend span::before { content: ''; width: 10px; height: 10px; border-radius: 3px; }
+.cr-bar { height: 10px; min-width: 80px; background: rgba(255,255,255,.05); border-radius: var(--r-pill); overflow: hidden; }
+.cr-bar div { height: 100%; background: linear-gradient(90deg, #4ade80, #f5c542); border-radius: var(--r-pill); }
+.fs { margin-bottom: 18px; }
+.fs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; }
+.fs-row input[type=range] { vertical-align: middle; width: 180px; }
+.fs-slots { display: grid; gap: 5px; margin: 8px 0 12px; }
+.fs-slot { aspect-ratio: 1; border-radius: 8px; border: 1px dashed rgba(255,255,255,.15); display: grid; place-items: center; font-size: 11px; color: var(--muted); background: none; padding: 0; min-width: 0; }
+.fs-slot.on { border: 1px solid rgba(124,92,255,.6); background: rgba(124,92,255,.15); cursor: pointer; }
+.pv-cookie { margin: 6px 0 16px; }
+.pv-cookie .table { max-width: 520px; }
+@media (max-width: 760px) { .cr-ff { min-width: 90px; } .cr .hide-sm, .fs .hide-sm { display: none; } }
+
 /* ---------- Окно способа заработка: блоки вместо абзацев ---------- */
 .mm2 .item-view-body { gap: 4px 22px; }
 .mm2-head { display: flex; gap: 12px; align-items: center; padding-right: 44px; margin-bottom: 12px; }

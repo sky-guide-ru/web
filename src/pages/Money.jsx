@@ -3,9 +3,9 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, Tabs, Empty, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, useApi, api, useHashTab, saveLocal, friendlyError, useProfileStore, getView } from '../api.js';
+import { coins, num, useApi, useHashTab, saveLocal, friendlyError, useProfileStore } from '../api.js';
 import { useApp } from '../App.jsx';
-import { BankTab, BitsTab } from './Wealth.jsx';
+import { PassiveTab } from './Wealth.jsx';
 import MyItems from './MyItems.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
@@ -143,48 +143,76 @@ function Count({ shown, total }) {
 
 // ---------- Культуры ----------
 
+const fmtFF = v => num(Math.round(v || 0));
+
 function Crops() {
-  // Farming Fortune запоминается: не нужно двигать ползунок при каждом заходе
-  // Свой Fortune у каждого профиля: ползунок соседа не меняет твой расчёт
-  // Пока игрок не двигал ползунок, сервер берёт Fortune из профиля — ту же, что в «Методах»
-  const [ffRaw, setFfStored] = useProfileStore('sb-farming-fortune', null);
+  // Общий Farming Fortune по умолчанию сайт считает по снаряжению профиля; своё число запоминается у каждого профиля.
+  // Fortune культуры = общий + инструмент этой культуры + Crop Upgrade — считается на сервере (core market/crop-fortune.js).
+  const [ffRaw, setFf] = useProfileStore('sb-farming-general', null);
   const stored = Number(ffRaw) || null;
-  // Значение уходит и на сервер: по нему считаются «Методы» и советы о заработке (иначе там грубая оценка).
-  // Только для своего профиля: на сервере это настройка владельца
-  const setFf = v => {
-    setFfStored(v);
-    if (getView()) return;
-    clearTimeout(setFf.t);
-    setFf.t = setTimeout(() => api('/market/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ farmingFortune: v }) }).catch(() => {}), 600);
-  };
   const { data } = useApi(stored ? `/market/crops?fortune=${stored}` : '/market/crops', [], { keep: true });
-  const ff = stored || data?.[0]?.fortune || 1500;
-  const max = data?.length ? Math.max(...data.map(c => c.perHour || 0)) || 1 : 1;
+  if (!data) return <div className="loader"><div className="spinner" /></div>;
+  if (!data.length) return <Empty>Цены Bazaar загружаются…</Empty>;
+  const g = data[0].general;
+  const perCrop = !!data[0].ff;
+  const ff = stored || g?.used || data[0].fortune || 1500;
+  const max = Math.max(...data.map(c => c.perHour || 0)) || 1;
+  const ffMax = Math.max(...data.map(c => c.fortune || 0)) || 1;
+  const best = data[0];
+  const next = data.flatMap(c => (c.next || []).map(n => ({ ...n, name: c.name }))).filter(n => n.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 5);
   return (
-    <>
-      <div className="budget">
-        <span>Твоя Farming Fortune:</span>
-        <input type="range" min="0" max="3000" step="25" value={ff} onChange={e => setFf(+e.target.value)} aria-label="Farming Fortune" />
-        <b>{ff}</b>
-        <span className="muted">({stored ? 'своё значение' : 'по твоему снаряжению, как в «Методах»'}; точное число — в игре в меню Stats; расчёт при ~19,5 блока/с и 90% времени в фарме, только урожай без Pests и редких дропов)</span>
+    <div className="cr" data-news="crops">
+      <div className="mi-stats">
+        <div className="mi-stat"><div className="muted small">Лучшая культура</div><div className="mi-stat-v gold">{best.name}</div><div className="muted tiny">{coins(best.perHour)}/ч · Fortune {fmtFF(best.fortune)}</div></div>
+        {g && <div className="mi-stat"><div className="muted small">Общий Farming Fortune</div><div className="mi-stat-v">≈{fmtFF(g.used)}</div><div className="muted tiny">{g.custom ? 'своё значение' : g.note || 'по снаряжению профиля'}</div></div>}
+        {perCrop && <div className="mi-stat"><div className="muted small">Было в расчёте</div><div className="mi-stat-v muted">{fmtFF(best.wasFortune)}</div><div className="muted tiny">одно число на все культуры</div></div>}
       </div>
-      {data?.length ? (
-        <div className="crop-bars">
-          {data.map((c, i) => (
-            <div key={c.id} className="crop-bar">
-              <ItemIcon id={c.id} size={32} />
-              <span className="crop-name">{c.name}
-                <span className="muted tiny crop-sub">≈{num(c.items)} шт/ч · {c.unit ? `${c.unit.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} за шт` : 'не продаётся'} · продавать: {c.sellAsName || c.name}</span>
-                {c.volumeWarning && <span className="tiny crop-warn">⚠ {c.volumeWarning}</span>}
-              </span>
-              <div className="bar"><div style={{ width: `${(c.perHour / max) * 100}%`, animationDelay: `${i * 40}ms` }} /></div>
-              <b>{coins(c.perHour)}/ч</b>
-              <span className="muted tiny">{c.market}</span>
-            </div>
-          ))}
+      <div className="budget">
+        <span>Общий Farming Fortune:</span>
+        <input type="range" min="0" max="2500" step="10" value={ff} onChange={e => setFf(+e.target.value)} aria-label="Общий Farming Fortune" />
+        <b>{fmtFF(ff)}</b>
+        {stored && <button className="chip" onClick={() => setFf(null)}>по снаряжению</button>}
+        <span className="muted tiny"><Rich text="Без инструмента в руке: броня, Equipment, Farming и Anita. Питомец и временные бонусы не входят. Расчёт при ~19,5 блока/с и 90% времени в фарме, только урожай без Pests." /></span>
+      </div>
+      <div className="table-wrap">
+        <table className="table cr-table">
+          <thead><tr><th>Культура</th><th>Fortune</th>{perCrop && <><th className="num">Инструмент</th><th className="num hide-sm">Crop Upgrade</th></>}<th className="num">В час</th><th className="hide-sm"></th>{perCrop && <th className="num hide-sm">Было</th>}</tr></thead>
+          <tbody>{data.map((c, i) => {
+            const f = c.ff;
+            return (
+              <tr key={c.id} className={i ? '' : 'row-current'}>
+                <td><div className="cr-name"><ItemIcon id={c.id} size={28} /><div>{c.name}<div className="muted tiny">≈{num(c.items)} шт/ч · {c.unit ? `${c.unit.toLocaleString(LOCALE, { maximumFractionDigits: 2 })} за шт` : 'не продаётся'} · продавать: {c.sellAsName || c.name}</div>{c.volumeWarning && <div className="tiny crop-warn">⚠ {c.volumeWarning}</div>}</div></div></td>
+                <td><div className="cr-ff">{f && <div className="cr-parts" title={`${fmtFF(f.general)} + ${fmtFF(f.tool + f.toolFF)} + ${f.upgrade}`}><i className="p1" style={{ width: `${f.general / ffMax * 100}%` }} /><i className="p2" style={{ width: `${(f.tool + f.toolFF) / ffMax * 100}%` }} /><i className="p3" style={{ width: `${f.upgrade / ffMax * 100}%` }} /></div>}<b>{fmtFF(c.fortune)}</b></div></td>
+                {perCrop && <><td className="num">{f.toolId ? <span title={f.toolName}>+{fmtFF(f.tool + f.toolFF)}<div className="muted tiny">{f.toolName}</div></span> : <span className="muted tiny">нет</span>}</td>
+                  <td className="num hide-sm">{f.upgradeLvl}/9</td></>}
+                <td className="num gold"><b>{coins(c.perHour)}</b></td>
+                <td className="hide-sm"><div className="cr-bar"><div style={{ width: `${(c.perHour / max) * 100}%` }} /></div></td>
+                {perCrop && <td className="num hide-sm muted">{c.wasPerHour != null ? <>{coins(c.wasPerHour)} <span className={c.perHour >= c.wasPerHour ? 'green' : 'red'}>{c.perHour >= c.wasPerHour ? '▲' : '▼'}</span></> : '—'}</td>}
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      {perCrop && <div className="cr-legend muted tiny"><span className="p1">общий Fortune</span><span className="p2">инструмент культуры</span><span className="p3">Crop Upgrade (+5 за уровень)</span></div>}
+      {next.length > 0 && <>
+        <h4 className="sub-h">Что поднять дальше</h4>
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Шаг</th><th className="num">Fortune</th><th className="num">Цена</th><th className="num">+ в час</th><th className="num hide-sm">Окупится</th></tr></thead>
+            <tbody>{next.map(n => (
+              <tr key={n.kind + n.crop}>
+                <td><div className="cr-name"><ItemIcon id={n.kind === 'tool' ? n.to : n.crop} size={24} /><span>{n.kind === 'tool' ? `${n.name}: инструмент Mk. III` : `Crop Upgrade: ${n.name} ${n.from} → ${n.to}`}</span></div></td>
+                <td className="num">{n.approx ? '~' : ''}+{fmtFF(n.fortune)}</td>
+                <td className="num">{n.kind === 'upgrade' ? 'Copper' : n.cost ? `~${coins(n.cost)}` : '—'}</td>
+                <td className="num green">+{coins(n.gain)}</td>
+                <td className="num hide-sm">{n.payback ? (n.payback < 48 ? `${num(Math.ceil(n.payback))} ч` : `${num(Math.ceil(n.payback / 24))} дн.`) : '—'}</td>
+              </tr>
+            ))}</tbody>
+          </table>
         </div>
-      ) : <Empty>Цены Bazaar загружаются…</Empty>}
-    </>
+        <p className="muted tiny"><Rich text="Mk. III примерно даёт столько Fortune культуры, сколько твои другие Mk. III. Цена — лот на аукционе минус продажа нынешнего инструмента." /></p>
+      </>}
+    </div>
   );
 }
 
@@ -206,7 +234,8 @@ function Flips({ openItem, liquid = 50 }) {
   const [minWeek, setMinWeek] = useStored('flips-week', '');
   const [q, setQ] = useState('');
   const budget = Math.max(1, Number(capital) || 50) * 1e6;
-  const { data } = useApi(`/market/flips/bazaar?limit=150&budget=${budget}${risky ? '&risky=1' : ''}`, [risky, budget], { keep: true });
+  const [orders, setOrders] = useStored('flips-orders', 14);
+  const { data } = useApi(`/market/flips/bazaar?limit=150&budget=${budget}&orders=${orders}${risky ? '&risky=1' : ''}`, [risky, budget, orders], { keep: true });
   const rows = useMemo(() => (data || []).filter(f =>
     (!cat || f.category === cat) && inBand(f.buyAt, band) && (!minWeek || f.weeklyCoins >= Number(minWeek)) && (!q || lc(f.name).includes(lc(q)) || lc(f.id).includes(lc(q)))), [data, cat, band, minWeek, q]);
   if (!data) return <div className="loader"><div className="spinner" /></div>;
@@ -236,8 +265,44 @@ function Flips({ openItem, liquid = 50 }) {
       </div>
     </div>
   );
+  const set = data.filter(f => f.set).sort((a, b) => a.set - b.set);
+  const setHour = set.reduce((s, f) => s + f.perHour, 0), setInvest = set.reduce((s, f) => s + f.invest, 0);
   return (
     <>
+      <section className="fs" data-news="flip-set">
+        <div className="mi-stats">
+          <div className="mi-stat"><div className="muted small">Капитал</div><div className="mi-stat-v gold">{coins(budget)}</div><div className="muted tiny">{capitalStored == null ? 'кошелёк и банк профиля' : 'своё значение'}</div></div>
+          <div className="mi-stat"><div className="muted small">Набор ордеров</div><div className="mi-stat-v">{set.length} из {orders}</div><div className="muted tiny">лимит Bazaar: 14, Bazaar Flipper +7 за уровень</div></div>
+          <div className="mi-stat"><div className="muted small">Набор в час</div><div className="mi-stat-v green">≈{coins(setHour)}</div><div className="muted tiny">если перевыставлять, когда выкупят</div></div>
+        </div>
+        <div className="fs-row">
+          <label className="small muted">Капитал, млн: <input type="range" min="1" max="500" step="1" value={Math.min(500, Number(capital) || 1)} onChange={e => setCapital(e.target.value)} aria-label="Капитал, млн" /> <b>{num(Number(capital) || 0)}</b></label>
+          <div className="row-gap" role="group" aria-label="Лимит ордеров">{[14, 21, 28].map(n => <button key={n} className={`chip ${orders === n ? 'active' : ''}`} onClick={() => setOrders(n)}>{n} ордеров</button>)}</div>
+        </div>
+        <div className="fs-slots" style={{ gridTemplateColumns: `repeat(${Math.min(orders, 14)}, minmax(0, 1fr))` }} aria-label="Занятые ордера">
+          {Array.from({ length: orders }, (_, i) => set[i]
+            ? <button key={i} className="fs-slot on" title={set[i].name} onClick={() => openItem(set[i].id)}><ItemIcon id={set[i].id} size={22} /></button>
+            : <div key={i} className="fs-slot">—</div>)}
+        </div>
+        {set.length > 0 && <div className="table-wrap"><table className="table">
+          <thead><tr><th>Товар</th><th className="num hide-sm">Ордер</th><th className="num hide-sm">Штук</th><th className="num">Вложить</th><th className="num hide-sm">Маржа/шт</th><th className="num">В час</th></tr></thead>
+          <tbody>{set.map(f => (
+            <tr key={f.id} className="clickable-row" onClick={() => openItem(f.id)}>
+              <td><div className="cr-name"><ItemIcon id={f.id} size={24} /><span>{f.name}</span></div></td>
+              <td className="num hide-sm">{coins(f.buyAt)}</td>
+              <td className="num hide-sm">{num(Math.round(f.invest / f.buyAt))}</td>
+              <td className="num">{coins(f.invest)}</td>
+              <td className="num hide-sm">{coins(f.realMargin)}</td>
+              <td className="num green"><b>{coins(f.perHour)}</b></td>
+            </tr>
+          ))}</tbody>
+        </table></div>}
+        <p className="small">{set.length < orders
+          ? <>💡 Свободно ордеров: {orders - set.length}, денег осталось {coins(Math.max(0, budget - setInvest))}. <Rich text="Больше капитала — больше набор; Bazaar Flipper в Community Shop даёт +7 ордеров." /></>
+          : <>✓ Все {orders} ордеров заняты, свободно {coins(Math.max(0, budget - setInvest))}.</>}</p>
+        <p className="muted tiny">Набор подбирается по доходу на вложенную монету: дорогие флипы, которые съедают весь капитал, уступают нескольким дешёвым. Полный список — ниже.</p>
+      </section>
+      <h4 className="sub-h">Все флипы</h4>
       <div className="mt-filters">
         <input className="search mt-search" placeholder="Поиск товара…" value={q} onChange={e => setQ(e.target.value)} />
         <label className="mt-pick" title="По умолчанию — твой кошелёк и банк"><span>Мой капитал, млн</span><input type="number" min="1" step="1" value={capital} onChange={e => setCapital(e.target.value)} /></label>
@@ -858,11 +923,13 @@ export default function Money({ state: appState, sub }) {
   const { openItem } = useApp();
   // «Мои лоты» переехали на «Рынок» → Auction House: старый адрес (и ссылка из новости) ведёт туда
   useEffect(() => { if (sub === 'auctions') location.replace('#/market/mine'); }, [sub]);
-  const [tab, setTab] = useHashTab('money', sub, ['methods', 'crops', 'flips', 'crafts', 'mine', 'snipes', 'movers', 'bank', 'bits'], 'methods');
+  const [tab, setTab] = useHashTab('money', sub, ['methods', 'crops', 'flips', 'crafts', 'mine', 'passive', 'snipes', 'movers', 'bank', 'bits'], 'methods');
+  // Bank и Bits теперь одна вкладка «Пассивное»: старые адреса #/money/bank и #/money/bits открывают её
+  const shown = tab === 'bank' || tab === 'bits' ? 'passive' : tab;
   const st = appState;
   return (
     <div className="grid">
-      <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={tab} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge' }, { id: 'mine', label: 'Твои вещи', market: true }, { id: 'bank', label: 'Bank' }, { id: 'bits', label: 'Bits' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
+      <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={shown} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge' }, { id: 'mine', label: 'Твои вещи', market: true }, { id: 'passive', label: 'Пассивное' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
         {st?.member?.mode && !st.member.mode.market && <div className="mode-banner">⚠️ Профиль {st.member.mode.label}: {st.member.mode.note}. Флипы скрыты, доход посчитан по ценам продажи NPC.</div>}
         {tab === 'methods' && <MoneyMethods openItem={openItem} />}
         {tab === 'crops' && <Crops />}
@@ -872,8 +939,7 @@ export default function Money({ state: appState, sub }) {
         {(tab === 'snipes' || tab === 'movers') && <p className="small"><a href="#/money/mine">← Твои вещи</a></p>}
         {tab === 'snipes' && <Snipes openItem={openItem} pricesAt={st.pricesAt} />}
         {tab === 'movers' && <Movers openItem={openItem} />}
-        {tab === 'bank' && <BankTab />}
-        {tab === 'bits' && <BitsTab openItem={openItem} />}
+        {shown === 'passive' && <PassiveTab openItem={openItem} />}
       </Card>
     </div>
   );
