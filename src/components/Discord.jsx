@@ -1,4 +1,6 @@
 // Сервер Sky Guide в Discord: кнопка в шапке и карточка на стартовой странице. Ссылка-приглашение бессрочная.
+import { useEffect, useState } from 'react';
+
 export const DISCORD_URL = 'https://discord.gg/hHgJJFCGQe';
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
 
@@ -11,12 +13,42 @@ export function DiscordLogo({ size = 16 }) {
   );
 }
 
+// Приглашение под кнопкой: один раз, через минуту на сайте. Закрыл или зашёл — больше не показываем
+const INVITE = 'sb-discord-invite';
+const INVITE_DELAY = 60_000;
+const seen = () => { try { return !!localStorage.getItem(INVITE); } catch { return true; } };
+const remember = v => { try { localStorage.setItem(INVITE, v); } catch { /* приватный режим */ } };
+
+function useInvite() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (seen()) return undefined;
+    const t = setTimeout(() => { if (!seen() && !document.querySelector('.modal-bg')) setShow(true); }, INVITE_DELAY);
+    return () => clearTimeout(t);
+  }, []);
+  return [show, v => { remember(v); setShow(false); }];
+}
+
 /** Кнопка в шапке: на телефоне только значок */
 export function DiscordButton() {
+  const [invite, close] = useInvite();
   return (
-    <a className="discord-btn" href={DISCORD_URL} {...ext} title="Сервер Sky Guide в Discord: новости, события SkyBlock, бот и помощь" aria-label="Discord">
-      <DiscordLogo /><span className="discord-btn-text">Discord</span>
-    </a>
+    <span className="discord-wrap">
+      <a className="discord-btn" href={DISCORD_URL} {...ext} onClick={() => close('joined')} title="Сервер Sky Guide в Discord: новости, события SkyBlock, бот и помощь" aria-label="Discord">
+        <DiscordLogo /><span className="discord-btn-text">Discord</span>
+      </a>
+      {invite && (
+        <div className="discord-invite" role="dialog" aria-label="Сервер в Discord">
+          <button type="button" className="cd-icon discord-invite-x" onClick={() => close('closed')} aria-label="Закрыть">✕</button>
+          <span className="discord-card-ico"><DiscordLogo size={20} /></span>
+          <div>
+            <b>Сервер в Discord</b>
+            <p className="muted small">Новости сайта, напоминания о событиях SkyBlock, бот с профилем и ценами, помощь игрокам.</p>
+            <a className="btn small discord-invite-go" href={DISCORD_URL} {...ext} onClick={() => close('joined')}>Зайти</a>
+          </div>
+        </div>
+      )}
+    </span>
   );
 }
 
