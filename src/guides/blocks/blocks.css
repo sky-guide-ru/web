@@ -236,6 +236,54 @@
 .gb-pstate.past { background: rgba(255,255,255,.05); color: var(--text2); }
 .gb-goal-h > .gb-pstate { align-self: flex-start; }
 
+/* Плитки (tiles): места, кристаллы, трупы, NPC */
+.gb-tl-head { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.gb-tl-chip { padding: 3px 10px; border-radius: var(--r-pill); background: rgba(255,255,255,.05); font-size: var(--fs-sm); }
+.gb-tl-chip.tone-good b { color: var(--green); } .gb-tl-chip.tone-warn b { color: var(--gold); }
+.gb-tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-items: start; }
+.gb-tl-grid.gb-tl-sm { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.gb-tl-grid.gb-tl-lg { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+@media (max-width: 560px) { .gb-tl-grid, .gb-tl-grid.gb-tl-sm, .gb-tl-grid.gb-tl-lg { grid-template-columns: 1fr; } }
+.gb-tl { display: flex; flex-direction: column; gap: 7px; padding: 11px 12px; border-radius: var(--r-lg); background: rgba(255,255,255,.03); border: 1px solid var(--card-b); line-height: 1.4; min-width: 0; }
+.gb-tl.done { border-color: rgba(98, 209, 75, .35); background: linear-gradient(180deg, rgba(98, 209, 75, .06), rgba(255,255,255,.02)); }
+.gb-tl.next { border-color: rgba(var(--acc2-rgb), .55); background: linear-gradient(180deg, rgba(var(--acc2-rgb), .08), rgba(255,255,255,.02)); }
+.gb-tl.warn { border-color: rgba(255, 210, 90, .35); }
+.gb-tl.off { opacity: .6; }
+.gb-tl-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-md); background: rgba(255,255,255,.04); }
+.gb-tl-val { font-family: var(--display); font-size: 18px; line-height: 1.1; color: var(--gold); font-variant-numeric: tabular-nums; }
+.gb-tl-val.tone-good { color: var(--green); } .gb-tl-val.tone-muted { color: var(--muted); font-family: inherit; font-size: var(--fs-sm); font-weight: 600; }
+.gb-tl.done .gb-bar i { background: var(--green); }
+.gb-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+.gb-facts > div { padding: 5px 8px; border-radius: var(--r-md); background: rgba(255,255,255,.035); min-width: 0; }
+.gb-facts dt { font-size: var(--fs-2xs); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.gb-facts dd { margin: 1px 0 0; font-size: var(--fs-sm); font-weight: 600; }
+.gb-tl-more { margin-top: 10px; }
+
+/* Вехи (milestones) */
+.gb-ms { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .gb-ms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gb-msc { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--r-lg); background: rgba(255,255,255,.03); border: 1px solid var(--card-b); min-width: 0; }
+.gb-msc.got { opacity: .6; }
+.gb-msc.got .gb-bar i { background: var(--green); }
+.gb-msc.claim { border-color: rgba(98, 209, 75, .6); box-shadow: 0 0 0 1px rgba(98, 209, 75, .2); }
+.gb-msc.next { border-color: rgba(var(--acc2-rgb), .6); background: linear-gradient(180deg, rgba(var(--acc2-rgb), .08), rgba(255,255,255,.02)); }
+.gb-ms-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.gb-ms-n { font-family: var(--display); font-weight: 800; font-size: 18px; }
+.gb-ms-st { font-size: var(--fs-xs); color: var(--muted); }
+.gb-msc.got .gb-ms-st { color: var(--green); }
+.gb-msc.claim .gb-ms-st { color: var(--green); font-weight: 700; }
+.gb-msc.next .gb-ms-st { color: var(--gold); font-weight: 700; }
+.gb-ms-rew { display: flex; gap: 8px; align-items: flex-start; line-height: 1.35; }
+.gb-ms-dot { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-md); background: rgba(var(--acc2-rgb), .1); color: var(--gold); }
+.gb-ms-need { display: flex; flex-direction: column; gap: 5px; }
+.gb-ms-row { display: flex; flex-direction: column; gap: 3px; }
+
+/* Путь из 4 этапов — в один ряд на широком экране */
+.gb-stages.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .gb-stages.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .gb-stages.n4 { grid-template-columns: 1fr; } }
+.gb-ms-row.ok .gb-bar i { background: var(--green); }
+
 /* «Как пошагово»: короткий список, подробности по нажатию */
 .gb-howto { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .gb-howto li { border-radius: var(--r-md); background: rgba(255,255,255,.03); border: 1px solid var(--card-b); }
