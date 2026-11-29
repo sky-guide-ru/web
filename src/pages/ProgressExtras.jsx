@@ -217,7 +217,7 @@ function Garden({ m, x, view }) {
       </div>
       <div className="ex-bar-row">
         <span>Участки</span>
-        <Progress value={(gd.unlockedPlots || 0) / plots} max={gd.unlockedPlots >= plots} color="linear-gradient(90deg,#62d14b,#7cc8ff)" />
+        <Progress value={(gd.unlockedPlots || 0) / plots} max={gd.unlockedPlots >= plots} color="linear-gradient(90deg,#3fa437,#62d14b)" />
         <b>{gd.unlockedPlots || 0}<span className="muted">/{plots}</span></b>
       </div>
       {view?.greenhouse?.length > 0 && <div className="ex-pills">
@@ -233,7 +233,7 @@ function Garden({ m, x, view }) {
               {c.id && <ItemIcon id={c.id} size={26} onClick={() => openItem(c.id)} />}
               <div className="grow">
                 <div className="ex-attr-head"><b>{c.name}</b><span>{c.level}<span className="muted">/{c.max}</span></span></div>
-                <Progress value={c.level / c.max} max={c.level >= c.max} color="linear-gradient(90deg,#7cc8ff,#62d14b)" />
+                <Progress value={c.level / c.max} max={c.level >= c.max} color="linear-gradient(90deg,#3fa437,#62d14b)" />
               </div>
             </div>
           ))}

@@ -8,16 +8,18 @@ import { createPortal } from 'react-dom';
 import { shareTiles, autoPick, MAX_TILES } from './shareTiles.js';
 
 const W = 1200, H = 630;
-const FONT = '"Rubik Variable", "Inter Variable", system-ui, sans-serif';
+const FONT = '"Onest", "Inter Variable", system-ui, sans-serif';
+const DISPLAY = '"Unbounded", "Onest", system-ui, sans-serif';
 const THEME_KEY = 'sb-share-theme';
 const TILES_KEY = 'sb-share-tiles';
 
-/** Оформления картинки: фон (3 точки градиента), два пятна света и основной цвет */
+/** Оформления картинки: почти чёрный фон как у сайта (3 точки градиента), два пятна света и основной цвет */
 export const THEMES = {
-  violet: { label: 'Фиолетовая', bg: ['#1b1440', '#121a33', '#0b2a2e'], glow: ['rgba(124,92,255,.38)', 'rgba(45,212,191,.22)'], accent: '#7c5cff', accent2: '#2dd4bf' },
-  ember: { label: 'Закат', bg: ['#2b1220', '#1d1430', '#2a1a0c'], glow: ['rgba(255,94,94,.32)', 'rgba(245,197,66,.24)'], accent: '#ff7a45', accent2: '#f5c542' },
-  emerald: { label: 'Изумруд', bg: ['#0a2622', '#0e1e2c', '#0f1533'], glow: ['rgba(45,212,191,.32)', 'rgba(96,165,250,.24)'], accent: '#2dd4bf', accent2: '#60a5fa' },
+  gold: { label: 'Золото', bg: ['#111111', '#0b0b0b', '#0e0e0e'], glow: ['rgba(255,210,90,.14)', 'rgba(255,255,255,.05)'], accent: '#ffd25a', accent2: '#fff3c4' },
+  ember: { label: 'Закат', bg: ['#140c0c', '#0b0b0b', '#120e08'], glow: ['rgba(255,110,70,.18)', 'rgba(245,197,66,.10)'], accent: '#ff7a45', accent2: '#f5c542' },
+  emerald: { label: 'Изумруд', bg: ['#0a1210', '#0b0b0b', '#0a0f10'], glow: ['rgba(74,222,128,.15)', 'rgba(45,212,191,.08)'], accent: '#4ade80', accent2: '#2dd4bf' },
 };
+const DEFAULT_THEME = 'gold';
 
 function loadImg(src) {
   return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
@@ -31,15 +33,15 @@ function roundRect(ctx, x, y, w, h, r) {
 
 async function fontsReady() {
   try {
-    await Promise.all(['700 64px', '600 20px', '500 28px'].map(f => document.fonts?.load(`${f} "Rubik Variable"`)));
+    await Promise.all([...['700 64px', '600 64px'].map(f => document.fonts?.load(`${f} "Unbounded"`, 'Ab1Яя')), ...['700 20px', '600 20px', '500 28px'].map(f => document.fonts?.load(`${f} "Onest"`, 'AbЯя'))]);
     await document.fonts?.ready;
   } catch { /* без шрифта нарисуется системным */ }
 }
 
 /** Нарисовать карточку. Возвращает Promise, когда аватар, значки и шрифты готовы */
-export async function drawShareCard(canvas, { name, member: m, tiles, theme = 'violet' }, alive = () => true) {
-  const T = THEMES[theme] || THEMES.violet;
-  const [head, ...ico] = await Promise.all([loadImg(`/api/head/${m.uuid}?size=128`), ...tiles.map(t => loadImg(`/api/texture/${t.icon}`)), fontsReady()]);
+export async function drawShareCard(canvas, { name, member: m, tiles, theme = DEFAULT_THEME }, alive = () => true) {
+  const T = THEMES[theme] || THEMES[DEFAULT_THEME];
+  const [head, logo, ...ico] = await Promise.all([loadImg(`/api/head/${m.uuid}?size=128`), loadImg('/favicon.svg?v=2'), ...tiles.map(t => loadImg(`/api/texture/${t.icon}`)), fontsReady()]);
   if (!alive()) return; // пока грузились картинки, игрок уже выбрал другие плитки
   const ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
@@ -61,16 +63,16 @@ export async function drawShareCard(canvas, { name, member: m, tiles, theme = 'v
   band.addColorStop(0, T.accent); band.addColorStop(1, T.accent2);
   ctx.fillStyle = band; ctx.fillRect(0, 0, W, 6);
 
-  // Голова игрока в рамке цвета оформления
-  ctx.save(); roundRect(ctx, 52, 48, 158, 158, 26); ctx.fillStyle = band; ctx.fill(); ctx.restore();
-  ctx.save(); roundRect(ctx, 56, 52, 150, 150, 22); ctx.fillStyle = '#151528'; ctx.fill(); ctx.clip();
+  // Голова игрока в тонкой рамке цвета оформления
+  ctx.save(); roundRect(ctx, 53, 49, 156, 156, 25); ctx.strokeStyle = band; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  ctx.save(); roundRect(ctx, 56, 52, 150, 150, 22); ctx.fillStyle = '#161616'; ctx.fill(); ctx.clip();
   if (head) { ctx.imageSmoothingEnabled = false; ctx.drawImage(head, 56, 52, 150, 150); }
-  else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `700 80px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText((name || '?')[0].toUpperCase(), 131, 157); ctx.textAlign = 'left'; }
+  else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `700 72px ${DISPLAY}`; ctx.textAlign = 'center'; ctx.fillText((name || '?')[0].toUpperCase(), 131, 157); ctx.textAlign = 'left'; }
   ctx.restore();
 
-  ctx.fillStyle = '#fff'; ctx.font = `700 64px ${FONT}`; ctx.textBaseline = 'alphabetic';
-  ctx.fillText(name, 238, 116, 700);
-  ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.font = `500 28px ${FONT}`;
+  ctx.fillStyle = '#f2f2f2'; ctx.font = `700 54px ${DISPLAY}`; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(name, 238, 112, 700);
+  ctx.fillStyle = 'rgba(255,255,255,.58)'; ctx.font = `500 28px ${FONT}`;
   const sub = `профиль ${m.profileName}`;
   ctx.fillText(sub, 240, 162);
   // Режим профиля (Ironman, Stranded…) — плашкой рядом
@@ -85,11 +87,12 @@ export async function drawShareCard(canvas, { name, member: m, tiles, theme = 'v
   // Уровень SkyBlock — кольцо справа
   const lvl = Math.floor(m.sbLevel || 0), frac = (m.sbLevel || 0) % 1;
   const cx = 1060, cy = 124, R = 72;
-  ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
   const ring = ctx.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
   ring.addColorStop(0, T.accent); ring.addColorStop(1, T.accent2);
-  ctx.strokeStyle = ring; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, frac)); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = `700 52px ${FONT}`; ctx.fillText(String(lvl), cx, cy + 18);
+  ctx.save(); ctx.shadowColor = T.accent; ctx.shadowBlur = 14;
+  ctx.strokeStyle = ring; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, frac)); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#f2f2f2'; ctx.textAlign = 'center'; ctx.font = `700 44px ${DISPLAY}`; ctx.fillText(String(lvl), cx, cy + 18);
   ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = `500 18px ${FONT}`; ctx.fillText('уровень SkyBlock', cx, cy + R + 34);
   ctx.textAlign = 'left';
 
@@ -105,9 +108,9 @@ export async function drawShareCard(canvas, { name, member: m, tiles, theme = 'v
     for (let c = 0; c < cols; c++, i++) {
       const t = tiles[i], x = x0 + c * (tw + gx), y = y0 + r * (th + gy);
       const tg = ctx.createLinearGradient(x, y, x + tw, y + th);
-      tg.addColorStop(0, 'rgba(255,255,255,.075)'); tg.addColorStop(1, 'rgba(255,255,255,.03)');
+      tg.addColorStop(0, 'rgba(255,255,255,.06)'); tg.addColorStop(1, 'rgba(255,255,255,.025)');
       roundRect(ctx, x, y, tw, th, compact ? 14 : 18); ctx.fillStyle = tg; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = t.color; roundRect(ctx, x, y + th * 0.16, 5, th * 0.68, 3); ctx.fill();
       // Значок предмета справа сверху (если сервер его отдал)
       const is = compact ? 32 : 40;
@@ -117,10 +120,10 @@ export async function drawShareCard(canvas, { name, member: m, tiles, theme = 'v
         ctx.fillStyle = t.color; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(x + tw - 20 - is / 2, y + 18 + is / 2, 13, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       }
       const value = String(t.value).replace(/ /g, '\u00a0');
-      const big = compact ? (value.length > 12 ? 26 : 32) : (value.length > 12 ? 34 : 42);
-      ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.font = `600 ${compact ? 16 : 19}px ${FONT}`;
+      const big = compact ? (value.length > 12 ? 22 : 28) : (value.length > 12 ? 28 : 36);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = `600 ${compact ? 16 : 19}px ${FONT}`;
       ctx.fillText(t.label.toUpperCase(), x + 24, y + (compact ? 30 : 40), tw - is - 56);
-      ctx.fillStyle = '#fff'; ctx.font = `700 ${big}px ${FONT}`; ctx.fillText(value, x + 24, y + (compact ? 64 : 90), tw - 44);
+      ctx.fillStyle = '#f2f2f2'; ctx.font = `700 ${big}px ${DISPLAY}`; ctx.fillText(value, x + 24, y + (compact ? 64 : 90), tw - 44);
       ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = `500 ${compact ? 14 : 17}px ${FONT}`;
       ctx.fillText(String(t.sub || '').replace(/ /g, '\u00a0'), x + 24, y + (compact ? 85 : 120), tw - 44);
     }
@@ -128,13 +131,14 @@ export async function drawShareCard(canvas, { name, member: m, tiles, theme = 'v
 
   // Подпись: адрес сайта слева, дата справа
   const fy = H - 26;
-  ctx.fillStyle = band; roundRect(ctx, 56, fy - 17, 20, 20, 5); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = `700 20px ${FONT}`;
+  // Логотип сайта (остров) и адрес
+  if (logo) ctx.drawImage(logo, 54, fy - 24, 28, 28);
+  ctx.fillStyle = '#f2f2f2'; ctx.font = `700 20px ${FONT}`;
   const host = location.host || 'Hypixel SkyBlock';
-  ctx.fillText(host, 86, fy);
+  ctx.fillText(host, 90, fy);
   const hw = ctx.measureText(host).width;
   ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.font = `500 18px ${FONT}`;
-  ctx.fillText(`· личный трекер прогрессии`, 86 + hw + 10, fy);
+  ctx.fillText(`· личный трекер прогрессии`, 90 + hw + 10, fy);
   ctx.textAlign = 'right'; ctx.fillText(`Hypixel SkyBlock · ${new Date().toLocaleDateString(LOCALE)}`, W - 56, fy); ctx.textAlign = 'left';
 }
 
@@ -149,7 +153,7 @@ export default function ShareCard({ name, member, analysis, onClose }) {
   const [msg, setMsg] = useState(null); // { text, ok }
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(true); // картинка перерисовывается: пока не готова, не отдаём старую
-  const [theme, setTheme] = useState(() => { try { const t = localStorage.getItem(THEME_KEY); return THEMES[t] ? t : 'violet'; } catch { return 'violet'; } });
+  const [theme, setTheme] = useState(() => { try { const t = localStorage.getItem(THEME_KEY); return THEMES[t] ? t : DEFAULT_THEME; } catch { return DEFAULT_THEME; } });
   const [share] = useState(canShareFiles);
   const [copyOk] = useState(canCopy);
   // Плитки: «авто» — самые сильные стороны игрока, или свой список (до 9), он запоминается
