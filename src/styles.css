@@ -1144,6 +1144,10 @@ button.coll-unlock { cursor: pointer; } button.coll-unlock:hover { border-color:
 .tree-perks { display: flex; flex-wrap: wrap; gap: var(--sp-1); align-items: center; margin-top: var(--sp-1); }
 .tree-perk { display: inline-flex; gap: 6px; align-items: baseline; padding: 2px var(--sp-2); border-radius: var(--r-xs); border: 1px solid rgba(255, 210, 90,.35); background: rgba(255, 210, 90,.08); color: var(--text); font: inherit; font-size: var(--fs-md); cursor: pointer; }
 .tree-perk .muted { font-size: var(--fs-xs); }
+.tree-perk-goal { font-size: var(--fs-xs); }
+.tree-perk-goal b { color: var(--gold); font-weight: 600; }
+.tree-powder { margin: var(--sp-2) 0 0; color: var(--muted); }
+.tree-powder b { color: var(--text); font-weight: 600; }
 .tree-perk { flex-wrap: wrap; text-align: left; }
 .tree-perk:hover { border-color: var(--gold); }
 .tree-perk.bad { border-color: rgba(255, 125, 107,.35); background: rgba(255, 125, 107,.08); text-decoration: line-through; text-decoration-color: rgba(255, 125, 107,.6); }
