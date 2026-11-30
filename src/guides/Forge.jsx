@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Card } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, saveLocal } from '../api.js';
+import { coins, num, saveLocal, useProfileStore } from '../api.js';
 import { LOCALE } from '../i18n.js';
 import { useApp } from '../App.jsx';
 import { GuideHero, NextSteps, Section } from './parts.jsx';
@@ -166,8 +166,8 @@ function DrillCard({ f }) {
   const parts = drill ? drill.upgrades : f.parts || [];
   const firstOf = list => (list.find(p => !p.locked && p.key !== 'drill') || list[0])?.key;
   const [sel, setSel] = useState(() => firstOf(parts));
-  const [ticks, setTicks] = useState(() => { try { return JSON.parse(localStorage.getItem('sb-forge-ticks') || '{}'); } catch { return {}; } });
-  const tick = k => { const next = { ...ticks, [k]: !ticks[k] }; setTicks(next); saveLocal('sb-forge-ticks', JSON.stringify(next)); };
+  const [ticks, setTicks] = useProfileStore('sb-forge-ticks', {});
+  const tick = k => { const next = { ...ticks, [k]: !ticks[k] }; setTicks(next); };
   const choose = key => {
     setPick(key); saveLocal('sb-forge-drill', key);
     const d = drills.find(x => x.key === key);

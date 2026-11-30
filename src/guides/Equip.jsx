@@ -1,3 +1,4 @@
+import { readLocal as readSetting, saveLocal as writeSetting } from '../storage.js';
 // Секция гайда «Equipment» (kind 'equip'): 4 слота рядом с бронёй — что надето, что улучшить, на что сменить,
 // что собрать на следующую вещь и вся лестница слота. Данные считает core (guides/equipment.js).
 import { useState } from 'react';
@@ -153,14 +154,14 @@ export function Slot({ s }) {
 
 const ROLE_KEY = 'sb-eq-role';
 const ROLE_ICO = { dmg: 'iron_sword', surv: 'shield', mage: 'blaze_rod' };
-const savedRole = () => { try { return localStorage.getItem(ROLE_KEY); } catch { return null; } };
+const savedRole = () => { try { return readSetting(ROLE_KEY); } catch { return null; } };
 
 export function EquipSection({ s }) {
   // Боевые занятия: роль (урон / выживаемость / Mage) — по умолчанию по классу Dungeons, выбор запоминается
   const [pick, setPick] = useState(() => savedRole());
   const role = s.byRole ? (s.byRole[pick] ? pick : s.role) : null;
   const slots = role ? s.byRole[role].slots : s.slots || [];
-  const choose = k => { setPick(k); try { localStorage.setItem(ROLE_KEY, k); } catch { /* приватный режим */ } };
+  const choose = k => { setPick(k); try { writeSetting(ROLE_KEY, k); } catch { /* приватный режим */ } };
   return (
     <div className="eq">
       {(s.intro || s.mix) && (

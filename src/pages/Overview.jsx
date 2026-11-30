@@ -164,7 +164,7 @@ export default function Overview({ state }) {
       <EventsStrip className="span-12" />
       <ElectionLine className="span-12" />
       <Returning info={a.returning} steps={visible} />
-      <Dailies d={a.dailies} />
+      <Dailies readOnly={!me.guest && !state?.view?.owner} d={a.dailies} />
 
       {!me.guest && <LiveAdvisor className="span-12" />}
 

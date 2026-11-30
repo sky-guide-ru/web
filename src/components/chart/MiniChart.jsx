@@ -1,3 +1,4 @@
+import { readLocal as readSetting, saveLocal as writeSetting } from '../../storage.js';
 import { LOCALE } from '../../i18n.js';
 // Мини-график цены в карточке предмета: две линии (Bazaar — продажа и покупка; аукцион — самый дешёвый BIN и продажи),
 // подписи текущих цен, периоды сутки/неделя/месяц/всё и кнопка на «Рынок» (полный биржевой график).
@@ -12,7 +13,7 @@ const PERIODS = [['1d', 'Сутки', '5m', 288], ['7d', 'Неделя', '1h', 1
 
 export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenMarket }) {
   const ah = market === 'ah';
-  const [period, setPeriod] = useState(() => localStorage.getItem('sb-mini-period') || '7d');
+  const [period, setPeriod] = useState(() => readSetting('sb-mini-period') || '7d');
   const [data, setData] = useState(null);
   const box = useRef(null), chart = useRef(null), ser = useRef(null);
   const p = PERIODS.find(x => x[0] === period) || PERIODS[1];
@@ -59,7 +60,7 @@ export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenM
     <div className="mc">
       <div className="mc-top">
         <div className="tc-seg" role="group" aria-label="Период">
-          {PERIODS.map(([v, l]) => <button key={v} type="button" className={period === v ? 'on' : ''} aria-pressed={period === v} onClick={() => { setPeriod(v); try { localStorage.setItem('sb-mini-period', v); } catch { /* приватный режим */ } }}>{l}</button>)}
+          {PERIODS.map(([v, l]) => <button key={v} type="button" className={period === v ? 'on' : ''} aria-pressed={period === v} onClick={() => { setPeriod(v); try { writeSetting('sb-mini-period', v); } catch { /* приватный режим */ } }}>{l}</button>)}
         </div>
         {pct != null && <span className={`mc-chg ${pct >= 0 ? 'green' : 'red'}`} title={ah ? 'Изменение самого дешёвого лота за период' : 'Изменение цены продажи за период'}>{pct > 0 ? '+' : ''}{pct.toLocaleString(LOCALE, { maximumFractionDigits: 1 })}%</span>}
       </div>

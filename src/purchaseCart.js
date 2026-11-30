@@ -19,7 +19,7 @@ const readLocal = () => {
 };
 const writeLocal = c => saveLocal(profileKey(LOCAL_KEY), JSON.stringify(c));
 
-export const cartMode = state => (me.guest ? 'local' : state?.view?.owner ? 'server' : 'none');
+export const cartMode = state => (me.guest || state?.view?.owner ? 'local' : 'none');
 
 async function load(mode) {
   const vk = viewKey(getView());

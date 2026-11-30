@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Guest marks persist per player/profile; Discord sign-in imports marks, favorites and settings and synchronizes devices, with offline retry and RU/EN owner settings.
+
 - Market and Pets work when localStorage is unavailable; a failed page shows RU/EN recovery actions while navigation stays available.
 
 - Profile sections show RU/EN load errors with Retry, retain available content and retry failed requests when the network reconnects.

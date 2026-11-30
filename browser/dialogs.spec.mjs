@@ -38,6 +38,7 @@ test('mobile sheet postpones invitation; inert closed sheet does not postpone it
   await page.goto('/?player=Steve#/overview'); await checked;
   await page.locator('.bn-more').click();
   await expect(page.locator('.more-sheet')).toHaveClass(/open/);
+  await expect(page.locator('.more-sheet')).toBeInViewport();
   await page.clock.fastForward(16000);
   await expect(page.locator('.psv-invite-bg')).toHaveCount(0);
   await page.keyboard.press('Escape');

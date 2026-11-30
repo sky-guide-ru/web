@@ -41,7 +41,7 @@ async function loadServer(vk, v) {
  */
 export function useHiddenSteps(state) {
   const steps = state?.analysis?.roadmap || [];
-  const mode = me.guest ? 'local' : state?.view?.owner ? 'server' : 'none';
+  const mode = me.guest || state?.view?.owner ? 'local' : 'none';
   const v = useView();
   const vk = viewKey(v);
   const [local, setLocal] = useProfileStore(LOCAL_KEY, {});

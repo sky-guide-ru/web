@@ -1,3 +1,4 @@
+import { readLocal as readSetting, saveLocal as writeSetting } from '../storage.js';
 import { LOCALE } from '../i18n.js';
 // «История»: графики всех показателей профиля за сутки/неделю/месяц/год и «за это время ты получил».
 // Данные — /api/history (снимок раз в час; после 30 дней по дню, после года по неделе — server/history.js).
@@ -147,7 +148,7 @@ export default function HistoryCharts({ state, className = 'span-12', id }) {
   const m = state.member;
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
-  const [range, setRange] = useState(() => localStorage.getItem('sb-hist-range') || '7d');
+  const [range, setRange] = useState(() => readSetting('sb-hist-range') || '7d');
   const [group, setGroup] = useState('main');
   const [pick, setPick] = useState('nw');
   // Новая часовая точка приходит в /api/state (облегчённая история) — тогда и перезапрашиваем полную
@@ -171,7 +172,7 @@ export default function HistoryCharts({ state, className = 'span-12', id }) {
   }, [all, R.ms, now]);
   const ch = useMemo(() => changes(pts, metrics), [pts, metrics]);
   const byKey = Object.fromEntries(ch.map(c => [c.metric.key, c]));
-  const setR = id2 => { setRange(id2); try { localStorage.setItem('sb-hist-range', id2); } catch { /* приватный режим */ } };
+  const setR = id2 => { setRange(id2); try { writeSetting('sb-hist-range', id2); } catch { /* приватный режим */ } };
 
   // «За неделю ты получил»: самые заметные приросты (опыт скиллов/слееров, уровни, монеты)
   // Состояние — первым (может и упасть), дальше всё, что выросло: по относительному приросту

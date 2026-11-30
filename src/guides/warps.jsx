@@ -1,3 +1,5 @@
+import { onAccountChange } from '../accountSync.js';
+import { readLocal as readSetting, saveLocal as writeSetting } from '../storage.js';
 // Телепорты /warp в тексте сайта: плашка, которая знает, сработает ли команда у этого игрока.
 // - ✓ работает: место открыто всем или игрок отметил свиток;
 // - 🔒 нужен Travel Scroll: под текстом — где взять свиток и как дойти без него;
@@ -21,10 +23,11 @@ function load() {
   const k = profileKey(KEY);
   if (k === marksKey && marks) return marks;
   marksKey = k;
-  try { marks = JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch { marks = {}; }
+  try { marks = JSON.parse(readSetting(k) || '{}') || {}; } catch { marks = {}; }
   return marks;
 }
 onViewChange(() => { marks = null; emit(); });
+onAccountChange(() => { marks = null; emit(); });
 const subMarks = f => { subs.add(f); const off = subLex(f); return () => { subs.delete(f); off(); }; };
 const snap = () => `${ver}:${lexVersion()}`;
 
@@ -32,7 +35,7 @@ export function setScroll(warp, on) {
   const m = { ...load() };
   if (on) m[warp] = true; else delete m[warp];
   marks = m;
-  try { localStorage.setItem(marksKey, JSON.stringify(m)); } catch { /* браузер не даёт сохранить */ }
+  try { writeSetting(marksKey, JSON.stringify(m)); } catch { /* браузер не даёт сохранить */ }
   emit();
 }
 
