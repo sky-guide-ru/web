@@ -1,4 +1,3 @@
-import { readLocal } from '../storage.js';
 // «Рынок» → Auction House: предметы аукциона слева (поиск по-русски и по-английски, избранное, изменение за сутки),
 // справа — lowest BIN, вторая цена, настоящие продажи, варианты (звёзды, Recomb, редкость питомца) и график.
 // Адрес: #/market/ah:<ключ>, например #/market/ah:TITANIUM_TALISMAN или #/market/ah:HYPERION@5r.
@@ -6,7 +5,7 @@ import { readLocal } from '../storage.js';
 import { useState, useEffect, useMemo, lazy, Suspense, Fragment } from 'react';
 import { Card, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, api, ago, saveLocal } from '../api.js';
+import { coins, num, api, ago, saveLocal, readLocal } from '../api.js';
 import { useApp } from '../App.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import '../components/chart/chart.css';

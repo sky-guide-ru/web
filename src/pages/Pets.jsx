@@ -1,8 +1,7 @@
-import { readLocal } from '../storage.js';
 import { useMemo, useState } from 'react';
 import { Card, Progress, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { RARITY_COLOR, RARITY_RU, saveLocal, usePart } from '../api.js';
+import { RARITY_COLOR, RARITY_RU, saveLocal, readLocal, usePart } from '../api.js';
 import { useApp } from '../App.jsx';
 import { PetScoreCard, TamingCard } from './PetScore.jsx';
 

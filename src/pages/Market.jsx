@@ -1,4 +1,3 @@
-import { readLocal } from '../storage.js';
 import { LOCALE } from '../i18n.js';
 // Раздел «Рынок»: переключатель Bazaar / Auction House (аукцион — MarketAuction.jsx).
 // Bazaar: товары слева (поиск по-русски, избранное, изменение за сутки), справа — биржевой график
@@ -7,7 +6,7 @@ import { LOCALE } from '../i18n.js';
 import { useState, useEffect, useMemo, useRef, lazy, Suspense, Fragment } from 'react';
 import { Card, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, api, ago, saveLocal } from '../api.js';
+import { coins, num, api, ago, saveLocal, readLocal } from '../api.js';
 import { useApp } from '../App.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import '../components/chart/chart.css';
