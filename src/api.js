@@ -1,3 +1,6 @@
+import { favoriteList } from './accountCodec.js';
+import { accountContext, onAccountChange, setAccountContext, syncAccount } from './accountSync.js';
+import { localEntries, writeLocalRaw } from './storage.js';
 import { LOCALE, EN } from './i18n.js';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { onBuild } from './update.js';
@@ -16,7 +19,7 @@ function readMe() {
     if (!raw) return null;
     const j = JSON.parse(decodeURIComponent(raw.slice(6)));
     if (j?.g) return { guest: true, name: null, role: 'guest', admin: false, profile: '' }; // гость без входа: смотрит профили по нику
-    return j?.n ? { name: j.n, role: j.r, admin: j.r === 'admin', viewer: j.r === 'viewer', profile: j.p || '', local: !!j.l } : null;
+    return j?.n ? { name: j.n, role: j.r, admin: j.r === 'admin', viewer: j.r === 'viewer', profile: j.p || '', uuid: j.u || null, publicAccount: !!j.d, local: !!j.l } : null;
   } catch { return null; }
 }
 // Без cookie считаем владельцем только на самом ПК (dev-режим); где угодно ещё — гость с пустыми данными
@@ -27,7 +30,7 @@ export const me = readMe() || (LOCAL ? { name: null, role: 'admin', admin: true,
 // Кто уже входил в этом браузере, видит её и после выхода; остальные входят по прямому адресу /login.
 const SIGNED_KEY = 'sb-signed-in';
 try { if (me.name && !LOCAL) localStorage.setItem(SIGNED_KEY, '1'); } catch { /* ignore */ }
-export const showLogin = (() => { try { return localStorage.getItem(SIGNED_KEY) === '1'; } catch { return false; } })();
+export const showLogin = true;
 
 // В этом браузере вошёл другой человек — его выбор игрока, избранное, кэш профиля и отметки не должны достаться следующему
 const PER_USER_KEYS = ['sb-view', 'sb-owner', 'sb-state-cache', 'sb-state-cache-en', 'sb-favorites', 'sb-roadmap-done', 'sb-roadmap-hide-done', 'sb-farming-fortune', 'sb-compare'];
@@ -81,24 +84,29 @@ export function setView(v) {
   viewListeners.forEach(f => f(next));
 }
 export function getFavorites() {
-  try { const f = JSON.parse(localStorage.getItem(FAVS_KEY) || 'null'); return Array.isArray(f) ? f : DEFAULT_FAVORITES; } catch { return DEFAULT_FAVORITES; }
+  try { const f = JSON.parse(readLocal(FAVS_KEY) || 'null'); return favoriteList(f); } catch { return DEFAULT_FAVORITES; }
 }
-export function saveFavorites(list) { saveLocal(FAVS_KEY, JSON.stringify(list.slice(0, 30))); }
+export function saveFavorites(list) { saveLocal(FAVS_KEY, JSON.stringify(favoriteList(list))); }
 
 /**
  * Ключ браузерного хранилища для данных конкретного профиля («сделано» в плане, Farming Fortune, Bits).
  * Свой профиль — старый ключ (отметки не теряются), чужой — с ником и профилем: отметки владельца не прячут шаги соседа.
  */
-export const profileKey = (base, v = currentView) => (v ? `${base}@${viewKey(v)}` : base);
+export const profileKey = (base, v = currentView) => {
+  const context = accountContext();
+  return context?.view === viewKey(v) ? `${base}@${context.player}/${context.profile}` : v ? `${base}@${viewKey(v)}` : base;
+};
 function readStored(key, init) {
-  try { const s = localStorage.getItem(key); return s == null ? init : JSON.parse(s); } catch { return init; }
+  try { const s = readLocal(key); return s == null ? init : JSON.parse(s); } catch { return init; }
 }
 /** useState, который хранится отдельно для каждого открытого профиля и перечитывается при переключении */
 export function useProfileStore(base, init) {
   const v = useView();
+  const [, refresh] = useState(0);
+  useEffect(() => onAccountChange(() => refresh(n => n + 1)), []);
   const key = profileKey(base, v);
   const [st, setSt] = useState(() => ({ key, val: readStored(key, init) }));
-  const val = st.key === key ? st.val : readStored(key, init);
+  const val = readStored(key, st.key === key ? st.val : init);
   useEffect(() => { if (st.key !== key) setSt({ key, val: readStored(key, init) }); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = x => { setSt({ key, val: x }); saveLocal(key, JSON.stringify(x)); };
   return [val, set];
@@ -158,6 +166,44 @@ function writeStateCache(s) {
 }
 
 // Подписка на живые обновления (SSE) + перезагрузка состояния
+async function prepareAccount(state, asked) {
+  const player = String(state.player?.name || state.member?.name || getView()?.player || me.name || '').toLowerCase();
+  const profile = String(state.member.profileId).replace(/-/g, '').toLowerCase();
+  const user = me.guest ? null : String(me.uuid || me.name).replace(/-/g, '').toLowerCase();
+  const self = !me.guest && !!state.view?.owner;
+  const next = { player, profile, user, self, owner: me.name?.toLowerCase() || null, view: asked };
+  if (JSON.stringify(accountContext()) === JSON.stringify(next)) return syncAccount();
+  const oldSuffix = getView() ? `@${viewKey(getView())}` : '';
+  for (const [key, value] of Object.entries(localEntries())) {
+    const base = key.split('@')[0];
+    if (!/^sb-(daily-marks|fairy-marks|rift-marks|roadmap-done|roadmap-hide-done|purchase-cart|hero-bg|plan-interests|warp-scrolls|farming-[a-z-]+|bits|fame|mine-hidden|cart-budget|forge-ticks|returning-closed)$/.test(base)) continue;
+    if (key !== base + oldSuffix) continue;
+    const canonical = `${base}@${player}/${profile}`;
+    if (readLocal(canonical) == null) writeLocalRaw(canonical, value);
+  }
+  if (self && !readLocal(`sb-sync-legacy@${user}/${profile}`)) {
+    try {
+      const [fairy, rift, hidden, cart, hero] = await Promise.all(['/collectibles/marks', '/rift/marks', '/roadmap/hidden', '/roadmap/cart', '/hero-bg'].map(path => api(path, { signal: AbortSignal.timeout(5000) })));
+      if (asked !== viewKey(getView())) return;
+      const primary = String(state.profiles?.find(p => p.selected)?.id || profile).replace(/-/g, '').toLowerCase();
+      const claimResponse = await fetch('/v1/account/preferences', { method: 'PUT', signal: AbortSignal.timeout(8000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ importing: true, entries: {}, legacyProfile: primary }) });
+      if (!claimResponse.ok) throw new Error('legacy claim failed');
+      const claim = await claimResponse.json();
+      if (asked !== viewKey(getView())) return;
+      const old = { ...(claim.legacySoulsProfile === profile ? { 'sb-fairy-marks': fairy.fairy || {}, 'sb-rift-marks': rift } : {}), 'sb-roadmap-done': hidden.hidden || {}, 'sb-purchase-cart': cart.cart || {}, 'sb-hero-bg': { preset: hero.preset, custom: hero.custom } };
+      for (const [base, value] of Object.entries(old)) {
+        const key = `${base}@${player}/${profile}`;
+        const merge = (a, b) => a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)
+          ? Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(k => [k, k in b ? merge(a[k], b[k]) : a[k]])) : b;
+        let local; try { local = JSON.parse(readLocal(key)); } catch { /* use server copy */ }
+        writeLocalRaw(key, JSON.stringify(local == null ? value : merge(value, local)));
+      }
+      if (!cart.pending) writeLocalRaw(`sb-sync-legacy@${user}/${profile}`, '1');
+    } catch { /* do not mark migration complete; retry on the next load */ }
+  }
+  if (asked === viewKey(getView())) await setAccountContext(next);
+}
+
 export function useLiveState() {
   // Последнее состояние кэшируется в браузере: сайт показывает профиль мгновенно при открытии
   // и остаётся полезным, даже если сервер на ПК выключен (индикатор в шапке пишет, насколько данные старые)
@@ -172,9 +218,11 @@ export function useLiveState() {
   const load = useCallback(() => {
     const asked = viewKey(getView());
     return api('/state')
-      .then(s => {
+      .then(async s => {
         if (asked !== viewKey(getView())) return; // пока грузилось, переключились на другого игрока
         if (s.errorCode === 'PASSIVE') return; // вкладка в фоне, профиль ещё не загружен: спросим, когда её откроют
+        if (s.member?.profileId) await prepareAccount(s, asked);
+        if (asked !== viewKey(getView())) return;
         // Сервер только запускается (или первый запрос к Hypixel упал) и профиля ещё нет —
         // держим профиль из кэша, но показываем настоящий статус сервера
         setState(prev => (!s.member && prev?.fromCache && prev._vk === asked ? { ...prev, status: s.status, error: s.error } : { ...s, _vk: asked }));

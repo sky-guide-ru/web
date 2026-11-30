@@ -1,7 +1,9 @@
+import { fairyWithMarks } from '../manualMarks.js';
+import { AccountNotice } from '../components/AccountNotice.jsx';
 // Гайд «Души и коллекции»: Fairy Souls по островам с маршрутом и отметками, контакты Abiphone,
 // песни арфы Melody и сводка Enigma Souls (подробно — в гайде «Рифт»). Остальные секции — общим рендером.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api.js';
+import { useProfileStore, me } from '../api.js';
 import { Card, Progress } from '../components/ui.jsx';
 import { GuideHero, NextSteps, Section } from './parts.jsx';
 import { Rich } from './Rich.jsx';
@@ -202,22 +204,17 @@ function Enigma({ e }) {
 const REPLACED = /^(Fairy Souls по островам|Недостающие контакты Abiphone|Контакты Abiphone|Песни арфы|Enigma Souls)/;
 
 export default function Collectibles({ guide: initial, state }) {
-  const [guide, setGuide] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  useEffect(() => setGuide(initial), [initial]);
-  const readOnly = state?.view?.self === false; // чужой профиль: отмечать нельзя
-  const onMark = async (ids, value) => {
-    setBusy(true); setErr('');
-    try {
-      await api('/collectibles/marks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'fairy', ids, value }) });
-      setGuide(await api('/guides/collectibles'));
-    } catch (e) {
-      setErr(/Ошибка \d|fetch/i.test(e.message) ? 'Отметка не сохранилась: сервер не отвечает' : e.message);
-    }
-    setBusy(false);
+  const [marks, setMarks] = useProfileStore('sb-fairy-marks', {});
+  const guide = initial;
+  const busy = false, err = '';
+  const readOnly = !me.guest && !state?.view?.owner;
+  const onMark = (ids, value) => {
+    if (readOnly) return;
+    const next = { ...(marks || {}) };
+    for (const id of Array.isArray(ids) ? ids : [ids]) next[id] = !!value;
+    setMarks(next);
   };
-  const c = guide.collect;
+  const c = guide.collect && { ...guide.collect, fairy: fairyWithMarks(guide.collect.fairy, marks || {}) };
   const sections = (guide.sections || []).filter(s => !REPLACED.test(s.title));
   return (
     <>
@@ -233,6 +230,7 @@ export default function Collectibles({ guide: initial, state }) {
       </GuideHero>
       <NextSteps guide={guide} />
       {err && <div className="card warn-card span-12" role="alert">{err}</div>}
+      <AccountNotice />
       {c && <Fairy f={c.fairy} onMark={onMark} busy={busy} readOnly={readOnly} />}
       {c && <div className="collect-pair"><Harp h={c.harp} /><Enigma e={c.enigma} /></div>}
       {c && <Abiphone a={c.abiphone} />}

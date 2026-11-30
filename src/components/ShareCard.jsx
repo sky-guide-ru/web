@@ -1,3 +1,4 @@
+import { readLocal as readSetting, saveLocal as writeSetting } from '../storage.js';
 import { closeOnEscape } from '../dialogs.js';
 import { LOCALE } from '../i18n.js';
 // Карточка профиля для Discord/ВК/Telegram: картинка 1200×630 рисуется прямо в браузере (canvas),
@@ -154,17 +155,17 @@ export default function ShareCard({ name, member, analysis, onClose }) {
   const [msg, setMsg] = useState(null); // { text, ok }
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(true); // картинка перерисовывается: пока не готова, не отдаём старую
-  const [theme, setTheme] = useState(() => { try { const t = localStorage.getItem(THEME_KEY); return THEMES[t] ? t : DEFAULT_THEME; } catch { return DEFAULT_THEME; } });
+  const [theme, setTheme] = useState(() => { try { const t = readSetting(THEME_KEY); return THEMES[t] ? t : DEFAULT_THEME; } catch { return DEFAULT_THEME; } });
   const [share] = useState(canShareFiles);
   const [copyOk] = useState(canCopy);
   // Плитки: «авто» — самые сильные стороны игрока, или свой список (до 9), он запоминается
   const pool = useMemo(() => shareTiles(member, analysis), [member, analysis]);
-  const [custom, setCustom] = useState(() => { try { const v = JSON.parse(localStorage.getItem(TILES_KEY)); return Array.isArray(v) ? v : null; } catch { return null; } });
+  const [custom, setCustom] = useState(() => { try { const v = JSON.parse(readSetting(TILES_KEY)); return Array.isArray(v) ? v : null; } catch { return null; } });
   const auto = useMemo(() => autoPick(pool), [pool]);
   const byId = useMemo(() => Object.fromEntries(pool.map(t => [t.id, t])), [pool]);
   const picked = (custom || auto).filter(id => byId[id]).slice(0, MAX_TILES);
   const tiles = picked.map(id => byId[id]);
-  const saveCustom = v => { setCustom(v); try { v ? localStorage.setItem(TILES_KEY, JSON.stringify(v)) : localStorage.removeItem(TILES_KEY); } catch { /* */ } };
+  const saveCustom = v => { setCustom(v); try { v ? writeSetting(TILES_KEY, JSON.stringify(v)) : writeSetting(TILES_KEY, null); } catch { /* */ } };
   const toggle = id => {
     if (picked.includes(id)) { if (picked.length > 1) saveCustom(picked.filter(x => x !== id)); }
     else if (picked.length < MAX_TILES) saveCustom([...picked, id]);
@@ -200,7 +201,7 @@ export default function ShareCard({ name, member, analysis, onClose }) {
 
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 4500); return () => clearTimeout(t); }, [msg]);
 
-  const pickTheme = t => { setTheme(t); try { localStorage.setItem(THEME_KEY, t); } catch { /* */ } };
+  const pickTheme = t => { setTheme(t); try { writeSetting(THEME_KEY, t); } catch { /* */ } };
   const file = `${name}-${member.profileName}.png`;
   const blob = () => new Promise(res => ref.current.toBlob(res, 'image/png'));
   const download = async () => {

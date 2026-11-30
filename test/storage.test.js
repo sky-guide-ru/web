@@ -13,6 +13,6 @@ test('storage defaults cover missing keys, denied reads/writes and denied proper
   assert.equal(readLocal('set', 'fallback'), 'fallback');
   assert.doesNotThrow(() => saveLocal('set', 'new value'));
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
-  assert.equal(readLocal('set', ''), '');
+  assert.equal(readLocal('set', ''), 'new value', 'denied storage keeps the current tab usable');
   assert.doesNotThrow(() => saveLocal('set', 'new value'));
 });

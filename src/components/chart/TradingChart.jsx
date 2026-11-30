@@ -1,3 +1,4 @@
+import { readLocal as readSetting, saveLocal as writeSetting } from '../../storage.js';
 import { topDialog } from '../../dialogs.js';
 import { LOCALE } from '../../i18n.js';
 // Биржевой график товара Bazaar для раздела «Рынок»: управление как на биржах.
@@ -44,7 +45,7 @@ const C = { up: '#62d14b', down: '#ff7d6b', buy: '#7cc8ff', sell: '#ffd25a', tex
 
 function loadSettings() {
   try {
-    const s = JSON.parse(localStorage.getItem(SETTINGS) || '{}');
+    const s = JSON.parse(readSetting(SETTINGS) || '{}');
     return { ...DEFAULTS, ...s, ind: { ...DEFAULTS.ind, ...s.ind }, p: { ...DEFAULTS.p, ...s.p } };
   } catch { return DEFAULTS; }
 }
@@ -132,10 +133,10 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
   const [tool, setTool] = useState(null); // 'h' | 't'
   const [pend, setPend] = useState(null); // первая точка линии тренда
   const [full, setFull] = useState(false);
-  const [youngOff, setYoungOff] = useState(() => { try { return localStorage.getItem('sb-chart-young-off') === '1'; } catch { return false; } });
+  const [youngOff, setYoungOff] = useState(() => { try { return readSetting('sb-chart-young-off') === '1'; } catch { return false; } });
   const drawKey = `sb-chart-draw:${id}`;
-  const [draw, setDraw] = useState(() => { try { return JSON.parse(localStorage.getItem(drawKey) || '[]'); } catch { return []; } });
-  useEffect(() => { try { setDraw(JSON.parse(localStorage.getItem(`sb-chart-draw:${id}`) || '[]')); } catch { setDraw([]); } }, [id]);
+  const [draw, setDraw] = useState(() => { try { return JSON.parse(readSetting(drawKey) || '[]'); } catch { return []; } });
+  useEffect(() => { try { setDraw(JSON.parse(readSetting(`sb-chart-draw:${id}`) || '[]')); } catch { setDraw([]); } }, [id]);
   const saveDraw = list => { setDraw(list); saveLocal(drawKey, JSON.stringify(list)); };
 
   const wrap = useRef(null), box = useRef(null), chart = useRef(null), ser = useRef({ list: [], lines: [], draws: [] });
@@ -478,7 +479,7 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
       {!youngOff && data?.candles?.length > 0 && data.candles.length < 30 && ['1m', '5m', '15m', '30m'].includes(tf) && (
         <div className="tc-note">
           <span>Мелкие свечи копятся с {timeLabel(data.candles[0][0], '1m')}, раньше сайт цены не записывал. Прошлые дни есть на <button type="button" className="link-btn" onClick={() => set({ tf: '1h' })}>часовом графике</button>.</span>
-          <button type="button" className="x-btn" aria-label="Скрыть подсказку" title="Скрыть подсказку" onClick={() => { setYoungOff(true); try { localStorage.setItem('sb-chart-young-off', '1'); } catch { /* приватный режим */ } }}>×</button>
+          <button type="button" className="x-btn" aria-label="Скрыть подсказку" title="Скрыть подсказку" onClick={() => { setYoungOff(true); try { writeSetting('sb-chart-young-off', '1'); } catch { /* приватный режим */ } }}>×</button>
         </div>
       )}
       <div className="tc-stage" style={full ? undefined : { height }}>

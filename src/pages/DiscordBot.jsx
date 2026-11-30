@@ -1,3 +1,4 @@
+import DiscordLoginSettings from '../components/DiscordLoginSettings.jsx';
 // Раздел «Discord-бот» — только владельцу: каналы, роли и включение функций бота без консоли и .env.
 // Списки каналов и ролей бот берёт с сервера Discord сам; каждая правка сохраняется и действует сразу.
 // Секреты (токен и ключи) сюда не приходят: сервер отдаёт только «задан / не задан».
@@ -139,11 +140,12 @@ export default function DiscordBot() {
     return bad.length ? `Не ушло — ${bad.join('; ')}` : `Пробное сообщение ушло во все места (${r.length}). Бот удалит их через 20 секунд`;
   });
 
-  if (err) return <div className="card warn-card">{err}</div>;
-  if (!d) return <div className="muted small"><div className="spinner" /> Читаю настройки бота…</div>;
+  if (err) return <><DiscordLoginSettings /><div className="card warn-card">{err}</div></>;
+  if (!d) return <><DiscordLoginSettings /><div className="muted small"><div className="spinner" /> Читаю настройки бота…</div></>;
 
   return (
     <div className="db-page">
+      <DiscordLoginSettings />
       <p className="muted db-sub">Каналы, роли и включение функций. Списки бот берёт со своего сервера Discord, изменения применяются сразу, без перезапуска и без консоли.</p>
 
       <section className="card db-bot">
@@ -170,7 +172,7 @@ export default function DiscordBot() {
       <section className="db-env">
         <h3>Остаётся в файле сервера</h3>
         <div className="muted small">Секреты на страницу не попадают: видно только, задан ключ или нет. Их вписывают один раз при установке.</div>
-        <ul>{d.secrets.map(s => <li key={s.k}><span>{s.label}</span><span className={`db-pill ${s.set ? 'ok' : 'bad'}`}>{s.set ? 'задан' : 'не задан'}</span></li>)}</ul>
+        <ul>{d.secrets.filter(s => s.k !== 'clientSecret').map(s => <li key={s.k}><span>{s.label}</span><span className={`db-pill ${s.set ? 'ok' : 'bad'}`}>{s.set ? 'задан' : 'не задан'}</span></li>)}</ul>
       </section>
 
       <div className="db-save" role="status" aria-live="polite">

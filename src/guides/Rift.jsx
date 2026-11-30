@@ -1,7 +1,9 @@
+import { riftWithMarks } from '../manualMarks.js';
+import { AccountNotice } from '../components/AccountNotice.jsx';
 import { LOCALE } from '../i18n.js';
 // Гайд по Рифту: шапка, шаги, полоса зон, обозреватель Enigma Souls с ручными отметками, остальные секции.
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../api.js';
+import { useProfileStore, me } from '../api.js';
 import { Card, Progress } from '../components/ui.jsx';
 import { GuideHero, NextSteps, Section } from './parts.jsx';
 import { Rich } from './Rich.jsx';
@@ -37,7 +39,7 @@ function AreaStrip({ areas, current, active, onPick }) {
   );
 }
 
-function Souls({ rift, onMark, busy }) {
+function Souls({ rift, onMark, busy, readOnly }) {
   const [area, setArea] = useState(null);
   const [show, setShow] = useState('left');
   const list = useMemo(() => rift.souls
@@ -70,9 +72,9 @@ function Souls({ rift, onMark, busy }) {
               <div className="small"><Rich text={s.hint} /></div>
               <div className="rift-soul-foot">
                 {s.pos && <button className="chip tiny" title="Скопировать координаты" onClick={() => copy(s.pos.split(':').join(' '))}><Ico name="pin" size={13} /> {s.pos.split(':').join(' ')}</button>}
-                {s.status !== 'found' && <button className="chip tiny" disabled={busy} onClick={() => onMark(s.id, true)}>Найдена</button>}
-                {s.marked && <button className="chip tiny" disabled={busy} onClick={() => onMark(s.id, null)}>Сбросить</button>}
-                {s.status === 'maybe' && <button className="chip tiny" disabled={busy} onClick={() => onMark(s.id, false)}>Нет</button>}
+                {s.status !== 'found' && <button className="chip tiny" disabled={busy || readOnly} onClick={() => onMark(s.id, true)}>Найдена</button>}
+                {s.marked && <button className="chip tiny" disabled={busy || readOnly} onClick={() => onMark(s.id, null)}>Сбросить</button>}
+                {s.status === 'maybe' && <button className="chip tiny" disabled={busy || readOnly} onClick={() => onMark(s.id, false)}>Нет</button>}
               </div>
             </div>
           ))}
@@ -82,23 +84,12 @@ function Souls({ rift, onMark, busy }) {
   );
 }
 
-export default function Rift({ guide: initial }) {
-  const [guide, setGuide] = useState(initial);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  useEffect(() => setGuide(initial), [initial]);
-  const onMark = async (id, value) => {
-    setBusy(true); setErr('');
-    try {
-      await api('/rift/marks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, value }) });
-      setGuide(await api('/guides/rift'));
-    } catch (e) {
-      // Чужой профиль (друг открыл профиль владельца) или сервер недоступен — говорим, почему отметка не сохранилась
-      setErr(/Ошибка \d|fetch/i.test(e.message) ? 'Отметка не сохранилась: сервер не отвечает' : e.message);
-    }
-    setBusy(false);
-  };
-  const r = guide.rift;
+export default function Rift({ guide: initial, state }) {
+  const [marks, setMarks] = useProfileStore('sb-rift-marks', {});
+  const guide = initial, busy = false, err = '';
+  const readOnly = !me.guest && !state?.view?.owner;
+  const onMark = (id, value) => { if (!readOnly) setMarks({ ...(marks || {}), [id]: value }); };
+  const r = guide.rift && riftWithMarks(guide.rift, marks || {}, state?.member?.rift?.foundSouls || []);
   // Таблица недостающих душ заменена интерактивным списком
   const sections = (guide.sections || []).filter(s => !s.title.startsWith('Недостающие Enigma Souls'));
   return (
@@ -116,7 +107,8 @@ export default function Rift({ guide: initial }) {
       </GuideHero>
       <NextSteps guide={guide} />
       {err && <div className="card warn-card span-12" role="alert">{err}</div>}
-      {r && <Souls rift={r} onMark={onMark} busy={busy} />}
+      <AccountNotice />
+      {r && <Souls rift={r} onMark={onMark} busy={busy} readOnly={readOnly} />}
       {sections.map((s, i) => <Section key={i} s={s} />)}
     </>
   );

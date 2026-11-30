@@ -1,3 +1,4 @@
+import { Rich } from './guides/Rich.jsx';
 import { PageBoundary } from './components/PageBoundary.jsx';
 import { BASE, EN, stripLang, LOCALE } from './i18n.js';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
@@ -224,7 +225,7 @@ function Account() {
     const size = me.name.length > 14 ? 'xlong' : me.name.length > 11 ? 'long' : '';
     return (
       <div className="acct">
-        <a href="/account" className="acct-main" title={me.admin ? 'Пароль и аккаунты друзей' : 'Сменить пароль'}>
+        <a href={me.publicAccount ? (EN ? '/en/' : '/') : '/account'} className="acct-main" title={me.publicAccount ? 'Ваш аккаунт Discord' : me.admin ? 'Пароль и аккаунты друзей' : 'Сменить пароль'}>
           <span className="acct-ava"><Ico name="user" size={18} /><img src={`/api/head/${encodeURIComponent(me.name)}?size=64`} alt="" width={30} height={30} onError={e => { e.currentTarget.style.display = 'none'; }} /></span>
           <span className="acct-text">
             <b className={`acct-name ${size}`}>{me.name}</b>
@@ -240,9 +241,9 @@ function Account() {
     );
   }
   if (me.guest && showLogin) return (
-    <a href={EN ? '/login?next=%2Fen%2F' : '/login'} className="acct acct-main acct-login" title="Вход по нику и паролю сайта">
+    <a href={`/login?lang=${EN ? 'en' : 'ru'}&next=${encodeURIComponent(location.pathname + location.search + location.hash)}`} className="acct acct-main acct-login" title="Войти">
       <span className="acct-ava"><Ico name="login" size={18} /></span>
-      <span className="acct-text"><b className="acct-name">Войти</b><span className="acct-sub">ник и пароль сайта</span></span>
+      <span className="acct-text"><b className="acct-name">Войти</b><span className="acct-sub"><Rich text="Войти через Discord" /></span></span>
     </a>
   );
   return null;
@@ -391,7 +392,7 @@ export default function App() {
             })()}
             <div className="page" key={P.id + viewKey(view) + pulse * 0}>
               <PageBoundary resetKey={`${page}/${sub || ''}/${viewKey(view)}`}><Suspense fallback={<PageSkeleton />}>
-              {landing ? <Landing /> : P.free ? <P.C state={state} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <P.C state={state} sub={sub} /> : offline && !state ? (
+              {landing ? <Landing /> : !me.guest && !state && !offline ? <PageSkeleton /> : P.free ? <P.C state={state} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <P.C state={state} sub={sub} /> : offline && !state ? (
                 <div className="card warn-card">
                   <h3>Сервер трекера не отвечает</h3>
                   <p>Проверь, что на ПК запущен <code>npm start</code> (или туннель/Render, если открываешь с телефона). Сайт сам подключится, как только сервер вернётся.</p>

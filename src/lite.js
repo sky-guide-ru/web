@@ -1,3 +1,5 @@
+import { onAccountChange } from './accountSync.js';
+import { readLocal as readSetting, saveLocal as writeSetting } from './storage.js';
 import { useSyncExternalStore } from 'react';
 
 // Облегчённый режим: без анимированного фона, бесконечных анимаций, размытий, объёмных голов и живой 3D-модели.
@@ -10,7 +12,7 @@ export const LITE_KEY = 'sb-lite';
 export const SLOW_KEY = 'sb-lite-slow';
 const SLOW_TTL = 3 * 24 * 3600_000;
 export function slowMarked() {
-  try { const t = Number(localStorage.getItem(SLOW_KEY)); return t > 0 && Date.now() - t < SLOW_TTL; } catch { return false; }
+  try { const t = Number(readSetting(SLOW_KEY)); return t > 0 && Date.now() - t < SLOW_TTL; } catch { return false; }
 }
 
 // Слабое или мобильное устройство. Логика совпадает со скриптом в client/index.html (там — без модулей, до загрузки сайта)
@@ -26,7 +28,7 @@ export function autoLite(w = window) {
 }
 
 export function litePref() {
-  try { const v = localStorage.getItem(LITE_KEY); return v === 'on' || v === 'off' ? v : 'auto'; } catch { return 'auto'; }
+  try { const v = readSetting(LITE_KEY); return v === 'on' || v === 'off' ? v : 'auto'; } catch { return 'auto'; }
 }
 export const liteFor = pref => (pref === 'on' ? true : pref === 'off' ? false : autoLite());
 
@@ -37,7 +39,7 @@ export const isLite = () => current;
 let version = 0; // меняется при любом выборе в переключателе, даже если режим остался тем же (сам → включён)
 
 export function setLitePref(pref) {
-  try { if (pref === 'auto') localStorage.removeItem(LITE_KEY); else localStorage.setItem(LITE_KEY, pref); } catch { /* приватный режим */ }
+  try { if (pref === 'auto') writeSetting(LITE_KEY, null); else writeSetting(LITE_KEY, pref); } catch { /* приватный режим */ }
   current = liteFor(pref);
   version++;
   document.documentElement.classList.toggle('lite', current);
@@ -77,7 +79,7 @@ export async function watchSlowRendering({ firstDelay = 5000, gap = 8000 } = {})
     if (median(gaps) > SLOW_FRAME_MS) slowRuns++; else return false;
   }
   if (slowRuns < 2 || !still()) return false;
-  try { localStorage.setItem(SLOW_KEY, String(Date.now())); } catch { /* приватный режим: включим только до перезагрузки */ }
+  try { writeSetting(SLOW_KEY, String(Date.now())); } catch { /* приватный режим: включим только до перезагрузки */ }
   current = true;
   version++;
   document.documentElement.classList.add('lite');
@@ -96,3 +98,6 @@ export function useLitePref() {
   const lite = useLite();
   return { pref: litePref(), lite, auto: autoLite(), slow: slowMarked(), set: setLitePref };
 }
+
+let appliedPreference = litePref();
+onAccountChange(() => { const next = litePref(); if (next !== appliedPreference) { appliedPreference = next; setLitePref(next); } });

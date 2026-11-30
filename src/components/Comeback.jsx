@@ -1,3 +1,4 @@
+import { AccountNotice } from './AccountNotice.jsx';
 // Блоки «Обзора»: «С возвращением» (перерыв в игре 30+ дней) и «Дела на сегодня» (отметки по профилю).
 import { useEffect, useState } from 'react';
 import { Card } from './ui.jsx';
@@ -80,7 +81,7 @@ function manualState(i, marks, d, now) {
   return ready > now ? { done: true, ready } : { done: false, ready: null };
 }
 
-export function Dailies({ d }) {
+export function Dailies({ d, readOnly = false }) {
   const [marks, setMarks] = useProfileStore('sb-daily-marks', {});
   if (!d?.items?.length) return d?.mining ? <MiningEventRow card /> : null;
   const now = Date.now();
@@ -92,6 +93,7 @@ export function Dailies({ d }) {
   return (
     <Card className="span-12 dailies" news="dailies" title="Дела на сегодня"
       right={<span className="muted small">{done}/{items.length} · новый день в {timeOf(d.next)}</span>}>
+      <AccountNotice />
       <div className="daily-row">
         {items.map(i => {
           const body = (
@@ -103,7 +105,7 @@ export function Dailies({ d }) {
           // Ручную отметку нельзя класть внутрь ссылки: плитка — блок с кнопкой, ссылка — на названии
           if (i.manual) return (
             <div key={i.id} className={`daily manual ${i.done ? 'done' : ''}`}>
-              <button type="button" className="daily-check" aria-pressed={i.done} title={i.done ? 'Снять отметку' : 'Отметить: сделано'} aria-label={`${i.title}: ${i.done ? 'снять отметку' : 'отметить, что сделано'}`} onClick={() => toggle(i)}>{i.done ? '✓' : ''}</button>
+              <button type="button" className="daily-check" aria-pressed={i.done} title={i.done ? 'Снять отметку' : 'Отметить: сделано'} aria-label={`${i.title}: ${i.done ? 'снять отметку' : 'отметить, что сделано'}`} disabled={readOnly} onClick={() => toggle(i)}>{i.done ? '✓' : ''}</button>
               <a className="daily-link" href={i.href || '#/guides'} onClick={i.anchor ? e => { e.preventDefault(); openNewsLink(i.href.replace(/^#\//, ''), i.anchor); } : undefined}>{body}</a>
             </div>
           );

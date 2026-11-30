@@ -39,7 +39,7 @@ export async function compressImage(file, { maxW = 1600, maxH = 600, quality = 0
  * @returns {{ preset: string, custom: string|null, mode: 'server'|'local'|'none', setPreset, setCustom, busy: boolean, error: string }}
  */
 export function useHeroBg(state) {
-  const mode = me.guest ? 'local' : state?.view?.owner ? 'server' : 'none';
+  const mode = me.guest || state?.view?.owner ? 'local' : 'none';
   const vk = viewKey(useView());
   const [local, setLocal] = useProfileStore(LOCAL_KEY, {});
   const [srv, setSrv] = useState({ vk: null, preset: 'night', custom: null });
