@@ -4,10 +4,8 @@ import { onBuild } from './update.js';
 
 const checkBuild = () => fetch('/api/version').then(r => (r.ok ? r.json() : null)).then(v => v && onBuild(v.build)).catch(() => {});
 
-// localStorage может быть недоступен (приватный режим, переполнен) — сохранение не должно ронять страницу
-export function saveLocal(key, value) {
-  try { localStorage.setItem(key, value); } catch { /* не сохранилось — не страшно */ }
-}
+import { readLocal, saveLocal } from './storage.js';
+export { readLocal, saveLocal };
 
 // ---------- Кто вошёл ----------
 // Сервер кладёт ник в читаемую cookie sb_me при загрузке страницы (вход — по нику и паролю сайта).

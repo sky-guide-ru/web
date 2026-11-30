@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Market and Pets work when localStorage is unavailable; a failed page shows RU/EN recovery actions while navigation stays available.
+
 - Profile sections show RU/EN load errors with Retry, retain available content and retry failed requests when the network reconnects.
 
 - Survey invitations wait for visible dialogs to close; Escape dismisses only the upper dialog and preserves an open feedback draft.

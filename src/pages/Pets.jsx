@@ -2,7 +2,7 @@ import { PartStatus } from '../components/PartStatus.jsx';
 import { useMemo, useState } from 'react';
 import { Card, Progress, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { RARITY_COLOR, RARITY_RU, saveLocal, usePart } from '../api.js';
+import { RARITY_COLOR, RARITY_RU, saveLocal, readLocal, usePart } from '../api.js';
 import { useApp } from '../App.jsx';
 import { PetScoreCard, TamingCard } from './PetScore.jsx';
 
@@ -21,7 +21,7 @@ export default function Pets({ state }) {
   const scorePart = usePart(state, 'petScore', state.analysis?.petScore);
   const ps = scorePart.data; // Pet Score и Taming — отдельным куском
   const [q, setQ] = useState('');
-  const [sort, setSortRaw] = useState(() => localStorage.getItem(SORT_KEY) || 'level');
+  const [sort, setSortRaw] = useState(() => readLocal(SORT_KEY) || 'level');
   const [onlyGrow, setOnlyGrow] = useState(false);
   const setSort = v => { setSortRaw(v); saveLocal(SORT_KEY, v); };
   const maxed = pets.filter(p => p.level >= p.maxLevel).length;
