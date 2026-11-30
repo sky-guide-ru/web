@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 import { useEffect, useRef, useState } from 'react';
 import { NewsBadge } from './NewsPopup.jsx';
 
@@ -39,7 +40,7 @@ export default function BottomNav({ pages, current, prefetch, badges = {}, child
   useEffect(() => { setOpen(false); }, [current]);
   useEffect(() => {
     if (!open) return;
-    const k = e => { if (e.key === 'Escape') setOpen(false); };
+    const k = e => { closeOnEscape(e, sheet.current, () => setOpen(false)); };
     const f = () => setOpen(false);
     addEventListener('keydown', k); addEventListener('popstate', f);
     // Фокус в лист: с клавиатуры и читалкой экрана сразу попадаешь к разделам

@@ -1,7 +1,8 @@
+import { closeOnEscape } from '../dialogs.js';
 // «Опрос» — плавающая кнопка внизу слева (как кнопка советчика справа) и окно опроса поверх страницы.
 // Раздела в меню нет, чтобы не перегружать его. Открыть из любого места: openSurvey().
 // После 10 ответов кнопка становится маленькой (только значок): вернуться и поменять ответы можно всегда.
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { chunk } from '../update.js';
 import { Ico } from './Icons.jsx';
 
@@ -11,6 +12,7 @@ const read = k => { try { return localStorage.getItem(k); } catch { return null;
 export const openSurvey = () => dispatchEvent(new CustomEvent('sb-survey'));
 
 export default function SurveyDock() {
+  const box = useRef(null);
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(() => !!read(DONE));
   // Кнопка висит поверх текста: при прокрутке вниз прячется, при прокрутке вверх и у верха страницы — снова видна
@@ -53,7 +55,7 @@ export default function SurveyDock() {
   }, []);
   useEffect(() => {
     if (!open) { setDone(!!read(DONE)); return undefined; }
-    const k = e => { if (e.key === 'Escape' && !document.querySelector('.modal-bg')) setOpen(false); };
+    const k = e => { closeOnEscape(e, box.current, () => setOpen(false)); };
     addEventListener('keydown', k);
     document.documentElement.classList.add('survey-open');
     return () => { removeEventListener('keydown', k); document.documentElement.classList.remove('survey-open'); };
@@ -66,7 +68,7 @@ export default function SurveyDock() {
     );
   }
   return (
-    <section className="survey-dock" role="dialog" aria-label="Опрос">
+    <section ref={box} className="survey-dock" role="dialog" aria-label="Опрос">
       <button type="button" className="cd-icon survey-close" onClick={() => setOpen(false)} title="Свернуть (Esc). Ответы уже сохранены" aria-label="Закрыть опрос">✕</button>
       <div className="survey-dock-body">
         <Suspense fallback={<p className="muted">Загружаю опрос…</p>}><Survey /></Suspense>

@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 // Выбор фона шапки «Обзора»: готовые рисунки сайта и своя картинка. Правила видимости — в heroBg.js.
 import { useEffect, useRef, useState } from 'react';
 import HeroScene from './HeroScene.jsx';
@@ -12,7 +13,7 @@ export default function BgPicker({ bg }) {
   const file = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
-    const close = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !box.current?.contains(e.target)) setOpen(false); };
+    const close = e => { if (e.type === 'keydown') closeOnEscape(e, box.current, () => setOpen(false)); else if (!box.current?.contains(e.target)) setOpen(false); };
     document.addEventListener('pointerdown', close); document.addEventListener('keydown', close);
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); };
   }, [open]);

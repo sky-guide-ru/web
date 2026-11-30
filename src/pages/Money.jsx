@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 import { LOCALE, DEC } from '../i18n.js';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -870,7 +871,7 @@ function MethodModal({ mt, refs, onClose, openItem }) {
       if (!box.current || !onTop()) return;
       // закреплённая подсказка термина живёт в body: Esc сначала закрывает её (это делает Rich), Tab ходит и по ней
       const tip = document.querySelector('.gref-tip.pinned');
-      if (e.key === 'Escape') { if (!tip) onClose(); return; }
+      if (e.key === 'Escape') { closeOnEscape(e, box.current, onClose); return; }
       if (e.key !== 'Tab') return;
       const sel = 'button, a[href], input, select, textarea, [tabindex="0"]';
       const els = [...box.current.querySelectorAll(sel), ...(tip ? tip.querySelectorAll(sel) : [])].filter(el => !el.disabled && el.offsetParent !== null);
