@@ -1,3 +1,4 @@
+import { favoriteList } from './accountCodec.js';
 import { accountContext, onAccountChange, setAccountContext, syncAccount } from './accountSync.js';
 import { localEntries, writeLocalRaw } from './storage.js';
 import { LOCALE, EN } from './i18n.js';
@@ -83,9 +84,9 @@ export function setView(v) {
   viewListeners.forEach(f => f(next));
 }
 export function getFavorites() {
-  try { const f = JSON.parse(readLocal(FAVS_KEY) || 'null'); return Array.isArray(f) ? f : DEFAULT_FAVORITES; } catch { return DEFAULT_FAVORITES; }
+  try { const f = JSON.parse(readLocal(FAVS_KEY) || 'null'); return favoriteList(f); } catch { return DEFAULT_FAVORITES; }
 }
-export function saveFavorites(list) { saveLocal(FAVS_KEY, JSON.stringify(list.slice(0, 30))); }
+export function saveFavorites(list) { saveLocal(FAVS_KEY, JSON.stringify(favoriteList(list))); }
 
 /**
  * Ключ браузерного хранилища для данных конкретного профиля («сделано» в плане, Farming Fortune, Bits).

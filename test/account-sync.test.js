@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { flattenStorage, restoreStorage } from '../src/accountCodec.js';
+import { flattenStorage, restoreStorage, favoriteList } from '../src/accountCodec.js';
 import { fairyWithMarks, riftWithMarks } from '../src/manualMarks.js';
 
 test('imports merge nested marks and favorites without duplicates; removals remain tombstones', () => {
@@ -82,4 +82,10 @@ test('failed imports retry without losing the guest snapshot; later local remova
     globalThis.fetch = previousFetch;
     if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete globalThis.localStorage;
   }
+});
+
+
+test('imported favorites have safe defaults, support old name lists and deduplicate player/profile pairs', () => {
+  assert.deepEqual(favoriteList([null, 'Steve', { player: 'steve', profile: '' }, { player: 'Other', profile: null }, { player: 7 }]), [{ player: 'Steve', profile: '' }, { player: 'Other', profile: '' }]);
+  assert.deepEqual(favoriteList({ player: 'Steve' }), []);
 });

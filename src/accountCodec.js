@@ -41,3 +41,18 @@ export function restoreStorage(prefix, entries) {
   }
   return root.plain ? String(value) : JSON.stringify(value);
 }
+
+
+export function favoriteList(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set(), out = [];
+  for (const row of value) {
+    const player = typeof row === 'string' ? row : row?.player;
+    if (typeof player !== 'string' || !/^(?:[A-Za-z0-9_]{1,16}|[a-f0-9-]{32,36})$/i.test(player)) continue;
+    const profile = typeof row?.profile === 'string' ? row.profile : '';
+    const key = `${player.toLowerCase()}/${profile.toLowerCase()}`;
+    if (!seen.has(key)) { seen.add(key); out.push({ player, profile }); }
+    if (out.length === 30) break;
+  }
+  return out;
+}
