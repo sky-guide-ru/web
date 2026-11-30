@@ -424,28 +424,31 @@ export function EventsBlock({ d }) {
   const { openItem } = useApp();
   return (
     <div className="gb-events">
-      {d.items.map(e => (
-        <div key={e.key} className={`gb-ev${e.status?.active ? ' live' : ''}`}>
-          <div className="gb-ev-head">
-            <ItemIcon id={e.icon} size={30} />
-            <div className="gb-part-body"><b><Rich text={e.name} /></b><span className="muted small"><Rich text={e.when} /></span></div>
-            {e.status && <span className={`gb-ev-st${e.status.active ? ' on' : ''}`}>{e.status.active && <i />}{e.status.text}</span>}
+      {(Array.isArray(d.items) ? d.items : []).filter(Boolean).map(e => {
+        const mobs = Array.isArray(e.mobs) ? e.mobs : [];
+        return (
+          <div key={e.key} className={`gb-ev${e.status?.active ? ' live' : ''}`}>
+            <div className="gb-ev-head">
+              <ItemIcon id={e.icon} size={30} />
+              <div className="gb-part-body"><b><Rich text={e.name} /></b><span className="muted small"><Rich text={e.when} /></span></div>
+              {e.status && <span className={`gb-ev-st${e.status.active ? ' on' : ''}`}>{e.status.active && <i />}{e.status.text}</span>}
+            </div>
+            {e.text && <div className="small"><Rich text={e.text} /></div>}
+            {mobs.length > 0 && <div className="gb-ev-mobs">
+              {mobs.map(c => (
+                <span key={c.name} className={`gb-ev-mob${c.ok ? '' : ' locked'}`} title={c.lvl ? `Fishing ${c.lvl}` : ''}>
+                  <span className="gb-ava sm2">{c.skin || c.icon ? <Icon skin={c.skin} id={c.icon} size={24} /> : <span className="gb-ava-x">{c.name[0]}</span>}</span>
+                  <span className="small"><Rich text={c.name} /> <span className={`gb-lvt ${c.lvl == null ? '' : c.ok ? 'ok' : 'no'}`}>{c.lvl ?? '?'}</span></span>
+                </span>
+              ))}
+            </div>}
+            <div className="gb-ev-foot">
+              <span className="muted small"><Rich text={e.tip} /></span>
+              <span className="gb-ev-items">{(e.items || []).map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</span>
+            </div>
           </div>
-          {e.text && <div className="small"><Rich text={e.text} /></div>}
-          {e.mobs?.length > 0 && <div className="gb-ev-mobs">
-            {e.mobs.map(c => (
-              <span key={c.name} className={`gb-ev-mob${c.ok ? '' : ' locked'}`} title={c.lvl ? `Fishing ${c.lvl}` : ''}>
-                <span className="gb-ava sm2">{c.skin || c.icon ? <Icon skin={c.skin} id={c.icon} size={24} /> : <span className="gb-ava-x">{c.name[0]}</span>}</span>
-                <span className="small"><Rich text={c.name} /> <span className={`gb-lvt ${c.lvl == null ? '' : c.ok ? 'ok' : 'no'}`}>{c.lvl ?? '?'}</span></span>
-              </span>
-            ))}
-          </div>}
-          <div className="gb-ev-foot">
-            <span className="muted small"><Rich text={e.tip} /></span>
-            <span className="gb-ev-items">{(e.items || []).map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</span>
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
