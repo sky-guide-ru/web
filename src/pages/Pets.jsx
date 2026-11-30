@@ -34,7 +34,7 @@ export default function Pets({ state }) {
       .sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0) || (SORTS[sort] || SORTS.level).fn(a, b));
   }, [pets, q, sort, onlyGrow]);
 
-  if (!pets.length) return <Empty>Питомцев не видно. Проверь, что в настройках API игры открыт доступ к инвентарю.</Empty>;
+  if (!pets.length) return <><PartStatus part={scorePart} /><Empty>Питомцев не видно. Проверь, что в настройках API игры открыт доступ к инвентарю.</Empty></>;
 
   return (
     <div className="grid">

@@ -54,3 +54,35 @@ test('STARTING responses still retry automatically without showing a permanent e
   await expect(page.locator('.worn')).toBeVisible();
   expect(requests).toBeGreaterThan(1);
 });
+
+test('Pet Score errors remain visible even when the pet list is empty', async ({ page }) => {
+  await ready(page); await prepare(page);
+  await page.route('**/api/state*', async route => {
+    const response = await route.fetch(), data = await response.json();
+    if (data.member) data.member.pets = [];
+    await route.fulfill({ response, json: data });
+  });
+  await page.route('**/api/part/petScore*', r => r.fulfill({ status: 503, json: { error: 'Temporary failure' } }));
+  await page.goto('/#/pets');
+  await expect(page.locator('.part-status[role="alert"]')).toBeVisible();
+  await expect(page.locator('.part-status button')).toBeEnabled();
+});
+
+test('a refresh error keeps the last successful section content available', async ({ page }) => {
+  await ready(page); await prepare(page);
+  let generation = 0, fail = false;
+  await page.route('**/api/state*', async route => {
+    const response = await route.fetch(), data = await response.json();
+    if (data.parts?.gear) { data.parts.gear = `test-generation-${generation}`; data.updatedAt = 1800000000000 + generation; }
+    await route.fulfill({ response, json: data });
+  });
+  await page.route('**/api/part/gear*', r => fail ? r.fulfill({ status: 503, json: { error: 'Temporary failure' } }) : r.continue());
+  await page.goto('/#/gear'); await expect(page.locator('.worn')).toBeVisible();
+  generation = 1; fail = true;
+  await page.getByRole('button', { name: 'Обновить', exact: true }).click();
+  await expect(page.locator('.part-status[role="alert"]')).toBeVisible();
+  await expect(page.locator('.worn')).toBeVisible();
+  fail = false; await page.locator('.part-status button').click();
+  await expect(page.locator('.part-status[role="alert"]')).toHaveCount(0);
+  await expect(page.locator('.worn')).toBeVisible();
+});
