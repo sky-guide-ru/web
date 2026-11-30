@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 // Текст гайда со ссылками: предметы, сеты, питомцы, NPC, мобы, места и механики подчёркнуты пунктиром.
 // Наведение — короткая подсказка, клик по предмету — его карточка (как в вики), клик по остальному — закреплённая
 // подсказка с объяснением, «как это делать» и связанными предметами. Словарь приходит с сервера: guide.refs (server/guides/refs.js).
@@ -59,11 +60,9 @@ export function RefsProvider({ refs, children }) {
   // Закреплённая подсказка закрывается по Esc, клику мимо и прокрутке
   useEffect(() => {
     if (!tip?.pinned) return;
-    const key = e => { if (e.key === 'Escape') close(); };
     const down = e => { if (!e.target.closest?.('.gref-tip') && !e.target.closest?.('.gref')) close(); };
-    addEventListener('keydown', key);
     addEventListener('pointerdown', down, true);
-    return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', down, true); };
+    return () => { removeEventListener('pointerdown', down, true); };
   }, [tip?.pinned, close]);
 
   const value = useMemo(() => ({ re, lookup, getData, show, hide, activate }), [re, lookup, getData, show, hide, activate]);
@@ -79,6 +78,11 @@ export function RefsProvider({ refs, children }) {
 
 function RefTip({ d, tip, onClose, openItem }) {
   const ref = useRef(null);
+  useEffect(() => {
+    const key = e => closeOnEscape(e, ref.current, onClose);
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [tip.pinned, onClose]);
   const [pos, setPos] = useState({ left: tip.x, top: tip.y + 6, vis: false });
   useEffect(() => {
     const el = ref.current;

@@ -1,3 +1,4 @@
+import { PartStatus } from '../components/PartStatus.jsx';
 import { useState, useMemo, useEffect } from 'react';
 import { Card, Empty, Badge, Tabs, Progress } from '../components/ui.jsx';
 import { api, coins, num, plural, useHashTab, usePart, RARITY_COLOR, useProfileStore } from '../api.js';
@@ -293,7 +294,8 @@ function PurchasePlan({ state, onStep }) {
 export default function Roadmap({ state, sub }) {
   const [view, setView] = useHashTab('roadmap', sub, ['steps', 'map', 'plan'], 'steps');
   // Карта прогрессии — отдельным куском, только когда открыта её вкладка
-  const map = usePart(view === 'map' ? state : null, 'map', state.analysis?.map);
+  const mapPart = usePart(view === 'map' ? state : null, 'map', state.analysis?.map);
+  const map = mapPart.data;
   const { openItem } = useApp();
   // Скрытые шаги: у вошедшего владельца — на сервере, у гостя — в этом браузере, в чужом плане скрывать нельзя
   const { hidden, mode, hide, unhide, error } = useHiddenSteps(state);
@@ -332,7 +334,7 @@ export default function Roadmap({ state, sub }) {
     <div className="grid">
       <Card className="span-12" title="Персональный план прогрессии" right={<Tabs value={view} onChange={setView} tabs={[{ id: 'steps', label: 'Шаги' }, { id: 'map', label: 'Карта прогрессии' }, { id: 'plan', label: state.member?.mode?.market === false ? 'План добычи' : 'План покупок' }]} />}>
         {a?.summary?.headline && <div className="plan-summary"><Ico name="target" size={18} className="plan-summary-ico" /><span><Rich text={a.summary.headline} />{a.summary.quickWins ? ` · быстрых побед: ${a.summary.quickWins}` : ''}</span></div>}
-        {view === 'map' && (map || !state.parts?.map ? <ProgressMap map={map} goStep={goStep} /> : <div className="muted small"><div className="spinner" />Загружаю карту…</div>)}
+        {view === 'map' && <><PartStatus part={mapPart} />{(map || !state.parts?.map) && <ProgressMap map={map} goStep={goStep} />}</>}
         {view === 'plan' && <PurchasePlan state={state} onStep={goStep} />}
         {view === 'steps' && <div className="chips">
           <button className={cat === 'all' ? 'chip active' : 'chip'} onClick={() => setCat('all')}>Все ({steps.length - hiddenSteps.length})</button>

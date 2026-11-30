@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 // Переключатель игрока в шапке: свой профиль, избранные друзья, поиск по нику и выбор профиля.
 // Все страницы (обзор, план, снаряжение, заработок, советчик) показывают выбранного игрока.
 import { useEffect, useRef, useState } from 'react';
@@ -63,7 +64,7 @@ export default function PlayerSwitcher({ state, view }) {
   useEffect(() => {
     if (!open) return;
     const f = e => { if (!box.current?.contains(e.target)) setOpen(false); };
-    const k = e => { if (e.key === 'Escape') setOpen(false); };
+    const k = e => { closeOnEscape(e, box.current, () => setOpen(false)); };
     addEventListener('mousedown', f); addEventListener('keydown', k);
     setTimeout(() => input.current?.focus(), 0);
     return () => { removeEventListener('mousedown', f); removeEventListener('keydown', k); };

@@ -1,3 +1,4 @@
+import { PartStatus } from '../components/PartStatus.jsx';
 import { useState, useEffect } from 'react';
 import { Card, Tabs, Empty, CountUp, Progress } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
@@ -260,10 +261,12 @@ function setLabel(s) {
 export default function Gear({ state }) {
   const { openItem } = useApp();
   // Полное снаряжение — отдельным куском при открытии раздела (в общем профиле только сводка для «Обзора»)
-  const g = usePart(state, 'gear', state.analysis?.gear);
-  if (!g) return <div className="muted small"><div className="spinner" />Загружаю снаряжение…</div>;
+  const gearPart = usePart(state, 'gear', state.analysis?.gear);
+  const g = gearPart.data;
+  if (!g) return <PartStatus part={gearPart} />;
   return (
     <div className="grid">
+      <PartStatus part={gearPart} />
       <Card title="Надето сейчас" className="span-4">
         <Worn g={g} member={state.member} openItem={openItem} />
       </Card>

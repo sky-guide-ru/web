@@ -247,26 +247,36 @@ export function useLiveState() {
 }
 
 export function useApi(path, deps = [], { keep = false } = {}) {
-  // Данные помечены путём: при переходе на другой предмет не показываем старый, пока грузится новый
   const [res, setRes] = useState({ path: null, data: null });
-  const [error, setError] = useState(null);
-  const [errorText, setErrorText] = useState(null);
-  const vk = viewKey(useView()); // другой игрок — те же пути, но другие данные (инвентарь, план заработка)
+  const [request, setRequest] = useState({ path: null, vk: null, loading: false, error: null, errorText: null });
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt(n => n + 1), []);
+  const vk = viewKey(useView());
   useEffect(() => {
     if (!path) return;
     let alive = true, timer = null, tries = 0;
-    setError(null); setErrorText(null);
-    const load = () => api(path).then(d => { if (alive) { setRes({ path, vk, data: d }); setError(null); setErrorText(null); } }).catch(e => {
+    setRequest(previous => ({ path, vk, loading: true,
+      error: previous.path === path && previous.vk === vk ? previous.error : null,
+      errorText: previous.path === path && previous.vk === vk ? previous.errorText : null }));
+    const load = () => api(path).then(data => {
       if (!alive) return;
-      // Сразу после обновления сайта профиль ещё грузится: не показываем ошибку навсегда, а тихо пробуем снова
-      if (e.code === 'STARTING' && tries++ < RETRY_STARTING_TIMES) { setErrorText(e.serverMessage); timer = setTimeout(load, RETRY_STARTING_MS); return; }
-      setError(e.message); setErrorText(e.serverMessage || e.message);
+      setRes({ path, vk, data });
+      setRequest({ path, vk, loading: false, error: null, errorText: null });
+    }).catch(error => {
+      if (!alive) return;
+      if (error.code === 'STARTING' && tries++ < RETRY_STARTING_TIMES) {
+        setRequest({ path, vk, loading: true, error: null, errorText: error.serverMessage });
+        timer = setTimeout(load, RETRY_STARTING_MS); return;
+      }
+      setRequest({ path, vk, loading: false, error: error.message, errorText: error.serverMessage || error.message });
     });
     load();
     return () => { alive = false; clearTimeout(timer); };
-  }, [path, vk, ...deps]);
-  // error — как раньше («Ошибка 503»); errorText — понятный текст от сервера, если он есть (пока идут повторы — тоже он)
-  return { data: (keep && res.vk === vk) || (res.path === path && res.vk === vk) ? res.data : null, error, errorText };
+  }, [path, vk, attempt, ...deps]);
+  const current = request.path === path && request.vk === vk;
+  return { data: (keep && res.vk === vk) || (res.path === path && res.vk === vk) ? res.data : null,
+    error: current ? request.error : null, errorText: current ? request.errorText : null,
+    loading: !!path && (!current || request.loading), reload };
 }
 
 // Кусок профиля для раздела (снаряжение, аксессуары, нижние блоки «Прогресса», Pet Score, карта): /api/part/:name?v=версия.
@@ -285,8 +295,17 @@ export function usePart(state, name, legacy = null) {
   if (h && h.vk === vk && want && h.v !== want && h.upd === upd && Date.now() - h.at < PART_PRICE_MS) v = h.v;
   else if (!h || h.v !== want || h.vk !== vk) held.current = { v: want, upd, vk, at: Date.now() };
   const res = useApi(v ? `/part/${name}?v=${v}` : null, [], { keep: true });
-  if (!state?.parts) return legacy;
-  return res.data?.status === 'ok' ? res.data.data : null;
+  const failed = !!v && !!res.data && res.data.status !== 'ok';
+  const error = !!v && (res.error || (failed ? res.data.error || 'Данные раздела пока недоступны.' : null));
+  const loading = !!v && res.loading;
+  useEffect(() => {
+    if (!error || loading || !v) return;
+    const online = () => res.reload();
+    addEventListener('online', online);
+    return () => removeEventListener('online', online);
+  }, [error, loading, v, res.reload]);
+  return { data: !state?.parts ? legacy : res.data?.status === 'ok' ? res.data.data : null,
+    error, errorText: res.errorText || error, loading, retry: res.reload };
 }
 
 // Единица выбирается после округления: 999 960 — «1 млн», а не «1 000 тыс.»

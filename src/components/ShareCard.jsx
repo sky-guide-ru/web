@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 import { LOCALE } from '../i18n.js';
 // Карточка профиля для Discord/ВК/Telegram: картинка 1200×630 рисуется прямо в браузере (canvas),
 // её можно скопировать в буфер, скачать PNG или (на телефоне) сразу отправить через «Поделиться».
@@ -185,7 +186,7 @@ export default function ShareCard({ name, member, analysis, onClose }) {
     html.style.overflow = 'hidden';
     box.current?.focus();
     const key = e => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose(); return; }
+      if (e.key === 'Escape') { closeOnEscape(e, box.current, onClose); return; }
       if (e.key !== 'Tab' || !box.current) return;
       const f = [...box.current.querySelectorAll('button:not([disabled])')];
       if (!f.length) return;

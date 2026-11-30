@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 import { EN } from '../i18n.js';
 import { MuseumBadge } from '../components/MuseumBadge.jsx';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
@@ -426,7 +427,7 @@ export function ItemModal({ id, uuid, onClose }) {
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, []);
-  useEffect(() => { const f = e => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [onClose]);
+  useEffect(() => { const f = e => closeOnEscape(e, box.current, onClose); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [onClose]);
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className="modal card" role="dialog" aria-modal="true" tabIndex={-1} ref={box} onClick={e => e.stopPropagation()}>
