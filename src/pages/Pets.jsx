@@ -1,3 +1,4 @@
+import { readLocal } from '../storage.js';
 import { useMemo, useState } from 'react';
 import { Card, Progress, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
@@ -19,7 +20,7 @@ export default function Pets({ state }) {
   const pets = state.member?.pets || [];
   const ps = usePart(state, 'petScore', state.analysis?.petScore); // Pet Score и Taming — отдельным куском
   const [q, setQ] = useState('');
-  const [sort, setSortRaw] = useState(() => localStorage.getItem(SORT_KEY) || 'level');
+  const [sort, setSortRaw] = useState(() => readLocal(SORT_KEY) || 'level');
   const [onlyGrow, setOnlyGrow] = useState(false);
   const setSort = v => { setSortRaw(v); saveLocal(SORT_KEY, v); };
   const maxed = pets.filter(p => p.level >= p.maxLevel).length;

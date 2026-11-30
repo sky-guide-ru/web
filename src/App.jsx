@@ -1,3 +1,4 @@
+import { PageBoundary } from './components/PageBoundary.jsx';
 import { BASE, EN, stripLang, LOCALE } from './i18n.js';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
 import { Ico } from './components/Icons.jsx';
@@ -389,7 +390,7 @@ export default function App() {
               return <div className="card warn-card"><b>Профиль не обновился. {x.title}.</b> <span className="muted">Сайт работает, проблема на стороне: {x.who}.</span>{state.member ? ' Показаны последние полученные данные, сервер повторит попытку сам.' : ` ${x.fix[0]}`}</div>;
             })()}
             <div className="page" key={P.id + viewKey(view) + pulse * 0}>
-              <Suspense fallback={<PageSkeleton />}>
+              <PageBoundary resetKey={`${page}/${sub || ''}/${viewKey(view)}`}><Suspense fallback={<PageSkeleton />}>
               {landing ? <Landing /> : P.free ? <P.C state={state} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <P.C state={state} sub={sub} /> : offline && !state ? (
                 <div className="card warn-card">
                   <h3>Сервер трекера не отвечает</h3>
@@ -403,7 +404,7 @@ export default function App() {
                   <div className="muted small sk-note"><div className="spinner" />{view ? `Загружаю профиль ${view.player}…` : 'Загружаю профиль…'}</div>
                 </div>
               )}
-              </Suspense>
+              </Suspense></PageBoundary>
             </div>
             {!landing && <AdSlot where="bottom" page={P.id + viewKey(view)} />}
             {/* Подвал: о проекте, разработчикам, правовые ссылки, источники данных, оговорка */}

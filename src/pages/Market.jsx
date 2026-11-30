@@ -1,3 +1,4 @@
+import { readLocal } from '../storage.js';
 import { LOCALE } from '../i18n.js';
 // Раздел «Рынок»: переключатель Bazaar / Auction House (аукцион — MarketAuction.jsx).
 // Bazaar: товары слева (поиск по-русски, избранное, изменение за сутки), справа — биржевой график
@@ -53,7 +54,7 @@ export default function Market({ state, sub }) {
   // #/market/mine — «Мои лоты» на вкладке Auction House
   const mineHash = sub === 'mine';
   const picked = sub && !mineHash ? decodeURIComponent(sub) : null;
-  const [saved, setSaved] = useState(() => (mineHash ? 'ah' : localStorage.getItem(MODE) || 'bz'));
+  const [saved, setSaved] = useState(() => (mineHash ? 'ah' : readLocal(MODE) || 'bz'));
   const [mine, setMine] = useState(0);
   useEffect(() => { if (mineHash) { setSaved('ah'); saveLocal(MODE, 'ah'); setMine(n => n + 1); } }, [mineHash, sub]);
   const mode = picked ? (picked.startsWith('ah:') ? 'ah' : 'bz') : mineHash ? 'ah' : saved;
@@ -111,19 +112,19 @@ function MarketBazaar({ state, picked, narrow, modeSwitch, active = true }) {
   const [list, setList] = useState(null); // { total, items } — страница за страницей, по всем товарам Bazaar
   const [more, setMore] = useState(false);
   const [tab, setTab] = useState('all');
-  const [sort, setSort] = useState(() => localStorage.getItem('sb-market-sort') || '');
-  const [cat, setCat] = useState(() => localStorage.getItem('sb-market-cat') || '');
-  const [watch, setWatch] = useState(() => { try { return JSON.parse(localStorage.getItem(WATCH) || '[]'); } catch { return []; } });
+  const [sort, setSort] = useState(() => readLocal('sb-market-sort') || '');
+  const [cat, setCat] = useState(() => readLocal('sb-market-cat') || '');
+  const [watch, setWatch] = useState(() => { try { return JSON.parse(readLocal(WATCH) || '[]'); } catch { return []; } });
   const [watched, setWatched] = useState([]);
   // Избранное общее у Bazaar и аукциона: при возврате на вкладку берём то, что могли поменять на соседней
   useEffect(() => {
     if (!active) return;
-    const v = localStorage.getItem(WATCH) || '[]';
+    const v = readLocal(WATCH) || '[]';
     if (v !== JSON.stringify(watch)) { try { setWatch(JSON.parse(v)); } catch { /* испорченная запись — оставляем как есть */ } }
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
   const [cur, setCur] = useState(null); // строка выбранного товара
   const [help, setHelp] = useState(null);
-  const id = picked || localStorage.getItem(LAST) || list?.items?.[0]?.id || null;
+  const id = picked || readLocal(LAST) || list?.items?.[0]?.id || null;
 
   // Поиск и сортировка — на сервере по всем товарам (их больше 2000), сюда приходит страница.
   // Ответ на устаревший запрос (уже напечатали другое) не должен перетирать свежий.

@@ -1,3 +1,4 @@
+import { readLocal } from '../storage.js';
 // «Рынок» → Auction House: предметы аукциона слева (поиск по-русски и по-английски, избранное, изменение за сутки),
 // справа — lowest BIN, вторая цена, настоящие продажи, варианты (звёзды, Recomb, редкость питомца) и график.
 // Адрес: #/market/ah:<ключ>, например #/market/ah:TITANIUM_TALISMAN или #/market/ah:HYPERION@5r.
@@ -60,21 +61,21 @@ export default function MarketAuction({ state, picked, narrow, modeSwitch, activ
   // Переход по адресу #/market/mine (ссылка из новости, старая вкладка «Заработка») — открыть «Мои лоты»
   useEffect(() => { if (mine) setTab('mine'); }, [mine]);
   const hasPlayer = !!state?.player;
-  const [sort, setSort] = useState(() => localStorage.getItem('sb-market-ah-sort') || '');
-  const [cat, setCat] = useState(() => localStorage.getItem('sb-market-ah-cat') || '');
-  const [rarity, setRarity] = useState(() => localStorage.getItem('sb-market-ah-rarity') || '');
-  const [watch, setWatch] = useState(() => { try { return JSON.parse(localStorage.getItem(WATCH) || '[]'); } catch { return []; } });
+  const [sort, setSort] = useState(() => readLocal('sb-market-ah-sort') || '');
+  const [cat, setCat] = useState(() => readLocal('sb-market-ah-cat') || '');
+  const [rarity, setRarity] = useState(() => readLocal('sb-market-ah-rarity') || '');
+  const [watch, setWatch] = useState(() => { try { return JSON.parse(readLocal(WATCH) || '[]'); } catch { return []; } });
   const [watched, setWatched] = useState([]);
   // Избранное общее у Bazaar и аукциона: при возврате на вкладку берём то, что могли поменять на соседней
   useEffect(() => {
     if (!active) return;
-    const v = localStorage.getItem(WATCH) || '[]';
+    const v = readLocal(WATCH) || '[]';
     if (v !== JSON.stringify(watch)) { try { setWatch(JSON.parse(v)); } catch { /* испорченная запись — оставляем как есть */ } }
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
   const [cur, setCur] = useState(null);
   const [help, setHelp] = useState(null);
   const [copied, setCopied] = useState(false);
-  const id = picked || localStorage.getItem(AH_LAST) || list?.items?.[0]?.id || null;
+  const id = picked || readLocal(AH_LAST) || list?.items?.[0]?.id || null;
   const at = state.pricesAt?.auctions;
 
   const shown = list?.items?.length || 0;
