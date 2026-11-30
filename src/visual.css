@@ -264,6 +264,8 @@ canvas.player-3d.loading { position: absolute; opacity: 0; pointer-events: none;
 canvas.player-3d.ready { animation: modelIn .6s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes modelIn { from { opacity: 0; transform: translateY(10px) scale(.96); } }
 @media (max-width: 560px) { .worn { justify-content: center; gap: 8px; } canvas.worn-body { width: 100px !important; height: 200px !important; } }
+/* Запасная голова вместо модели занимает ту же колонку и не выталкивает экипировку на 320px. */
+@media (max-width: 560px) { .worn > img.worn-body { width: 100px; height: 200px; object-fit: contain; } }
 
 /* Всплывашки живых событий */
 .toasts { position: fixed; right: 18px; bottom: 18px; z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 36px)); }
