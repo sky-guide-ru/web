@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 // «Живой советчик»: карточка на главной (совет от ИИ по последним изменениям) и чат, который открывается
 // кнопкой в углу на любой странице (ChatDock). Предметы в ответах — кнопки, открывают карточку предмета.
 import { useEffect, useState, useCallback, useRef } from 'react';
@@ -161,6 +162,7 @@ function ChatDockInner() {
   const adv = useAdvisor({ listen: open });
   const [q, setQ] = useState('');
   const input = useRef(null);
+  const dialog = useRef(null);
   useEffect(() => {
     const f = e => { setOpen(true); if (e.detail?.q) setQ(e.detail.q); setTimeout(() => input.current?.focus(), 50); };
     addEventListener('sb-chat', f);
@@ -169,7 +171,7 @@ function ChatDockInner() {
   useEffect(() => {
     if (!open) return undefined;
     adv.load();
-    const k = e => { if (e.key === 'Escape' && !document.querySelector('.modal-bg, .gref-tip.pinned')) setOpen(false); };
+    const k = e => { closeOnEscape(e, dialog.current, () => setOpen(false)); };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -185,7 +187,7 @@ function ChatDockInner() {
         </button>
       )}
       {open && (
-        <section className="chat-dock" role="dialog" aria-label="Чат с советчиком">
+        <section ref={dialog} className="chat-dock" role="dialog" aria-label="Чат с советчиком">
           <header className="cd-head">
             <div>
               <b>Советчик</b>

@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 import { Ico } from './Icons.jsx';
 import { EN } from '../i18n.js';
 import { useEffect, useRef, useState } from 'react';
@@ -52,7 +53,7 @@ export function FeedbackModal({ onClose, initial = {} }) {
 
   useEffect(() => {
     box.current?.querySelector(initial.type === 'nick' && !initial.target ? '.fb-target' : 'textarea')?.focus();
-    const k = e => { if (e.key === 'Escape') onClose(); };
+    const k = e => { closeOnEscape(e, box.current, onClose); };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, [onClose]);
