@@ -1,3 +1,4 @@
+import { topDialog } from '../../dialogs.js';
 import { LOCALE } from '../../i18n.js';
 // Биржевой график товара Bazaar для раздела «Рынок»: управление как на биржах.
 // Свечи / полые свечи / бары / линия / область / базовая линия / Хейкен-Аши, периоды от 1 минуты до месяца,
@@ -86,7 +87,7 @@ function Menu({ label, title, children, className = '', align = 'left' }) {
   useEffect(() => {
     if (!open) return;
     const f = e => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const k = e => { if (e.key === 'Escape') setOpen(false); };
+    const k = e => { if (e.key === 'Escape' && !topDialog()) setOpen(false); };
     document.addEventListener('pointerdown', f, true);
     document.addEventListener('keydown', k);
     return () => { document.removeEventListener('pointerdown', f, true); document.removeEventListener('keydown', k); };
@@ -242,7 +243,7 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
 
   useEffect(() => {
     const k = e => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || topDialog()) return;
       setTool(null); setPend(null);
       // запасной полный экран (iPhone) браузер сам по Esc не закрывает
       if (wrap.current?.classList.contains('tc-full')) { wrap.current.classList.remove('tc-full'); document.body.classList.remove('tc-lock'); setFull(false); }

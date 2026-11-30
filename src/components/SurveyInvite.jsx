@@ -1,8 +1,9 @@
+import { visibleDialogs, closeOnEscape } from '../dialogs.js';
 // Приглашение пройти опрос «Этапы прогресса» (страница /#/progress-survey).
 // После ввода ника: через 15 с — окно по центру поверх всех окон. «Позже» откладывает на сутки, дальше вместо окна —
 // маленькое напоминание сбоку, его «✕» откладывает каждый раз дольше (2, 4, 7 дней). Прошёл опрос — больше не спрашиваем.
 // «Прошёл» помнится в браузере (localStorage и cookie сервера): другой ник с этого браузера тоже не спрашиваем.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export const PSURVEY_DONE = 'sb-psurvey-done';
 const ASK = 'sb-psurvey-ask'; // { asked: время окна, until: до какого времени молчим, n: сколько раз закрыли напоминание }
@@ -17,11 +18,12 @@ const isDone = () => { try { return localStorage.getItem(PSURVEY_DONE) === '1'; 
 const markDone = () => { try { localStorage.setItem(PSURVEY_DONE, '1'); } catch { /* приватный режим */ } };
 
 export default function SurveyInvite({ nick }) {
+  const dialog = useRef(null), previousFocus = useRef(null);
   const [show, setShow] = useState(''); // '' | 'modal' | 'toast'
 
   useEffect(() => {
     if (!nick || isDone()) return undefined;
-    let alive = true, t = null;
+    let alive = true, t = null, observer = null;
     const s = read();
     if (s.until && Date.now() < s.until) return undefined;
     // Сервер помнит, прошёл ли этот ник или этот браузер (cookie) — тогда больше не спрашиваем
@@ -32,12 +34,21 @@ export default function SurveyInvite({ nick }) {
       const tryShow = () => {
         if (!alive || isDone()) return;
         // напоминание сбоку ждёт, пока уйдёт «Что нового» или выборы в том же углу
-        if (kind === 'toast' && document.querySelector('.news-pop')) { t = setTimeout(tryShow, 15_000); return; }
+        if (visibleDialogs().length || (kind === 'toast' && document.querySelector('.news-pop'))) {
+          if (!observer) {
+            observer = new MutationObserver(tryShow);
+            observer.observe(document.body, { childList: true, subtree: true, attributes: true,
+              attributeFilter: ['class', 'style', 'hidden', 'inert', 'open', 'aria-hidden', 'role'] });
+          }
+          return;
+        }
+        observer?.disconnect(); observer = null;
+        if (kind === 'modal') previousFocus.current = document.activeElement;
         setShow(kind);
       };
       t = setTimeout(tryShow, kind === 'modal' ? MODAL_DELAY : TOAST_DELAY);
     }).catch(() => {});
-    return () => { alive = false; clearTimeout(t); };
+    return () => { alive = false; clearTimeout(t); observer?.disconnect(); };
   }, [nick]);
 
   // Пока видно напоминание, кнопка старого опроса в том же углу прячется
@@ -50,10 +61,17 @@ export default function SurveyInvite({ nick }) {
   const closeToast = () => { const s = read(); const n = (s.n || 0) + 1; write({ ...s, n, until: Date.now() + [2, 4, 7][Math.min(n, 3) - 1] * DAY }); setShow(''); };
   // Открыл опрос, но не отправил — напомним сбоку через сутки
   const go = () => { later(); location.hash = LINK; };
+  useEffect(() => {
+    if (show !== 'modal') return;
+    const previous = previousFocus.current;
+    const key = event => closeOnEscape(event, dialog.current, later);
+    addEventListener('keydown', key, true);
+    return () => { removeEventListener('keydown', key, true); previous?.focus?.(); };
+  }, [show]);
 
   if (show === 'modal') {
     return (
-      <div className="psv-invite-bg" role="dialog" aria-modal="true" aria-label="Опрос «Этапы прогресса»">
+      <div ref={dialog} className="psv-invite-bg" role="dialog" aria-modal="true" aria-label="Опрос «Этапы прогресса»">
         <div className="psv-invite card">
           <div className="psv-invite-ico" aria-hidden="true">📝</div>
           <h2>Помоги сделать план умнее</h2>

@@ -1,3 +1,4 @@
+import { closeOnEscape } from '../dialogs.js';
 // «Подобрать вещи» в окне способа заработка: игрок меняет вещи по слотам и видит доход с набором, разницу и цену покупок.
 // Расчёт — на сервере (/api/market/loadout/:id?pick=слот:номер), тот же, что «Сейчас» в окне способа.
 import { useEffect, useRef, useState } from 'react';
@@ -26,7 +27,7 @@ function Picker({ s, onPick, onClose, openItem }) {
   const box = useRef(null);
   useEffect(() => {
     box.current?.focus({ preventScroll: true });
-    const f = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const f = e => { closeOnEscape(e, box.current, onClose); };
     addEventListener('keydown', f, true);
     return () => removeEventListener('keydown', f, true);
   }, [onClose]);
