@@ -4,8 +4,10 @@ export function visibleDialogs() {
   return [...document.querySelectorAll(DIALOGS)].filter(el => {
     if (el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
     const style = getComputedStyle(el), r = el.getBoundingClientRect();
-    return style.display !== 'none' && style.visibility !== 'hidden' && r.width > 0 && r.height > 0
-      && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+    if (style.display === 'none' || style.visibility === 'hidden' || !r.width || !r.height) return false;
+    // A sheet that is sliding in starts just below the screen: while it moves it already counts as open.
+    if (style.transform !== 'none') return true;
+    return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
   });
 }
 const nativeModal = el => { try { return el.matches('dialog:modal'); } catch { return false; } };

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Profile sections show RU/EN load errors with Retry, retain available content and retry failed requests when the network reconnects.
+
 - Survey invitations wait for visible dialogs to close; Escape dismisses only the upper dialog and preserves an open feedback draft.
 
 - Gear fits a 320 px screen when the player model falls back to an image; equipment slots stay inside the viewport.

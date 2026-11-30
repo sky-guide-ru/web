@@ -35,6 +35,8 @@ export default function SurveyInvite({ nick }) {
         if (!alive || isDone()) return;
         // напоминание сбоку ждёт, пока уйдёт «Что нового» или выборы в том же углу
         if (visibleDialogs().length || (kind === 'toast' && document.querySelector('.news-pop'))) {
+          // the other window may close by a CSS transition alone, without DOM changes: check again in a second too
+          clearTimeout(t); t = setTimeout(tryShow, 1000);
           if (!observer) {
             observer = new MutationObserver(tryShow);
             observer.observe(document.body, { childList: true, subtree: true, attributes: true,

@@ -1,3 +1,4 @@
+import { PartStatus } from '../components/PartStatus.jsx';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, Stat, Empty } from '../components/ui.jsx';
@@ -99,7 +100,8 @@ function MoneyField({ label, value, onChange, placeholder }) {
 
 export default function Accessories({ state, sub }) {
   const { openItem } = useApp();
-  const acc = usePart(state, 'acc', state.analysis?.acc); // полный список — отдельным куском при открытии раздела
+  const accPart = usePart(state, 'acc', state.analysis?.acc);
+  const acc = accPart.data; // полный список — отдельным куском при открытии раздела
   const m = state.member;
   const [pane, setPaneRaw] = useState(() => (sub === 'norecomb' ? 'list' : LS('pane') || 'plan'));
   const setPane = p => { setPaneRaw(p); LS('pane', p); };
@@ -206,7 +208,7 @@ export default function Accessories({ state, sub }) {
     return () => { ro.disconnect(); removeEventListener('scroll', place); removeEventListener('resize', place); mq.removeEventListener('change', place); };
   }, [!!acc && !acc.hidden, narrow]);
 
-  if (!acc) return <div className="muted small"><div className="spinner" />Загружаю аксессуары…</div>;
+  if (!acc) return <PartStatus part={accPart} />;
   if (acc.hidden) {
     return (
       <Card className="span-12" title="Аксессуары не видны">
@@ -367,6 +369,7 @@ export default function Accessories({ state, sub }) {
 
   return (
     <div className="grid">
+      <PartStatus part={accPart} />
       <div className="span-12 stats-row">
         <Stat label="Magical Power" value={num(mp)} sub="по данным игры" accent="#c879ff" icon={<img src="/api/texture/ender_eye" alt="" />} />
         <Stat label="В сумке" value={acc.count} sub={`${rows.filter(a => !a.own).length} ещё нет`} accent="#60a5fa" icon={<img src="/api/texture/leather" alt="" />} />
