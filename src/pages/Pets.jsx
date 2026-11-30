@@ -1,3 +1,4 @@
+import { PartStatus } from '../components/PartStatus.jsx';
 import { useMemo, useState } from 'react';
 import { Card, Progress, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
@@ -17,7 +18,8 @@ const SORT_KEY = 'sb-pets-sort';
 export default function Pets({ state }) {
   const { openItem } = useApp();
   const pets = state.member?.pets || [];
-  const ps = usePart(state, 'petScore', state.analysis?.petScore); // Pet Score и Taming — отдельным куском
+  const scorePart = usePart(state, 'petScore', state.analysis?.petScore);
+  const ps = scorePart.data; // Pet Score и Taming — отдельным куском
   const [q, setQ] = useState('');
   const [sort, setSortRaw] = useState(() => localStorage.getItem(SORT_KEY) || 'level');
   const [onlyGrow, setOnlyGrow] = useState(false);
@@ -36,6 +38,7 @@ export default function Pets({ state }) {
 
   return (
     <div className="grid">
+      <PartStatus part={scorePart} />
       <PetScoreCard ps={ps} />
       <TamingCard t={ps?.taming} />
       <Card className="span-12" title={`Питомцы: ${pets.length}`} right={<span className="muted small">максимального уровня: {maxed} из {pets.length}</span>}>

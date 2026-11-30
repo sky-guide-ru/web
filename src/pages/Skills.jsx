@@ -1,3 +1,4 @@
+import { PartStatus } from '../components/PartStatus.jsx';
 import { DEC } from '../i18n.js';
 import { Card, Progress, Stat, Badge } from '../components/ui.jsx';
 import { num, plural, usePart, coins } from '../api.js';
@@ -77,7 +78,8 @@ export default function Skills({ state, sub }) {
   const { hidden } = useHiddenSteps(state); // скрытые шаги плана не считаем
   const m = state.member;
   // Нижние блоки (Chocolate Factory, атрибуты, гонки…) — отдельным куском, когда открыт «Прогресс»
-  const ex = usePart(state, 'extras', m?.extras ? { extras: m.extras, chocolate: state.analysis?.chocolate } : null);
+  const extrasPart = usePart(state, 'extras', m?.extras ? { extras: m.extras, chocolate: state.analysis?.chocolate } : null);
+  const ex = extrasPart.data;
   // #/skills/history — ссылка «все графики» с «Обзора»: сразу к истории
   useEffect(() => {
     if (sub !== 'history') return;
@@ -181,7 +183,8 @@ export default function Skills({ state, sub }) {
       </Card>
       <SbXp p={state.analysis?.sbxp} />
       <HistoryCharts state={state} id="history" />
-      {ex?.extras ? <ProgressExtras m={{ ...m, extras: ex.extras }} advice={ex.chocolate} /> : m.hasExtras ? <div className="span-12 muted small"><div className="spinner" />Загружаю остальной прогресс…</div> : null}
+      <PartStatus part={extrasPart} />
+      {ex?.extras && <ProgressExtras m={{ ...m, extras: ex.extras }} advice={ex.chocolate} />}
     </div>
   );
 }
