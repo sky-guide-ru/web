@@ -9,7 +9,7 @@ export async function prepare(page, { invite = false, guest = false } = {}) {
   await page.route('**/v1/election*', async route => {
     const response = await route.fetch(), data = await response.json();
     const keys = [data.year, data.lastResult?.year].filter(Number.isFinite).flatMap(y => [`open-${y}`, `final-${y}`, `result-${y}`]);
-    await page.evaluate(keys => localStorage.setItem('sb-election-pop', JSON.stringify(keys)), keys);
+    await page.evaluate(keys => { try { localStorage.setItem('sb-election-pop', JSON.stringify(keys)); } catch {} }, keys);
     await route.fulfill({ response });
   });
 }

@@ -79,7 +79,6 @@ export function RefsProvider({ refs, children }) {
 function RefTip({ d, tip, onClose, openItem }) {
   const ref = useRef(null);
   useEffect(() => {
-    if (!tip.pinned) return;
     const key = e => closeOnEscape(e, ref.current, onClose);
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
