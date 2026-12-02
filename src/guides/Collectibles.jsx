@@ -26,18 +26,15 @@ function Fairy({ f, onMark, busy, readOnly }) {
   const firstOpen = f.islands.find(i => i.found < i.total)?.id || f.islands[0]?.id;
   const [island, setIsland] = useState(firstOpen);
   const [show, setShow] = useState('left');
-  const isl = f.islands.find(i => i.id === island) || f.islands[0];
+  const selectedSource = f.otherSources?.find(source => island === `source:${source.key}`);
+  const other = !!selectedSource;
+  const isl = other ? null : f.islands.find(i => i.id === island) || f.islands[0];
   const list = useMemo(() => (isl?.souls || []).filter(s => show === 'all' || (show === 'left' ? s.status !== 'found' : s.status === 'found')), [isl, show]);
   const leftHere = isl ? isl.souls.filter(s => s.status !== 'found').map(s => s.id) : [];
   return (
-    <Card title={`Fairy Souls: ${f.collected} из ${f.max}`} className="collect-card"
+    <Card title={`Fairy Souls: ${f.collected} из ${f.max}`} className="collect-card" news="fairy-sources"
       right={<span className="muted small">осталось {f.left}{f.unspent >= 5 ? ` · ${f.unspent} ждут обмена у Tia` : ''}</span>}>
-      {f.left > 0 && f.unmarkedFound > 0 && (
-        <p className="small rift-warn">
-          Hypixel говорит только, что собрано {f.collected}, но не какие. Отмечено на сайте: {f.marked}.
-          Отметь «Нашёл» у собранных душ — и в списке останутся только {f.left} недостающих.
-        </p>
-      )}
+      <p className="small rift-warn"><Rich text={`Отмечено на сайте: ${f.marked} из ${f.trackable || f.listed}. Общий счётчик Hypixel включает также рыбалку, Catacombs и другие источники. По нему нельзя определить, какие именно души собраны.`} /></p>
       <div className="rift-areas">
         {f.islands.map(i => {
           const done = i.found >= i.total;
@@ -50,7 +47,38 @@ function Fairy({ f, onMark, busy, readOnly }) {
             </button>
           );
         })}
+        {(f.otherSources || []).map(source => (
+          <button key={source.key} className={`rift-area ${selectedSource?.key === source.key ? 'active' : ''} ${source.found >= source.total ? 'done' : ''}`} onClick={() => setIsland(`source:${source.key}`)}>
+            <b><Rich text={source.label || source.name} links={false} /></b>
+            <Progress value={source.total ? source.found / source.total : 0} max={source.found >= source.total} />
+            <small>{source.found >= source.total ? '✓ ' : ''}{source.found || 0} / {source.total}</small>
+          </button>
+        ))}
       </div>
+      {selectedSource && (
+        <div className="collect-sources">
+          <p className="small muted"><Rich text="Отмечай каждую полученную душу отдельно. Hypixel сообщает общий итог и не определяет эти отметки автоматически. Прогресс можно сверить в Quest Log → Fairy Souls в игре." /></p>
+          <article className="collect-source">
+            <div className="rift-soul-head"><b><Rich text={selectedSource.name} /></b><span className="small muted"><Rich text={`${selectedSource.found || 0} / ${selectedSource.total}`} /></span></div>
+            <p className="small muted"><Rich text={selectedSource.where} /></p>
+            <p className="small"><Rich text={selectedSource.how} /></p>
+            <div className="rift-soul-grid collect-source-souls">
+              {(selectedSource.souls || []).map(soul => (
+                <div className={`rift-soul ${soul.status === 'found' ? 'found' : 'maybe'}`} key={soul.id}>
+                  <div className="rift-soul-head"><b><Rich text={soul.name} /></b><span className={`small ${soul.status === 'found' ? 'tone-good' : 'muted'}`}><Rich text={soul.status === 'found' ? 'найдена' : 'не отмечена'} /></span></div>
+                  {soul.hint && <div className="small"><Rich text={soul.hint} /></div>}
+                  <div className="rift-soul-foot">
+                    {!readOnly && soul.status !== 'found' && <button className="chip tiny" disabled={busy} onClick={() => onMark([soul.id], true)}><Rich text="Нашёл" /></button>}
+                    {!readOnly && soul.marked && <button className="chip tiny" disabled={busy} onClick={() => onMark([soul.id], null)}><Rich text="Сбросить" /></button>}
+                  </div>
+                </div>
+              ))}
+            </div>
+            {selectedSource.note && <p className="small muted"><Rich text={selectedSource.note} /></p>}
+            <a className="small" href={selectedSource.url} target="_blank" rel="noreferrer"><Rich text="Подробнее на Wiki" /></a>
+          </article>
+        </div>
+      )}
       {isl && (
         <>
           {isl.tip && <p className="small collect-tip"><Rich text={isl.tip} /></p>}

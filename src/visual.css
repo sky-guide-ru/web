@@ -1038,6 +1038,8 @@ a.acct.acct-login:hover { background: rgba(var(--acc-rgb), .16); border-color: r
 .forge-row-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 980px) { .forge-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
+  .forge-drill .forge-part { grid-template-columns: 28px minmax(0, 1fr); }
+  .forge-drill .forge-part-side { grid-column: 2; text-align: left; white-space: normal; }
   .forge-slots { grid-template-columns: 1fr 1fr; }
   .forge-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
   .forge-row.head { display: none; }

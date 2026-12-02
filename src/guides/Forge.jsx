@@ -1,9 +1,10 @@
+import { openNewsLink } from '../newsLinks.jsx';
 // Гайд «The Forge»: слоты (что куётся и когда готово), выгодные рецепты под ритм заходов, пошаговые цепочки деталей бура.
 // Данные — extra.forge из core/src/guides/forge.js. У Ironman/Stranded/Bingo вместо выгодных рецептов — «Что ковать для себя».
 import { useEffect, useMemo, useState } from 'react';
 import { Card } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, saveLocal, useProfileStore } from '../api.js';
+import { coins, num, saveLocal } from '../api.js';
 import { LOCALE } from '../i18n.js';
 import { useApp } from '../App.jsx';
 import { GuideHero, NextSteps, Section } from './parts.jsx';
@@ -159,93 +160,6 @@ function SelfCard({ list }) {
   );
 }
 
-function DrillCard({ f }) {
-  const drills = f.drills || [];
-  const [pick, setPick] = useState(() => { try { return localStorage.getItem('sb-forge-drill') || ''; } catch { return ''; } });
-  const drill = drills.find(d => d.key === pick) || drills[0] || null;
-  const parts = drill ? drill.upgrades : f.parts || [];
-  const firstOf = list => (list.find(p => !p.locked && p.key !== 'drill') || list[0])?.key;
-  const [sel, setSel] = useState(() => firstOf(parts));
-  const [ticks, setTicks] = useProfileStore('sb-forge-ticks', {});
-  const tick = k => { const next = { ...ticks, [k]: !ticks[k] }; setTicks(next); };
-  const choose = key => {
-    setPick(key); saveLocal('sb-forge-drill', key);
-    const d = drills.find(x => x.key === key);
-    setSel(firstOf(d?.upgrades || []));
-  };
-  if (f.guest) return <Card title="Улучшить бур" news="forge-drill"><p className="muted small">Введи свой ник на «Обзоре» — здесь появятся твой бур, его детали и пошаговые цепочки рецептов.</p></Card>;
-  const place = d => (d.where?.length ? d.where.join(', ') : '') + (d.count > 1 ? ` ×${d.count}` : '');
-  return (
-    <Card title="Улучшить бур" news="forge-drill" className="forge-drill">
-      {drills.length > 1 ? (
-        <label className="forge-pick small">
-          <span className="muted">Какой бур улучшить</span>
-          <select value={drill.key} onChange={e => choose(e.target.value)}>
-            {drills.map(d => <option key={d.key} value={d.key}>{d.name}{place(d) ? ` — ${place(d)}` : ''}</option>)}
-          </select>
-        </label>
-      ) : (
-        <p className="muted small">{drill ? <>Твой бур: <Rich text={drill.name} item={drill.id} />{place(drill) ? ` · ${place(drill)}` : ''}</>
-          : f.drill ? <>Твой бур: <Rich text={f.drill.name} item={f.drill.id} /></> : 'Бура пока нет: первый — Mithril Drill SX-R226.'}</p>
-      )}
-      {parts.map(p => (
-        <div key={p.key}>
-          <button type="button" className={`forge-part ${sel === p.key ? 'sel' : ''}`} onClick={() => setSel(sel === p.key ? null : p.key)} aria-expanded={sel === p.key}>
-            <ItemIcon id={p.next} size={28} />
-            <span className="forge-part-main">
-              <span className="tiny muted">{p.label}</span>
-              <span className="forge-part-name">{p.currentName || <span className="muted">нет</span>} <span className="muted">→</span> {p.nextName}</span>
-            </span>
-            <span className="tiny muted forge-part-side">{p.locked ? <span className="red"><Ico name="lock" size={11} /> {p.locked}</span> : p.why || days(p.hours)} {sel === p.key ? '▴' : '▾'}</span>
-          </button>
-          {sel === p.key && <Chain p={p} f={f} ticks={ticks} tick={tick} />}
-        </div>
-      ))}
-    </Card>
-  );
-}
-
-function Chain({ p, f, ticks, tick }) {
-  const leftH = p.hours;
-  const buy = p.materials.filter(x => x.missing > 0 && x.id !== 'SKYBLOCK_COIN');
-  const coinsNeed = p.materials.find(x => x.id === 'SKYBLOCK_COIN');
-  const cheaper = p.cost != null && p.readyPrice ? (p.cost < p.readyPrice ? 'ковать выгоднее' : 'дешевле купить готовый') : null;
-  return (
-    <div className="forge-chain">
-      <div className="small"><b>Пошагово: <Rich text={p.nextName} item={p.next} /></b></div>
-      {p.steps.map(s => {
-        const k = `${p.next}:${s.id}`;
-        const done = s.done || ticks[k];
-        return (
-          <div key={s.id} className={`forge-step ${done ? 'done' : ''}`}>
-            <button type="button" className={`forge-ck ${done ? 'ok' : ''}`} onClick={() => !s.done && tick(k)} disabled={s.done}
-              aria-label={done ? 'Сделано' : 'Отметить сделанным'}>{done ? '✓' : ''}</button>
-            <div>
-              <div className="forge-row-name">{s.need > 1 ? `${num(s.need)}× ` : ''}<Rich text={s.name} item={s.id} /></div>
-              <div className="tiny muted">{s.durationH > 0.05 ? `по ${dur(s.durationH)}` : 'сразу'} · <Rich text={s.inputs.map(i => `${num(i.n)} ${i.name || nameOf(i.id, p)}`).join(', ')} /></div>
-            </div>
-            <span className={`tiny ${s.done ? 'green' : s.have ? 'gold' : 'muted'}`}>{s.id === p.next ? 'в конце' : s.done ? `есть ${num(s.have)}` : s.have ? `есть ${num(s.have)} из ${num(s.need)}` : 'нет'}</span>
-          </div>
-        );
-      })}
-      <div className="forge-sum">
-        <div><span className="tiny muted">Осталось ковать</span><b>{days(leftH)}</b><span className="tiny muted">на {f.slots} сл.</span></div>
-        <div><span className="tiny muted">Материалы</span>
-          {f.noMarket ? <><b>{buy.length ? `${buy.length} вид.` : 'всё есть'}</b><span className="tiny muted">{buy.length ? 'добыть' : ''}</span></>
-            : <><b className="gold">{p.cost == null ? '—' : coins(p.cost)}</b><span className="tiny muted">{p.cost == null ? 'нет цены' : 'докупить'}</span></>}
-        </div>
-        {!f.noMarket && <div><span className="tiny muted">Готовый</span><b>{p.readyPrice ? coins(p.readyPrice) : '—'}</b><span className={`tiny ${cheaper === 'ковать выгоднее' ? 'green' : 'muted'}`}>{cheaper || 'нет на рынке'}</span></div>}
-      </div>
-      {buy.length > 0 && <p className="tiny muted">{f.noMarket ? 'Добыть' : 'Докупить'}: <Rich text={buy.map(x => `${num(x.missing)} ${x.name}`).join(', ')} />{coinsNeed?.need ? ` и ${coins(coinsNeed.need)} монет` : ''}.</p>}
-    </div>
-  );
-}
-
-// Имя ингредиента шага: берём из материалов или шагов той же цепочки (сервер уже прислал имена)
-function nameOf(id, p) {
-  return p.materials.find(x => x.id === id)?.name || p.steps.find(x => x.id === id)?.name || id;
-}
-
 export default function Forge({ guide }) {
   const f = guide.extra?.forge || {};
   const sections = useMemo(() => (guide.sections || []), [guide.sections]);
@@ -256,7 +170,7 @@ export default function Forge({ guide }) {
       {f.now && <NowCard list={f.now} />}
       <div className="forge-wrap"><div className="forge-grid">
         {f.noMarket ? <SelfCard list={f.self} /> : f.plans ? <ProfitCard f={f} /> : <Card title="Выгодно ковать"><p className="muted small">Цены Bazaar ещё загружаются.</p></Card>}
-        <DrillCard f={f} />
+        <Card title="Улучшить бур" news="forge-drill"><p><Rich text="Детали и переход на следующий бур — в гайде Mining." /></p><a className="link" href="#/guides/mining" onClick={e => { e.preventDefault(); openNewsLink('guides/mining', 'forge-drill'); }}>Открыть гайд Mining →</a></Card>
       </div></div>
       {sections.map((s, i) => <Section key={i} s={s} />)}
     </>

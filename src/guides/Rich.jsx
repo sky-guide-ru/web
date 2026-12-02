@@ -182,11 +182,13 @@ export function splitRefs(text, ctx) {
 }
 
 /** Текст со ссылками. item — ссылка по умолчанию: если в тексте нет других ссылок, весь текст ведёт на этот предмет.
- *  auto={false} — только refs страницы, без общего словаря. */
-export function Rich({ text, item, auto = true }) {
+ *  auto={false} — только refs страницы, без общего словаря.
+ *  links={false} — текст внутри элемента, у которого уже есть своё действие. */
+export function Rich({ text, item, auto = true, links = true }) {
   const ctx = useContext(RefsCtx);
   useGlobalVersion();
   if (text == null || text === '') return null;
+  if (!links) return <span>{String(text)}</span>;
   // /warp name — плашка, которая знает, сработает ли телепорт у игрока (warps.jsx); остальной текст — ссылки
   let parts = splitWarps(String(text)).flatMap(p => (typeof p === 'string' ? splitRefs(p, ctx) : [p]));
   if (auto) parts = parts.flatMap(p => (typeof p === 'string' ? splitGlobal(p) : [p]));
