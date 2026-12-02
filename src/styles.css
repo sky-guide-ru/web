@@ -1340,6 +1340,10 @@ button.coll-unlock { cursor: pointer; } button.coll-unlock:hover { border-color:
 .ps-tags .chip { cursor: default; }
 @media (max-width: 480px) { .ps-score { width: 60px; height: 60px; } .ps-score b { font-size: 22px; } }
 /* Гайд «Души и коллекции» (client/src/guides/Collectibles.jsx): переиспользует плитки и карточки Рифта */
+.collect-sources { display: grid; gap: 10px; margin-top: 14px; }
+.collect-source { padding: 12px; border: 1px solid var(--card-b); border-radius: var(--r-lg); background: rgba(255,255,255,.03); }
+.collect-source p { margin: 6px 0; }
+.collect-source ul { padding-left: 20px; margin: 8px 0; }
 .collect-tip { margin: 10px 0 0; color: var(--muted); }
 .collect-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 10px 0; }
 .collect-filter { margin: 0; }
