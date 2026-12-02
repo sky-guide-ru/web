@@ -1343,7 +1343,7 @@ button.coll-unlock { cursor: pointer; } button.coll-unlock:hover { border-color:
 .collect-sources { display: grid; gap: 10px; margin-top: 14px; }
 .collect-source { padding: 12px; border: 1px solid var(--card-b); border-radius: var(--r-lg); background: rgba(255,255,255,.03); }
 .collect-source p { margin: 6px 0; }
-.collect-source ul { padding-left: 20px; margin: 8px 0; }
+.collect-source-souls { margin: 10px 0; }
 .collect-tip { margin: 10px 0 0; color: var(--muted); }
 .collect-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 10px 0; }
 .collect-filter { margin: 0; }

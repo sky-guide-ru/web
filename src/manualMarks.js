@@ -5,8 +5,14 @@ export function fairyWithMarks(fairy, marks) {
     const souls = island.souls.map(soul => ({ ...soul, marked: !!marks[soul.id], status: all || marks[soul.id] ? 'found' : 'unknown' }));
     return { ...island, souls, found: souls.filter(s => s.status === 'found').length };
   });
-  const marked = islands.reduce((total, island) => total + island.souls.filter(s => s.marked).length, 0);
-  return { ...fairy, islands, marked, unmarkedFound: all ? 0 : Math.max(0, fairy.collected - marked) };
+  const otherSources = (fairy.otherSources || []).map(source => {
+    const souls = (source.souls || []).map(soul => ({ ...soul, marked: !!marks[soul.id], status: all || marks[soul.id] ? 'found' : 'unknown' }));
+    return { ...source, souls, found: souls.filter(soul => soul.status === 'found').length };
+  });
+  const otherMarked = otherSources.reduce((n, source) => n + source.souls.filter(soul => soul.marked).length, 0);
+  const otherFound = otherSources.reduce((n, source) => n + source.found, 0);
+  const marked = islands.reduce((total, island) => total + island.souls.filter(s => s.marked).length, 0) + otherMarked;
+  return { ...fairy, islands, otherSources, otherMarked, otherFound, marked, unmarkedFound: all ? 0 : Math.max(0, fairy.collected - marked) };
 }
 export function riftWithMarks(rift, marks, foundCodes = []) {
   const normalize = value => String(value).toUpperCase().replace(/[^A-Z0-9]/g, '');
