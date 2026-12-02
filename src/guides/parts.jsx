@@ -4,6 +4,7 @@ import { Card, Progress, Badge, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { useApp } from '../App.jsx';
 import { Rich } from './Rich.jsx';
+import { DrillCard } from './DrillUpgrades.jsx';
 import { TreeView } from './Tree.jsx';
 import { MiningEventsLive } from './MiningEvents.jsx';
 import { GuideTool } from './DungeonTools.jsx';
@@ -239,6 +240,8 @@ export function Section({ s }) {
     body = <TreeView s={s} />;
   } else if (s.kind === 'sources') {
     body = <Sources s={s} />;
+  } else if (s.kind === 'drillUpgrades') {
+    return <DrillCard f={s.data} />;
   } else if (s.kind === 'miningEvents') {
     body = <MiningEventsLive />;
   } else if (s.kind === 'shapes') {

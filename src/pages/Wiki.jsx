@@ -136,7 +136,7 @@ export function ItemView({ id, uuid, onOpen }) {
         </div>
         <div>
           {copy && <>
-            <h4 className="sub-h">Как улучшить до максимума</h4>
+            <h4 className="sub-h">{copy.plan?.type === 'DRILL' ? 'Улучшения выбранного бура' : 'Как улучшить до максимума'}</h4>
             <UpgradePlan copies={copies} sel={copy.uuid} setSel={setSel} open={open} />
             {copy.family && <AccFamily f={copy.family} id={data.id} open={open} sellable={copy.sellable !== false} />}
           </>}

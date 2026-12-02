@@ -1,3 +1,4 @@
+import { openNewsLink } from '../newsLinks.jsx';
 import { useState } from 'react';
 import { ItemIcon } from './ItemIcon.jsx';
 import { Progress } from './ui.jsx';
@@ -18,6 +19,7 @@ function Step({ s, open }) {
           {s.why ? <> · <Rich text={s.why} /></> : ''}
         </div>
         <Gain s={s} />
+        {s.alternatives && <div className="tiny muted">{s.alternatives.map(a => <span key={a.id}><Rich text={a.id === 'GOBLIN_OMELETTE_BLUE_CHEESE' ? 'Blue Cheese Goblin Omelette' : 'Sunny Side Goblin Omelette'} item={a.id} />{a.price ? ` · ${coins(a.price)}` : ''}{' '}</span>)}</div>}
         {s.note && <div className="muted tiny"><Rich text={s.note} /></div>}
       </div>
       <div className="upg-parts">
@@ -28,7 +30,7 @@ function Step({ s, open }) {
           </span>
         ))}
       </div>
-      <div className="upg-cost">{s.cost == null ? <span className="muted small" title="Сейчас нельзя купить на Bazaar и аукционе — где взять, смотри в блоке «Как получить»">не продаётся</span> : s.cost === 0 ? <span className="small">бесплатно</span> : <>{s.approx ? '≈ ' : ''}{coins(s.cost)}</>}</div>
+      <div className="upg-cost">{s.cost == null ? <span className="muted small" title="Цена не получена — способы получения есть в блоке «Как получить»">нет цены</span> : s.cost === 0 ? <span className="small">бесплатно</span> : <>{s.approx ? '≈ ' : ''}{coins(s.cost)}</>}</div>
     </li>
   );
 }
@@ -63,18 +65,19 @@ export function UpgradePlan({ copies, sel, setSel, open }) {
         </div>
       )}
       <div className="upg-head">
-        <Progress value={p.score / 100} max={p.score >= 100} label={`Прокачано на ${p.score}%`} sub={[KIND_RU[p.kind], p.roleRu && `роль: ${p.roleRu}`].filter(Boolean).join(' · ')} />
+        <Progress value={p.score / 100} max={p.score >= 100} label={`Чек-лист улучшений: ${p.score}%`} sub={[KIND_RU[p.kind], p.roleRu && `роль: ${p.roleRu}`].filter(Boolean).join(' · ')} />
         <div className="upg-sum small">
           {p.todo.length
-            ? <>До максимума: <b style={{ color: 'var(--gold)' }}>{coins(p.missingCost)}</b>{p.unpriced ? <span className="muted"> + {p.unpriced} шаг(ов) не купить на рынке</span> : null}</>
-            : <b style={{ color: 'var(--green)' }}>Всё на максимуме ✓</b>}
+            ? <>Предложенные улучшения: <b style={{ color: 'var(--gold)' }}>{coins(p.missingCost)}</b>{p.unpriced ? <span className="muted"> + {p.unpriced} шаг(ов) без цены</span> : null}</>
+            : <b style={{ color: 'var(--green)' }}>Чек-лист выполнен ✓</b>}
         </div>
       </div>
+      {p.type === 'DRILL' && <p className="small"><a className="link" href="#/guides/mining" onClick={e => { e.preventDefault(); openNewsLink('guides/mining', 'forge-drill'); }}><Rich text="Пошаговое улучшение бура и варианты модулей — в гайде Mining →" /></a></p>}
       {p.done.length > 0 && (
         <div className="upg-done">
           <button type="button" className="upg-done-btn" aria-expanded={showDone} onClick={() => setShowDone(v => !v)}>
             <span className="upg-done-ico" aria-hidden>✓</span>
-            <span className="grow">Сделано: <Rich text={short(p.done[0].title)} />{p.done.length > 1 ? ` и ещё ${p.done.length - 1}` : ''}</span>
+            <span className="grow">Сделано: <Rich text={short(p.done[0].group === 'enchant' ? p.done[0].current : p.done[0].title)} />{p.done.length > 1 ? ` и ещё ${p.done.length - 1}` : ''}</span>
             <span className="muted small">{showDone ? 'скрыть ▴' : 'показать ▾'}</span>
           </button>
           {showDone && <ol className="upg-list upg-list-done">{p.done.map(s => (
@@ -91,8 +94,8 @@ export function UpgradePlan({ copies, sel, setSel, open }) {
       {p.todo.length > 0 && <ol className="upg-list">{(all ? p.todo : p.todo.slice(0, 10)).map(s => <Step key={s.key} s={s} open={open} />)}</ol>}
       {p.todo.length > 10 && <button className="link small upg-more" onClick={() => setAll(v => !v)}>{all ? 'Свернуть' : `Показать все шаги (ещё ${p.todo.length - 10})`}</button>}
       <p className="muted tiny" style={{ marginTop: 8 }}>
-        Порядок — по выгоде: сначала то, что даёт больше силы за меньшие деньги. Цены — за сколько купить прямо сейчас: Bazaar (Instant Buy) и самые дешёвые лоты аукциона.
-        «Максимум» — мета-сборка для роли, а не всё подряд: например, Knockback на меч не советуется.
+        Порядок учитывает условную важность и цену, а не окупаемость. Процент показывает выполнение чек-листа, а не прирост добычи или урона.
+        Сумма — покупка предложенных улучшений без продажи старых деталей; замена самого предмета не включена.
       </p>
     </div>
   );
