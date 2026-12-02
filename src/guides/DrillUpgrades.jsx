@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { cheapestForgeCost } from './drillCosts.js';
 import { Card } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { coins, num, saveLocal, useProfileStore } from '../api.js';
@@ -60,7 +61,7 @@ function Chain({ p, f, ticks, tick }) {
   const leftH = p.hours;
   const buy = p.materials.filter(x => x.missing > 0 && x.id !== 'SKYBLOCK_COIN');
   const coinsNeed = p.materials.find(x => x.id === 'SKYBLOCK_COIN');
-  const forgeCost = p.purchaseCost ?? p.cost;
+  const forgeCost = cheapestForgeCost(p);
   const cheaper = forgeCost != null && p.readyPrice ? (forgeCost < p.readyPrice ? 'ковать выгоднее' : 'дешевле купить готовый') : null;
   return (
     <div className="forge-chain">
