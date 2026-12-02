@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- RU: Fairy Souls: справка о рыбалке, Catacombs и других источниках; общий счётчик отделён от отметок островов.
+- EN: Fairy Souls explains fishing, Catacombs and other sources; overall progress is distinguished from island marks.
+
 - Pin core v0.2.120 so guest progress and Discord sign-in use the released RU/EN dictionary.
 
 - Guest marks persist per player/profile; Discord sign-in imports marks, favorites and settings and synchronizes devices, with offline retry and RU/EN owner settings.
