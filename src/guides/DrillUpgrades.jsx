@@ -12,7 +12,8 @@ const days = h => h < 1 ? dur(h) : h >= 24 ? `≈ ${(h / 24).toLocaleString(LOCA
 export function DrillCard({ f }) {
   const drills = f.drills || [];
   const [pick, setPick] = useState(() => { try { return localStorage.getItem('sb-forge-drill') || ''; } catch { return ''; } });
-  const drill = drills.find(d => d.key === pick) || drills[0] || null;
+  // Older Forge keys omitted unrecognized Omelette variants; keep that drill selected.
+  const drill = drills.find(d => d.key === pick) || drills.find(d => pick.endsWith('|') && d.key.startsWith(pick)) || drills[0] || null;
   const parts = drill ? drill.upgrades : f.parts || [];
   const firstOf = list => (list.find(p => !p.locked && p.key !== 'drill') || list[0])?.key;
   const [sel, setSel] = useState(() => firstOf(parts));
