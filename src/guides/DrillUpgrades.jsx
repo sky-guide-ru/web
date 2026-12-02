@@ -3,7 +3,7 @@ import { Card } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { coins, num, saveLocal, useProfileStore } from '../api.js';
 import { LOCALE } from '../i18n.js';
-import { Rich } from './Rich.jsx';
+import { Rich, RefLink } from './Rich.jsx';
 import { Ico } from '../components/Icons.jsx';
 const hrs = h => `${(Math.round(h * 10) / 10).toLocaleString(LOCALE)} ч`;
 const dur = h => (h >= 1 ? hrs(h) : h * 60 >= 1 ? `${Math.round(h * 60)} мин` : `${Math.max(1, Math.round(h * 3600))} с`);
@@ -36,8 +36,8 @@ export function DrillCard({ f }) {
           </select>
         </label>
       ) : (
-        <p className="muted small">{drill ? <>Твой бур: <Rich text={drill.name} item={drill.id} />{place(drill) ? ` · ${place(drill)}` : ''}</>
-          : f.drill ? <>Твой бур: <Rich text={f.drill.name} item={f.drill.id} /></> : 'Бура пока нет: первый — Mithril Drill SX-R226.'}</p>
+        <p className="muted small">{drill ? <>Твой бур: <RefLink refKey={'i:' + drill.id}>{drill.name}</RefLink>{place(drill) ? ` · ${place(drill)}` : ''}</>
+          : f.drill ? <>Твой бур: <RefLink refKey={'i:' + f.drill.id}>{f.drill.name}</RefLink></> : 'Бура пока нет: первый — Mithril Drill SX-R226.'}</p>
       )}
       {parts.map(p => (
         <div key={p.key}>
@@ -64,7 +64,7 @@ function Chain({ p, f, ticks, tick }) {
   const cheaper = forgeCost != null && p.readyPrice ? (forgeCost < p.readyPrice ? 'ковать выгоднее' : 'дешевле купить готовый') : null;
   return (
     <div className="forge-chain">
-      <div className="small"><b>Пошагово: <Rich text={p.nextName} item={p.next} /></b></div>
+      <div className="small"><b>Пошагово: <RefLink refKey={'i:' + p.next}>{p.nextName}</RefLink></b></div>
       {p.steps.map(s => {
         const k = `${p.next}:${s.id}`;
         const done = s.done || ticks[k];
@@ -73,8 +73,8 @@ function Chain({ p, f, ticks, tick }) {
             <button type="button" className={`forge-ck ${done ? 'ok' : ''}`} onClick={() => !s.done && tick(k)} disabled={s.done}
               aria-label={done ? 'Сделано' : 'Отметить сделанным'}>{done ? '✓' : ''}</button>
             <div>
-              <div className="forge-row-name">{s.need > 1 ? `${num(s.need)}× ` : ''}<Rich text={s.name} item={s.id} /></div>
-              <div className="tiny muted">{s.durationH > 0.05 ? `по ${dur(s.durationH)}` : 'сразу'} · <Rich text={s.inputs.map(i => `${num(i.n)} ${i.name || nameOf(i.id, p)}`).join(', ')} /></div>
+              <div className="forge-row-name">{s.need > 1 ? `${num(s.need)}× ` : ''}<RefLink refKey={'i:' + s.id}>{s.name}</RefLink></div>
+              <div className="tiny muted">{s.durationH > 0.05 ? `по ${dur(s.durationH)}` : 'сразу'} · {s.inputs.map((i, j) => <span key={i.id}>{j ? ', ' : ''}{num(i.n)} <RefLink refKey={'i:' + i.id}>{i.name || nameOf(i.id, p)}</RefLink></span>)}</div>
             </div>
             <span className={`tiny ${s.done ? 'green' : s.have ? 'gold' : 'muted'}`}>{s.id === p.next ? 'в конце' : s.done ? `есть ${num(s.have)}` : s.have ? `есть ${num(s.have)} из ${num(s.need)}` : 'нет'}</span>
           </div>
@@ -89,8 +89,8 @@ function Chain({ p, f, ticks, tick }) {
         {!f.noMarket && <div><span className="tiny muted">Готовый</span><b>{p.readyPrice ? coins(p.readyPrice) : '—'}</b><span className={`tiny ${cheaper === 'ковать выгоднее' ? 'green' : 'muted'}`}>{cheaper || (p.readyPrice ? 'сравнение неполное' : 'нет цены готового')}</span></div>}
       </div>
       {!f.noMarket && p.purchaseCost != null && <p className="small"><Rich text="Докупить компоненты для финальной ковки" />: <b className="gold">{coins(p.purchaseCost)}</b>{p.recipeCost != null && <> · полный рецепт: {coins(p.recipeCost)}</>}</p>}
-      {!f.noMarket && p.purchaseCost != null && <p className="tiny muted"><Rich text={(p.purchaseMaterials || []).filter(x => x.missing > 0).map(x => `${num(x.missing)} ${x.name}`).join(', ')} /></p>}
-      {buy.length > 0 && <p className="tiny muted">{f.noMarket ? 'Добыть' : 'Сырьё для всей цепочки'}: <Rich text={buy.map(x => `${num(x.missing)} ${x.name}`).join(', ')} />{coinsNeed?.need ? ` и ${coins(coinsNeed.need)} монет` : ''}.</p>}
+      {!f.noMarket && p.purchaseCost != null && <p className="tiny muted">{(p.purchaseMaterials || []).filter(x => x.missing > 0).map((x, j) => <span key={x.id}>{j ? ', ' : ''}{num(x.missing)} <RefLink refKey={'i:' + x.id}>{x.name}</RefLink></span>)}</p>}
+      {buy.length > 0 && <p className="tiny muted">{f.noMarket ? 'Добыть' : 'Сырьё для всей цепочки'}: {buy.map((x, j) => <span key={x.id}>{j ? ', ' : ''}{num(x.missing)} <RefLink refKey={'i:' + x.id}>{x.name}</RefLink></span>)}{coinsNeed?.need ? ` и ${coins(coinsNeed.need)} монет` : ''}.</p>}
     </div>
   );
 }
