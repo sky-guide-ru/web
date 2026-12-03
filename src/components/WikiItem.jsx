@@ -123,7 +123,7 @@ function Way({ w, open }) {
   const head = {
     craft: w.station === 'furnace' ? 'Переплавить в печи' : 'Скрафтить', forge: 'Forge', npc_shop: w.npc ? `Купить у ${w.npc.name}${w.npc.island ? ` (${w.npc.island.name})` : ''}` : 'Купить у NPC',
     trade: w.npc ? `Обмен у ${w.npc.name}` : 'Обмен', kat: 'Kat улучшает питомца', anvil: 'Объединить две книги на Anvil', lore: 'Где найти', event: 'Событие', found: 'Где найти', fishing: 'Рыбалка',
-    dungeon_chest: 'Сундук Catacombs', kuudra_chest: 'Сундук Kuudra',
+    dungeon_chest: 'Сундук Catacombs', kuudra_chest: 'Сундук Kuudra', prestige: 'Prestige у Kuudra', obtainment: 'Где взять',
   }[w.kind] || cap(w.kind);
   const note = [
     w.kind === 'craft' && w.req && `Рецепт открывает ${w.req}`,
@@ -132,8 +132,10 @@ function Way({ w, open }) {
     w.kind === 'kat' && w.duration > 0 && hours(w.duration),
     w.where && String(w.where).replace(/^(event|floor|kuudra):/, ''),
     w.count > 1 && `выходит ${w.count} шт.`,
+    w.kind === 'prestige' && w.note,
+    w.kind === 'prestige' && w.essence?.length > 0 && w.essence.map(e => `${num(e.amount)} ${cap(e.type.toLowerCase())} Essence`).join(', '),
   ].filter(Boolean).join(' · ');
-  return <div className="wk-way1"><b><Rich text={head} /></b>{note && <div className="wk-w"><Rich text={note} /></div>}
+  return <div className="wk-way1"><b><Rich text={head} /></b>{note && <div className="wk-w"><Rich text={note} /></div>}{w.text && <div className="wk-w"><Rich text={w.text} /></div>}
     {w.inputs?.length > 0 && <Inputs list={w.inputs} open={open} />}{w.chance != null && <Chance w={w} />}</div>;
 }
 
