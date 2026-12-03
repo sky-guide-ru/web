@@ -1,0 +1,51 @@
+/* Страница предмета вики (WikiItem.jsx): характеристики как игровая подсказка, шаги «Как получить», звёзды */
+.wk-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
+.wk-card { background: var(--card); border: 1px solid var(--card-b); border-radius: var(--r-xl); padding: var(--sp-4); min-width: 0; }
+.wk-card .sub-h { margin-top: 0; }
+.wk-wide { grid-column: 1 / -1; }
+.wk-tt { background: #100a14; border: 1px solid #3b2350; border-radius: var(--r-lg); padding: var(--sp-3) 14px; }
+.wk-st { display: flex; justify-content: space-between; gap: var(--sp-2); padding: 2px 0; font-size: var(--fs-lg); }
+.wk-st span { color: #bdbdbd; } .wk-st b { white-space: nowrap; }
+.wk-gems { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-md); color: var(--muted); flex-wrap: wrap; }
+.wk-gem { width: 13px; height: 13px; flex: none; transform: rotate(45deg); border-radius: 3px; background: var(--g); box-shadow: 0 0 6px color-mix(in srgb, var(--g) 55%, transparent); }
+.wk-ab { margin-top: var(--sp-3); border: 1px solid #5a4a1d; background: #1b160a; border-radius: var(--r-lg); padding: var(--sp-3); }
+.wk-ab.wk-pass { border-color: var(--line2); background: #151515; }
+.wk-ab-top { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.wk-key { font-size: var(--fs-xs); font-weight: 800; color: #000; background: var(--gold); border-radius: var(--r-xs); padding: 2px 7px; }
+.wk-pass .wk-key { background: #3a3a3a; color: var(--text2); }
+.wk-ab-nm { font-weight: 800; color: var(--gold); }
+.wk-ab p { margin: 6px 0 8px; color: var(--text2); font-size: var(--fs-base); }
+.wk-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.wk-meta > span { font-size: var(--fs-sm); background: #0f0f0f; border: 1px solid var(--card-b); border-radius: var(--r-sm); padding: 2px 8px; color: var(--text2); }
+.wk-you { margin-top: var(--sp-2); font-size: var(--fs-md); color: var(--gold); }
+.wk-effects { margin: var(--sp-2) 0 0; padding-left: 18px; color: var(--text2); font-size: var(--fs-md); }
+.wk-eff { margin-top: var(--sp-2); color: var(--gold); font-size: var(--fs-md); }
+.wk-role { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: var(--sp-3); font-size: var(--fs-md); }
+.wk-role i { font-style: normal; background: var(--card2); border: 1px solid var(--line2); border-radius: var(--r-sm); padding: 2px 8px; }
+.wk-req { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-2); }
+.wk-req > span { font-size: var(--fs-md); padding: 3px 9px; border-radius: var(--r-sm); background: var(--card2); border: 1px solid var(--card-b); }
+.wk-req .ok { color: var(--green); } .wk-req .no { color: var(--red); }
+.wk-steps { list-style: none; margin: 0; padding: 0; }
+.wk-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 10px; padding-bottom: var(--sp-3); position: relative; }
+.wk-steps li:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 32px; bottom: 2px; width: 2px; background: var(--line2); }
+.wk-n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--card2); border: 1px solid var(--line2); font-weight: 800; color: var(--gold); }
+.wk-w { color: var(--muted); font-size: var(--fs-md); margin-top: 1px; }
+.wk-hit { display: inline-block; margin-top: 6px; font-size: var(--fs-md); font-weight: 700; color: var(--gold); background: #262626; border-radius: var(--r-sm); padding: 3px 9px; }
+.wk-or { color: var(--muted); font-size: var(--fs-sm); margin: var(--sp-1) 0 var(--sp-2); border-top: 1px solid var(--card-b); padding-top: var(--sp-2); }
+.wk-way1 b { display: block; }
+.wk-in { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.wk-ref { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border-radius: var(--r-sm); background: var(--card2); border: 1px solid var(--card-b); font-size: var(--fs-md); }
+.wk-ref:hover { background: var(--surface-hover); } .wk-ref:focus-visible { box-shadow: var(--ring); }
+.wk-x { color: var(--text2); font-weight: 600; }
+.wk-more { margin-top: var(--sp-2); background: none; border: 0; padding: 0; cursor: pointer; }
+.wk-up { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 0; border-top: 1px solid var(--card-b); }
+.wk-up:first-of-type { border-top: 0; padding-top: 0; }
+.wk-stars { display: flex; gap: 4px; }
+.wk-star { width: 42px; text-align: center; line-height: 1.1; }
+.wk-star span { display: block; font-size: 22px; color: var(--gold); }
+.wk-star small { font-size: var(--fs-xs); color: var(--text2); }
+.wk-icons { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (max-width: 720px) { .wk-grid { grid-template-columns: minmax(0, 1fr); } .wk-card { padding: var(--sp-3); } }
+.wk-mine { margin-top: var(--sp-3); }
+.wk-lore { margin-top: var(--sp-3); } .wk-lore summary { cursor: pointer; padding: 6px 0; }
+.wk-src { margin-top: var(--sp-2); }
