@@ -45,6 +45,18 @@ function LabelsCard({ l }) {
           </tbody>
         </table>
       </div>
+      {l.byKind ? (
+        <details><summary className="small">Пробелы по видам вещей</summary>
+          <div className="table-scroll">
+            <table className="table">
+              <thead><tr><th>Вид</th><th>Вещей</th><th>Без ветки</th><th>Без этапа</th></tr></thead>
+              <tbody>
+                {entries(l.byKind).map(([k, v]) => <tr key={k}><td>{k}</td><td>{num(v.n)}</td><td>{num(v.noBranch)}</td><td>{num(v.noStage)}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      ) : null}
       <p className="small"><b>Этапы</b></p><Chips data={l.stage} />
       <p className="small"><b>Ветки</b></p><Chips data={l.branch} />
       <p className="small"><b>Роли</b></p><Chips data={l.role} />
