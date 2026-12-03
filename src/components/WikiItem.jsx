@@ -45,7 +45,7 @@ function Ref({ it, open, size = 22 }) {
   </button>;
 }
 const mobNames = list => list.map(m => m.name).join(', ');
-const hours = s => (s >= 3600 ? `${Math.round(s / 360) / 10} ч` : `${Math.round(s / 60)} мин`);
+const hours = s => (s >= 86400 ? `${Math.round(s / 8640) / 10} д` : s >= 3600 ? `${Math.round(s / 360) / 10} ч` : s >= 60 ? `${Math.round(s / 60)} мин` : `${s} сек`);
 
 function Ability({ a }) {
   return <div className={`wk-ab${a.button === 'passive' ? ' wk-pass' : ''}`}>
@@ -64,7 +64,7 @@ function Ability({ a }) {
 }
 
 /** Характеристики: статы и гемы как в игре, способности карточками, чем бьёт, требования */
-export function WikiStats({ p }) {
+export function WikiStats({ p, effects = true }) {
   const fight = (p.role || []).filter(r => ROLE[r]);
   return <div className="wk-card" data-news="wiki-stats">
     <h4 className="sub-h">Характеристики</h4>
@@ -75,7 +75,7 @@ export function WikiStats({ p }) {
         <span><Rich text={`Слоты Gemstone: ${p.gems.map(g => cap(g.type)).join(', ')}`} /></span></div>}
       {p.abilities.map((a, i) => <Ability key={i} a={a} />)}
       {p.setBonus && <div className="wk-eff"><Rich text={typeof p.setBonus === 'string' ? p.setBonus : p.setBonus.name || ''} /></div>}
-      {p.effects?.length > 0 && <ul className="wk-effects">{p.effects.map((e, i) => <li key={i}><Rich text={e} /></li>)}</ul>}
+      {effects && p.effects?.length > 0 && <ul className="wk-effects">{p.effects.map((e, i) => <li key={i}><Rich text={e} /></li>)}</ul>}
     </div>
     {fight.length > 0 && p.kind === 'weapon' && <div className="wk-role"><span className="muted">Чем бьёт:</span>{fight.map(r => <i key={r}><Rich text={ROLE[r]} /></i>)}</div>}
     {p.requires.length > 0 && <div className="wk-req">{p.requires.map((r, i) =>
@@ -140,13 +140,13 @@ function Way({ w, open }) {
 }
 
 /** Как получить: главный способ шагами, остальные — строками под ним; покупка — в шапке карточки (PriceDuo) */
-export function WikiWays({ p, open, guide }) {
+export function WikiWays({ p, open, guide, title = 'Как получить' }) {
   const [all, setAll] = useState(false);
   const ways = p.ways || [];
-  if (!ways.length) return <div className="wk-card"><h4 className="sub-h">Как получить</h4><div className="muted small">Способ получения в справочнике пока не указан.</div></div>;
+  if (!ways.length) return <div className="wk-card"><h4 className="sub-h">{title}</h4><div className="muted small">Способ получения в справочнике пока не указан.</div></div>;
   const shown = all ? ways : ways.slice(0, 3);
   return <div className="wk-card" data-news="wiki-ways">
-    <h4 className="sub-h">Как получить</h4>
+    <h4 className="sub-h">{title}</h4>
     {shown.map((w, i) => <div key={i} className="wk-way">{i > 0 && <div className="wk-or">или</div>}<Way w={w} open={open} /></div>)}
     {ways.length > 3 && <button type="button" className="link small wk-more" onClick={() => setAll(!all)}>{all ? 'Свернуть' : `Ещё способы (${ways.length - 3})`}</button>}
     {guide}
@@ -157,7 +157,9 @@ export function WikiWays({ p, open, guide }) {
 export function WikiUpgrade({ p, open }) {
   const st = p.stars;
   const ess = st ? Object.keys(st.total)[0] : null;
-  const has = st || p.gems.some(g => g.unlock?.length) || p.upgradesTo.length || p.upgradesFrom.length || p.usedIn.length;
+  // следующий тир уже показан строкой выше — в «Идёт в крафт» его не повторяем
+  const usedIn = p.usedIn.filter(x => !p.upgradesTo.some(u => u.id === x.id));
+  const has = st || p.gems.some(g => g.unlock?.length) || p.upgradesTo.length || p.upgradesFrom.length || usedIn.length;
   if (!has) return null;
   return <div className="wk-card wk-wide">
     <h4 className="sub-h">Улучшить и применить</h4>
@@ -165,10 +167,10 @@ export function WikiUpgrade({ p, open }) {
       <span className="muted small"><Rich text={`${st.steps.length} звёзд за ${cap(ess)} Essence: всего ${num(st.total[ess])}`} /></span></div>}
     {p.gems.filter(g => g.unlock?.length).map((g, i) => <div className="wk-up" key={i}><span className="wk-gem" style={{ '--g': GEM_C[g.type] || '#aaa' }} />
       <span><Rich text={`Слот ${cap(g.type)}: ${g.unlock.map(u => (u.coins ? `${coins(u.coins)} монет` : u.item ? `${u.amount} × ${cap(u.item.replace(/_GEM$/, ''))} Gemstone` : '')).filter(Boolean).join(' + ')}`} /></span></div>)}
-    {p.upgradesFrom.length > 0 && <div className="wk-up"><span className="muted small">Улучшается из</span><div className="wk-in">{p.upgradesFrom.map(x => <Ref key={x.id} it={x} open={open} />)}</div></div>}
-    {p.upgradesTo.length > 0 && <div className="wk-up"><span className="muted small">Дальше улучшается в</span><div className="wk-in">{p.upgradesTo.map(x => <Ref key={x.id} it={x} open={open} />)}</div></div>}
-    {p.usedIn.length > 0 && <div className="wk-up"><span className="muted small">{p.usedInTotal > p.usedIn.length ? `Идёт в крафт (${p.usedInTotal}, первые ${p.usedIn.length})` : 'Идёт в крафт'}</span>
-      <div className="wk-icons">{p.usedIn.map(x => <ItemIcon key={x.id} id={x.id} size={34} slot onClick={() => open?.(x.id)} title={x.name} />)}</div></div>}
+    {p.upgradesFrom.length > 0 && <div className="wk-up"><span className="muted small">Прошлый тир</span><div className="wk-in">{p.upgradesFrom.map(x => <Ref key={x.id} it={x} open={open} />)}</div></div>}
+    {p.upgradesTo.length > 0 && <div className="wk-up"><span className="muted small">Следующий тир</span><div className="wk-in">{p.upgradesTo.map(x => <Ref key={x.id} it={x} open={open} />)}</div></div>}
+    {usedIn.length > 0 && <div className="wk-up"><span className="muted small">{p.usedInTotal > p.usedIn.length ? `Идёт в крафт (${p.usedInTotal}, первые ${p.usedIn.length})` : 'Идёт в крафт'}</span>
+      <div className="wk-in">{usedIn.map(x => <Ref key={x.id} it={x} open={open} />)}</div></div>}
   </div>;
 }
 
