@@ -23,7 +23,7 @@ function Chips({ data, limit = 40 }) {
   );
 }
 
-const LABEL_NAMES = { branch: 'Ветка', stage: 'Этап', role: 'Роль', unlocks: 'Что открывает', ironman: 'Ironman', keep: 'Не продавать' };
+const LABEL_NAMES = { branch: 'Ветка', stage: 'Этап', role: 'Роль', unlocks: 'Что открывает', keep: 'Не продавать' };
 const PROV_NAMES = { hypixel: 'Hypixel game_stage', requires: 'требования', source: 'источник', upgrade: 'от предшественника', rarity: 'редкость', rule: 'правила', fallback: 'по умолчанию', manual: 'вручную' };
 const LACK_NAMES = { stage: 'нет этапа', branch: 'нет ветки', role: 'нет роли', 'stage?': 'этап только по редкости', conflict: 'этап спорный' };
 
@@ -48,7 +48,6 @@ function LabelsCard({ l }) {
       <p className="small"><b>Этапы</b></p><Chips data={l.stage} />
       <p className="small"><b>Ветки</b></p><Chips data={l.branch} />
       <p className="small"><b>Роли</b></p><Chips data={l.role} />
-      <p className="small"><b>Ironman</b></p><Chips data={l.ironman} />
       <p className="small"><b>Разметить вручную: {num(l.manual.todo)}</b> · уже размечено вручную: {num(l.manual.applied)}</p>
       <Chips data={l.manual.byKind} />
       <p className="muted small">Нет этапа: {num(l.manual.missing.stage)} · нет ветки: {num(l.manual.missing.branch)} · нет роли: {num(l.manual.missing.role)}</p>
@@ -103,7 +102,6 @@ export default function CatalogAdmin() {
             <Stat label="Узлов графа" value={num(r.totals.nodes)} />
             <Stat label="Связей" value={num(r.totals.edges)} />
             <Stat label="Без способа получения" value={num(r.noSource.withoutText)} sub={`ещё ${num(r.noSource.count - r.noSource.withoutText)} только с текстом`} />
-            <Stat label="Можно в Ironman" value={num(r.totals.ironman)} />
           </div>
         ) : null}
       </Card>
