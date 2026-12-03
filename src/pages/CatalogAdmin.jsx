@@ -23,6 +23,44 @@ function Chips({ data, limit = 40 }) {
   );
 }
 
+const LABEL_NAMES = { branch: 'Ветка', stage: 'Этап', role: 'Роль', unlocks: 'Что открывает', ironman: 'Ironman', keep: 'Не продавать' };
+const PROV_NAMES = { hypixel: 'Hypixel game_stage', requires: 'требования', source: 'источник', upgrade: 'от предшественника', rarity: 'редкость', rule: 'правила', fallback: 'по умолчанию', manual: 'вручную' };
+const LACK_NAMES = { stage: 'нет этапа', branch: 'нет ветки', role: 'нет роли', 'stage?': 'этап только по редкости', conflict: 'этап спорный' };
+
+// Ярлыки: сколько вещей получили каждый, откуда, и что осталось разметить вручную (правка — data/labels-manual.json в core через PR)
+function LabelsCard({ l }) {
+  return (
+    <Card title="Ярлыки" icon="🏷">
+      <p className="muted small">Снаряжение, которому нужны ярлыки: <b>{num(l.gear)}</b> из {num(l.total)} вещей.</p>
+      <div className="table-scroll">
+        <table className="table">
+          <thead><tr><th>Ярлык</th><th>Все вещи</th><th>Снаряжение</th><th>Откуда</th></tr></thead>
+          <tbody>
+            {entries(l.fields).map(([k, v]) => (
+              <tr key={k}>
+                <td>{LABEL_NAMES[k] || k}</td><td>{num(v.n)} · {v.pct}%</td><td>{num(v.gear)} · {v.gearPct}%</td>
+                <td className="muted small">{entries(v.prov).map(([p, n]) => `${PROV_NAMES[p] || p} ${num(n)}`).join(', ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="small"><b>Этапы</b></p><Chips data={l.stage} />
+      <p className="small"><b>Ветки</b></p><Chips data={l.branch} />
+      <p className="small"><b>Роли</b></p><Chips data={l.role} />
+      <p className="small"><b>Ironman</b></p><Chips data={l.ironman} />
+      <p className="small"><b>Разметить вручную: {num(l.manual.todo)}</b> · уже размечено вручную: {num(l.manual.applied)}</p>
+      <Chips data={l.manual.byKind} />
+      <p className="muted small">Нет этапа: {num(l.manual.missing.stage)} · нет ветки: {num(l.manual.missing.branch)} · нет роли: {num(l.manual.missing.role)}</p>
+      {l.manual.sample?.length ? (
+        <details><summary className="small">Список ({l.manual.sample.length})</summary>
+          <p className="muted small">{l.manual.sample.map(s => `${s.name} (${s.lack.map(x => LACK_NAMES[x] || x).join(', ') || 'проверить'})`).join('; ')}</p>
+        </details>
+      ) : null}
+    </Card>
+  );
+}
+
 export default function CatalogAdmin() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
@@ -110,6 +148,8 @@ export default function CatalogAdmin() {
             <Chips data={r.newHypixelKeys} />
             <p className="small"><b>Неиспользуемые файлы SkyHanni:</b> {r.skyhanniUnused?.length ? r.skyhanniUnused.join(', ') : 'нет'}</p>
           </Card>
+
+          {r.labels ? <LabelsCard l={r.labels} /> : null}
 
           {r.diff ? (
             <Card title={`Что изменилось с ${r.diff.from}`} icon="🔄">
