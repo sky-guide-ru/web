@@ -17,6 +17,7 @@ import { openNewsLink } from '../newsLinks.jsx';
 import { AbiphoneContacts } from '../guides/Collectibles.jsx';
 import { PriceDuo, LivePrice } from '../components/PriceDuo.jsx';
 import { chunk } from '../update.js';
+import { useWikiItem, WikiStats, WikiWays, WikiUpgrade, wikiSub } from '../components/WikiItem.jsx';
 
 // Мини-график цены Bazaar (библиотека графиков грузится только когда карточка товара Bazaar открыта)
 const MiniChart = lazy(chunk(() => import('../components/chart/MiniChart.jsx')));
@@ -82,6 +83,8 @@ export function ItemView({ id, uuid, onOpen }) {
   const { data: up } = useItemApi(`/item/${encodeURIComponent(id)}/upgrades`);
   // «Как получить» грузим здесь один раз: из него же блок «Весь сет» у кусков брони
   const obtain = useItemApi(`/item/${encodeURIComponent(id)}/obtain`);
+  // Новая страница вики на справочнике; пока он собирается (или вещи в нём нет) — прежняя карточка
+  const wk = useWikiItem(id);
   const [sel, setSel] = useState(uuid || null);
   useEffect(() => setSel(uuid || null), [id, uuid]);
   const copies = up?.copies || [];
@@ -99,6 +102,61 @@ export function ItemView({ id, uuid, onOpen }) {
   const marketKey = bz ? data.priceId || data.id : `ah:${data.id}`;
   const goMarket = q ? () => openOnMarket(marketKey) : null;
   const rarity = copy?.rarity || data.rarity;
+  const chart = q ? <>
+    <h4 className="sub-h">{bz ? 'График цены на Bazaar' : 'График цены на аукционе'}</h4>
+    <Suspense fallback={<div className="mc-stage" />}><MiniChart id={bz ? data.priceId || data.id : data.id} market={bz ? 'bazaar' : 'ah'} quote={q} onOpenMarket={goMarket} /></Suspense>
+  </> : hist?.length > 1 ? <>
+    <h4 className="sub-h">История цены (14 дней)</h4>
+    <Sparkline points={hist} color="#62d14b" format={coins} />
+  </> : null;
+  if (wk.data) {
+    const w = wk.data;
+    return (
+      <div className="item-view wk-view">
+        <div className="item-view-head">
+          <ItemIcon id={data.id} size={80} />
+          <div>
+            <h2 style={{ color: RARITY_COLOR[rarity] }}>{w.name || data.name}</h2>
+            <div className="muted">{wikiSub(w)}</div>
+            {copy && (copy.recomb || (copy.baseRarity && copy.rarity && copy.rarity !== copy.baseRarity)) && (
+              <div className="small item-mine-rarity">
+                У тебя: <b style={{ color: RARITY_COLOR[copy.rarity] }}>{RARITY_RU[copy.rarity] || copy.rarity}</b>
+                {copy.recomb && <span className="green"> · <Rich text="Recombobulator 3000" /> ✓</span>}
+              </div>
+            )}
+            <div className="price-tags">
+              {q && <PriceDuo q={q} onOpen={goMarket} trend />}
+              {data.npc && <Badge color="#aaa">NPC: {coins(data.npc)}</Badge>}
+              {w.soulbound && <Badge color="#ff7d6b"><Rich text="Soulbound: не продаётся" /></Badge>}
+            </div>
+            <CartButton id={data.id} />
+            {copy && <MyCopyPrice copy={copy} />}
+            <MuseumBadge id={data.id} onOpen={open} />
+            {owned.length > 0 && <div className="owned small">✔ У тебя: {owned.map(([p, n]) => `${p}${n > 1 ? ` ×${num(n)}` : ''}`).join(' · ')}</div>}
+          </div>
+        </div>
+        {data.variable && <VariableBonus v={data.variable} bonus={copy?.bonus} />}
+        {/^ABIPHONE_/.test(data.id) && <PhoneContacts />}
+        {obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}
+        <div className="wk-grid">
+          <WikiStats p={w} />
+          <WikiWays p={w} open={open} />
+          <WikiUpgrade p={w} open={open} />
+        </div>
+        {copy && <div className="wk-card wk-mine">
+          <h4 className="sub-h">{copy.plan?.type === 'DRILL' ? 'Улучшения выбранного бура' : 'Как улучшить твой экземпляр до максимума'}</h4>
+          <UpgradePlan copies={copies} sel={copy.uuid} setSel={setSel} open={open} />
+          {copy.family && <AccFamily f={copy.family} id={data.id} open={open} sellable={copy.sellable !== false} />}
+        </div>}
+        {chart && <div className="wk-card wk-mine">{chart}</div>}
+        <details className="wk-lore">
+          <summary className="small muted">{copy?.loreRu?.length ? 'Твой предмет (как в игре)' : 'Описание как в игре'}</summary>
+          {copy?.loreRu?.length ? <LoreBox name={copy.rawName || data.name} lore={copy.loreRu} /> : <LoreBox name={data.name} lore={data.loreRu} />}
+        </details>
+        {wiki.length > 0 && <div className="small muted wk-src">Вики: {wiki.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="link">{u.includes('fandom') ? 'Fandom' : 'hypixelskyblock.minecraft.wiki'}</a>).reduce((a, b) => [a, ' · ', b])}</div>}
+      </div>
+    );
+  }
   return (
     <div className="item-view">
       <div className="item-view-head">
@@ -146,13 +204,7 @@ export function ItemView({ id, uuid, onOpen }) {
             extra={[...(data.ru?.whereToGet || []).filter(w => (w.kind === 'other' || w.kind === 'shop') && !['BAZAAR', 'AUCTION', 'KAT_NPC', 'WIKI'].includes(w.source) && w.subkind !== 'kat' && w.subkind !== 'unknown'),
               ...(data.obtainment && !data.variable?.obtain ? [{ kind: 'other', textRu: `По данным Hypixel: ${data.obtainment}` }] : [])]} />
           </ObtainSection>
-          {q ? <>
-            <h4 className="sub-h">{bz ? 'График цены на Bazaar' : 'График цены на аукционе'}</h4>
-            <Suspense fallback={<div className="mc-stage" />}><MiniChart id={bz ? data.priceId || data.id : data.id} market={bz ? 'bazaar' : 'ah'} quote={q} onOpenMarket={goMarket} /></Suspense>
-          </> : hist?.length > 1 ? <>
-            <h4 className="sub-h">История цены (14 дней)</h4>
-            <Sparkline points={hist} color="#62d14b" format={coins} />
-          </> : null}
+          {chart}
           {data.usedIn?.length > 0 && (
             <>
               <h4 className="sub-h">Используется в крафтах</h4>
