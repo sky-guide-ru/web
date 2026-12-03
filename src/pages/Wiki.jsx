@@ -111,6 +111,16 @@ export function ItemView({ id, uuid, onOpen }) {
   </> : null;
   if (wk.data) {
     const w = wk.data;
+    // «Как получить — пошагово» (крафт, Forge, NPC, обмен, Kat, рынок: путь, цены, дерево ингредиентов) — прежний блок;
+    // из нового остаются способы, которых в нём нет: дроп с шагами (как найти моба), сундуки, Prestige, «Где взять»
+    const guided = obtain.data?.methods?.length > 0;
+    const GUIDE_KINDS = ['craft', 'forge', 'npc_shop', 'trade', 'kat', 'auction', 'bazaar'];
+    const ways = guided ? { ...w, ways: (w.ways || []).filter(x => !GUIDE_KINDS.includes(x.kind)) } : w;
+    const dropSteps = ways.ways?.some(x => x.kind === 'drop');
+    const lore = <div className="wk-card">
+      <h4 className="sub-h">{copy?.loreRu?.length ? 'Твой предмет (как в игре)' : 'Описание как в игре'}</h4>
+      {copy?.loreRu?.length ? <LoreBox name={copy.rawName || data.name} lore={copy.loreRu} /> : <LoreBox name={data.name} lore={data.loreRu} />}
+    </div>;
     return (
       <div className="item-view wk-view">
         <div className="item-view-head">
@@ -128,6 +138,7 @@ export function ItemView({ id, uuid, onOpen }) {
               {q && <PriceDuo q={q} onOpen={goMarket} trend />}
               {data.npc && <Badge color="#aaa">NPC: {coins(data.npc)}</Badge>}
               {w.soulbound && <Badge color="#ff7d6b"><Rich text="Soulbound: не продаётся" /></Badge>}
+              {!q && !w.soulbound && <span className="muted small">На Bazaar и аукционе сейчас не продаётся — где взять, смотри в блоке «Как получить».</span>}
             </div>
             <CartButton id={data.id} />
             {copy && <MyCopyPrice copy={copy} />}
@@ -136,23 +147,30 @@ export function ItemView({ id, uuid, onOpen }) {
           </div>
         </div>
         {data.variable && <VariableBonus v={data.variable} bonus={copy?.bonus} />}
+        {data.ru?.descriptionRu && <p className="desc-ru"><Rich text={data.ru.descriptionRu} /></p>}
+        {data.props && <ItemProps p={data.props} copy={copy} />}
         {/^ABIPHONE_/.test(data.id) && <PhoneContacts />}
         {obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}
         <div className="wk-grid">
-          <WikiStats p={w} />
-          <WikiWays p={w} open={open} />
+          {/* эффекты из лора — в «Описании как в игре» рядом, по-русски */}
+          <WikiStats p={w} effects={false} />
+          {guided && !ways.ways.length ? lore : <WikiWays p={ways} open={open} title={guided ? 'Где найти' : 'Как получить'} />}
+          {copy && <div className="wk-card wk-wide wk-mine">
+            <h4 className="sub-h">{copy.plan?.type === 'DRILL' ? 'Улучшения выбранного бура' : 'Как улучшить твой экземпляр до максимума'}</h4>
+            <UpgradePlan copies={copies} sel={copy.uuid} setSel={setSel} open={open} />
+            {copy.family && <AccFamily f={copy.family} id={data.id} open={open} sellable={copy.sellable !== false} />}
+          </div>}
+          {guided && <div className="wk-card wk-wide">
+            <ObtainSection collapsed={!!copy}>
+              <h4 className="sub-h">Как получить — пошагово</h4>
+              <ObtainGuide id={data.id} open={open} guide={obtain} skip={dropSteps ? ['drop'] : []}
+                extra={data.obtainment && !data.variable?.obtain && !(w.ways || []).some(x => x.kind === 'obtainment') ? [{ kind: 'other', textRu: `По данным Hypixel: ${data.obtainment}` }] : []} />
+            </ObtainSection>
+          </div>}
           <WikiUpgrade p={w} open={open} />
+          {!(guided && !ways.ways.length) && <div className="wk-wide">{lore}</div>}
         </div>
-        {copy && <div className="wk-card wk-mine">
-          <h4 className="sub-h">{copy.plan?.type === 'DRILL' ? 'Улучшения выбранного бура' : 'Как улучшить твой экземпляр до максимума'}</h4>
-          <UpgradePlan copies={copies} sel={copy.uuid} setSel={setSel} open={open} />
-          {copy.family && <AccFamily f={copy.family} id={data.id} open={open} sellable={copy.sellable !== false} />}
-        </div>}
         {chart && <div className="wk-card wk-mine">{chart}</div>}
-        <details className="wk-lore">
-          <summary className="small muted">{copy?.loreRu?.length ? 'Твой предмет (как в игре)' : 'Описание как в игре'}</summary>
-          {copy?.loreRu?.length ? <LoreBox name={copy.rawName || data.name} lore={copy.loreRu} /> : <LoreBox name={data.name} lore={data.loreRu} />}
-        </details>
         {wiki.length > 0 && <div className="small muted wk-src">Вики: {wiki.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="link">{u.includes('fandom') ? 'Fandom' : 'hypixelskyblock.minecraft.wiki'}</a>).reduce((a, b) => [a, ' · ', b])}</div>}
       </div>
     );

@@ -114,12 +114,12 @@ function Method({ m, id, open, startOpen }) {
 
 /** extra — строки items-ru, которых нет в шагах (например, «Community Shop», «Источник: …» у книг) */
 // guide — уже загруженный ответ /item/:id/obtain (карточка берёт его сама ради блока «Весь сет»); без него грузим здесь
-export function ObtainGuide({ id, open, extra = [], fallbackText, guide }) {
+export function ObtainGuide({ id, open, extra = [], fallbackText, guide, skip = [] }) {
   const own = useApi(guide === undefined ? `/item/${encodeURIComponent(id)}/obtain` : null, [id]);
   const { data, error } = guide === undefined ? own : guide;
   if (error && !/404/.test(error)) return <div className="muted small">Не удалось загрузить способы получения: {error}</div>;
   if (!data && !error) return <div className="loader"><div className="spinner" /></div>;
-  const methods = data?.methods || [];
+  const methods = (data?.methods || []).filter(m => !skip.includes(m.kind));
   const wiki = data?.wiki;
   return (
     <div className="obtain">
