@@ -1,0 +1,80 @@
+/* Вики целиком: главная, разделы, мобы, NPC, острова. Фильтр — классы .acc-* из «Аксессуаров» (styles.css) */
+.ww-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
+.ww-crumbs a { color: var(--link); text-decoration: none; } .ww-crumbs a:hover { text-decoration: underline; }
+.ww-crumbs b { margin-left: 6px; font-weight: 400; } .ww-crumbs .cur { color: var(--text); }
+.ww-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; } .ww-head h2 { margin: 0; font-size: 20px; }
+.ww-home { display: grid; gap: 6px; margin-top: 6px; }
+.ww-block .sub-h { margin-top: 10px; }
+.ww-rowh { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ww-rowh .sub-h { margin: 10px 0 8px; }
+.ww-scroll { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; margin-bottom: 6px; }
+.ww-scroll .chip { white-space: nowrap; text-decoration: none; }
+.ww-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+.ww-st { background: rgba(255,255,255,.025); border: 1px solid var(--card-b); border-radius: var(--r-md); padding: 10px; display: grid; gap: 2px; align-content: start; }
+.ww-stn { font-weight: 700; font-size: 14px; }
+.ww-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; margin: 6px 0; }
+.ww-slot { aspect-ratio: 1; display: grid; place-items: center; padding: 0; border-radius: 7px; background: rgba(0,0,0,.3); border: 2px solid color-mix(in srgb, var(--r) 70%, transparent); cursor: pointer; }
+.ww-slot:hover, .ww-slot:focus-visible { background: color-mix(in srgb, var(--r) 16%, rgba(0,0,0,.3)); }
+.ww-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.ww-tile { display: grid; gap: 2px; padding: 10px 12px; border-radius: var(--r-md); background: rgba(255,255,255,.035); border: 1px solid var(--card-b); color: inherit; text-decoration: none; }
+.ww-tile:hover { background: rgba(255,255,255,.06); } .ww-tile b { font-size: 14px; } .ww-tile span { font-size: 12px; color: var(--muted); }
+.ww-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ww-chips .chip { text-decoration: none; }
+.ww-ichip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-radius: var(--r-md); background: rgba(255,255,255,.035); border: 1px solid var(--card-b); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+/* таблица списков */
+.ww-lay { margin-top: 4px; }
+.ww-cnt { margin-left: auto; }
+.ww-tbl { display: flex; flex-direction: column; }
+.ww-tr { display: grid; grid-template-columns: var(--cols); gap: 10px; align-items: center; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 14px; cursor: pointer; }
+.ww-tr:hover, .ww-tr:focus-visible { background: rgba(255,255,255,.04); }
+.ww-tr.hd { cursor: default; font-size: 12px; color: var(--muted); background: none; }
+.ww-tr.hd .srt { cursor: pointer; user-select: none; } .ww-tr.hd .srt:hover { color: var(--text); } .ww-tr.hd .on { color: #ffd25a; }
+.ww-tr .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ww-tr .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ww-tr .opt { color: var(--muted); font-size: 13px; }
+.ww-meta { display: none; }
+.ww-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.ww-more { margin: 10px auto 0; display: block; }
+.ww-isl { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.ww-isl a { display: grid; gap: 2px; padding: 12px; border-radius: var(--r-md); background: rgba(255,255,255,.035); border: 1px solid var(--card-b); color: inherit; text-decoration: none; }
+.ww-isl a:hover { background: rgba(255,255,255,.06); } .ww-isl b { font-size: 15px; } .ww-isl span { font-size: 12px; color: var(--muted); }
+/* страницы */
+.ww-card { background: rgba(255,255,255,.025); border: 1px solid var(--card-b); border-radius: var(--r-lg); padding: 14px; margin-bottom: 12px; }
+.ww-card h2 { margin: 0 0 6px; font-size: 20px; } .ww-card > .sub-h:first-child, .ww-card .ww-rowh .sub-h { margin-top: 0; }
+.ww-sub { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.ww-sub a, .ww-steps a { color: var(--link); text-decoration: none; } .ww-sub a:hover, .ww-steps a:hover { text-decoration: underline; }
+.ww-warp { font-size: 12px; background: rgba(0,0,0,.3); border: 1px solid var(--card-b); border-radius: 6px; padding: 1px 6px; color: #8be37a; margin-right: 4px; }
+.ww-grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.ww-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ww-steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.ww-steps small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.ww-n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 210, 90, .14); color: #ffd25a; font-weight: 800; font-size: 12px; display: grid; place-items: center; }
+.ww-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.ww-stats div { background: rgba(0,0,0,.2); border-radius: var(--r-md); padding: 8px 10px; } .ww-stats b { display: block; font-size: 17px; } .ww-stats span { font-size: 12px; color: var(--muted); }
+.ww-later { border-top: 1px dashed rgba(255,255,255,.1); margin-top: 10px; padding-top: 8px; }
+.ww-dg + .ww-dg { margin-top: 12px; }
+.ww-dgh { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.ww-drop { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.ww-drop:hover, .ww-drop:focus-visible { background: rgba(255,255,255,.05); }
+.ww-drop .nm { flex: 1; min-width: 0; } .ww-drop .ch { white-space: nowrap; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; } .ww-drop .ch b { color: #ffd25a; }
+.ww-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.ww-set { background: rgba(0,0,0,.18); border: 1px solid var(--card-b); border-radius: var(--r-md); padding: 10px; }
+.ww-seth { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 4px; } .ww-seth span { color: var(--muted); }
+.ww-sale { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.ww-sale:hover span:nth-child(2) { text-decoration: underline; }
+.ww-sale .pr { margin-left: auto; color: #ffd25a; font-variant-numeric: tabular-nums; text-align: right; }
+.ww-mg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ww-mgr { background: rgba(0,0,0,.18); border: 1px solid var(--card-b); border-radius: var(--r-md); padding: 10px; display: grid; gap: 2px; align-content: start; }
+.ww-mgr b { font-size: 13px; margin-bottom: 4px; }
+.ww-mgr a { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text); text-decoration: none; padding: 1px 0; }
+.ww-mgr a:hover { color: #ffd25a; } .ww-mgr a span { color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .ww-stages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; } .ww-st { flex: 0 0 78%; scroll-snap-align: start; }
+  .ww-grid2, .ww-mg { grid-template-columns: minmax(0, 1fr); }
+  .ww-tr.hd { display: none; }
+  .ww-tr { grid-template-columns: auto minmax(0, 1fr) auto !important; row-gap: 2px; }
+  .ww-tr > .opt { display: none; }
+  .ww-tr > .nm { grid-column: auto; }
+  .ww-meta { display: block; grid-column: 2 / -1; font-size: 12px; color: var(--muted); }
+  .ww-tr:has(> .nm:first-child) { grid-template-columns: minmax(0, 1fr) auto !important; }
+  .ww-tr:has(> .nm:first-child) .ww-meta { grid-column: 1 / -1; }
+}

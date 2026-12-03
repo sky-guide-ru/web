@@ -18,6 +18,7 @@ import { AbiphoneContacts } from '../guides/Collectibles.jsx';
 import { PriceDuo, LivePrice } from '../components/PriceDuo.jsx';
 import { chunk } from '../update.js';
 import { useWikiItem, WikiStats, WikiWays, WikiUpgrade, wikiSub } from '../components/WikiItem.jsx';
+import { WikiHome, WikiSection, WikiMobs, WikiNpcs, WikiIslands, WikiMob, WikiNpc, WikiIsland, parseWikiView } from '../components/WikiWorld.jsx';
 
 // Мини-график цены Bazaar (библиотека графиков грузится только когда карточка товара Bazaar открыта)
 const MiniChart = lazy(chunk(() => import('../components/chart/MiniChart.jsx')));
@@ -543,24 +544,11 @@ function NotFound({ q, setQ }) {
   );
 }
 
-function WikiStart({ setQ, openItem }) {
-  const recent = getRecent();
+function WikiStart({ setQ }) {
   return (
     <div className="wiki-start">
-      {recent.length > 0 && <>
-        <h4 className="sub-h">Недавно открытые</h4>
-        <div className="search-results">
-          {recent.map(r => (
-            <div key={r.id} className="search-item" onClick={() => openItem(r.id)}>
-              <ItemIcon id={r.id} size={32} />
-              <div className="grow" style={{ color: RARITY_COLOR[r.rarity] }}>{r.name || r.id}</div>
-            </div>
-          ))}
-        </div>
-      </>}
-      <h4 className="sub-h">Попробуй найти</h4>
       <div className="chips">{EXAMPLES.map(([e, id]) => <button key={e} className="chip chip-ico" onClick={() => setQ(e)}><ItemIcon id={id} size={22} />{e}</button>)}</div>
-      <p className="muted small">База: ~9 000 предметов на русском с рецептами, источниками, координатами NPC и ценами. Понимает транслит, жаргон и падежи. Искать можно с любой страницы: Ctrl+K.</p>
+      <p className="muted small">Понимает транслит, жаргон и падежи. Искать можно с любой страницы: Ctrl+K.</p>
     </div>
   );
 }
@@ -569,7 +557,17 @@ function WikiStart({ setQ, openItem }) {
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const decode = s => { try { return decodeURIComponent(s || ''); } catch { return s || ''; } };
 
+// #/wiki/list/weapon, #/wiki/mob/ID, #/wiki/mobs… — экраны вики; всё остальное после #/wiki/ — поисковый запрос
 export default function Wiki() {
+  const { openItem } = useApp();
+  // в sub от App только первая часть адреса, поэтому полный путь берём из location (страница перерисовывается на каждую смену адреса)
+  const v = parseWikiView(decode(location.hash.replace(/^#\/wiki\/?/, '')));
+  if (!v) return <WikiSearch />;
+  const View = { list: WikiSection, mobs: WikiMobs, npcs: WikiNpcs, islands: WikiIslands, mob: WikiMob, npc: WikiNpc, island: WikiIsland }[v.view];
+  return <div className="grid"><Card className="span-12"><View key={v.view + (v.id || '')} id={v.id} open={openItem} /></Card></div>;
+}
+
+function WikiSearch() {
   const { openItem, sub } = useApp();
   const [q, setQ] = useState(() => decode(sub));
   // Запрос живёт в адресе (#/wiki/гиперион): ссылкой можно поделиться, «Назад» возвращает к поиску
@@ -600,8 +598,8 @@ export default function Wiki() {
   }, [q, retry]);
   return (
     <div className="grid">
-      <Card className="span-12" title="Вики предметов">
-        <input className="search big" autoFocus={!TOUCH} placeholder="Найди любой предмет по-русски или по-английски: гиперион, терма, аоте, меч, питомец дракон…" value={q} onChange={e => setQ(e.target.value)} />
+      <Card className="span-12" title="Вики">
+        <input className="search big" autoFocus={!TOUCH} placeholder="Найди предмет по-русски или по-английски: гиперион, терма, аоте, меч, питомец дракон…" value={q} onChange={e => setQ(e.target.value)} />
         <div className="search-results">
           {res.map(r => (
             <div key={r.id} className="search-item" onClick={() => openItem(r.id)}>
@@ -615,7 +613,8 @@ export default function Wiki() {
           {q.length >= 2 && !res.length && (searching ? <div className="loader"><div className="spinner" /></div> : failed ? (
             <Empty>Нет связи с сервером, поиск не сработал. <button className="btn ghost" onClick={() => setRetry(x => x + 1)}>Ещё раз</button></Empty>
           ) : <NotFound q={q} setQ={setQ} />)}
-          {q.length < 2 && <WikiStart setQ={setQ} openItem={openItem} />}
+          {q.length < 2 && <WikiStart setQ={setQ} />}
+          {q.length < 2 && <WikiHome open={openItem} />}
         </div>
       </Card>
     </div>
