@@ -112,7 +112,7 @@ export default function Status() {
             {s.deploy.events.map((e, i) => (
               <li key={i} className={e.kind}>
                 <b>{KIND[e.kind] || e.kind}</b>
-                <span>{e.kind === 'update' ? `${e.from} → ${e.to}, файлов: ${e.files}` : e.kind === 'rollback' ? `${e.why}, вернул ${e.to}` : `код ${e.code}`}</span>
+                <span>{e.kind === 'update' ? `${e.from} → ${e.to}, файлов: ${e.files}` : e.kind === 'rollback' ? `${e.why}, вернул ${e.to}` : e.kind === 'skipped' && e.why ? `${e.repo}: ${e.why}` : `код ${e.code}`}</span>
                 <span className="muted">{ago(e.at)}</span>
               </li>
             ))}
