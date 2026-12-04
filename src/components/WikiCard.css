@@ -1,0 +1,77 @@
+/* Раскладка карточки предмета вики (WikiCard.jsx): цвета и отступы — из темы сайта */
+.wc-chips { margin-top: 8px; align-items: center; }
+.wc-chips .wc-chip { cursor: default; font-weight: 600; }
+.wc-chip.ok { color: var(--text); }
+.wc-chip.no { color: var(--muted); opacity: .8; }
+.wc-wiki { font-size: 13px; margin-left: 4px; }
+.wc-for { margin-top: 10px; font-size: 15px; }
+
+.wc-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); align-items: start; }
+.wc-col { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.wc-col > *, .wc-col > * > .wk-card { min-width: 0; }
+.wc-col > * > .wk-card { margin: 0; }
+.wc-wide { margin-top: var(--sp-3); }
+@media (max-width: 720px) {
+  .wc-cols { display: flex; flex-direction: column; }
+  .wc-col { display: contents; }
+  .wc-o1 { order: 1; } .wc-o2 { order: 2; } .wc-o3 { order: 3; }
+}
+
+/* «Как получить»: способы строками */
+.wc-how .ob-method { margin: 0 0 8px; }
+.wc-how .ob-method:last-child { margin-bottom: 0; }
+.wc-how .ob-method > summary { flex-wrap: nowrap; }
+.wc-how .ob-method > summary .ob-total { margin-left: auto; flex: none; }
+.wc-how .ob-title { min-width: 0; }
+.wc-how .ob-badge-best { white-space: nowrap; flex: none; }
+.wc-way > summary { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; list-style: none; }
+.wc-way > summary::-webkit-details-marker { display: none; }
+.wc-way .ob-title { font-weight: 700; }
+.wc-way .ob-total { color: var(--gold); font-weight: 700; white-space: nowrap; }
+.wc-way-b { padding: 0 12px 12px; }
+
+/* «Улучшить и применить» */
+.wc-up { min-width: 0; }
+.wc-tabs { margin: 2px 0 12px; flex-wrap: nowrap; gap: 3px; overflow-x: auto; scrollbar-width: none; width: 0; min-width: 100%; }
+.wc-tabs button { padding: 6px 8px; font-size: 13px; white-space: nowrap; }
+.wc-line { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--card-b); font-size: 14px; }
+.wc-line:first-child { border-top: 0; }
+.wc-line .wc-t { order: 3; flex-basis: 100%; font-size: 13px; color: var(--muted); }
+.wc-pr { margin-left: auto; color: var(--gold); font-weight: 700; white-space: nowrap; }
+.wc-pill { padding: 3px 9px !important; white-space: nowrap; }
+.wc-b2 { display: none; margin-right: 6px; }
+@media (max-width: 600px) { .wc-line > .badge { display: none; } .wc-b2 { display: inline-flex; } }
+.wc-note { margin-top: 6px; }
+.wc-sub { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 10px 0 2px; }
+.wc-sub:first-child { margin-top: 0; }
+.wc-det { margin-top: 8px; }
+.wc-det > summary { cursor: pointer; color: var(--text2); font-size: 13px; }
+
+.wc-stars { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; max-width: 420px; }
+.wc-star { all: unset; cursor: pointer; text-align: center; line-height: 1.1; border-radius: 8px; padding: 2px 0; }
+.wc-star:hover { background: var(--surface-hover); }
+.wc-star span { display: block; font-size: 22px; color: #4a4a4a; }
+.wc-star.on span { color: var(--gold); }
+.wc-star small { font-size: 11px; color: var(--text2); }
+.wc-stars + .wc-line { margin-top: 8px; }
+@media (max-width: 720px) { .wc-star span { font-size: 19px; } .wc-star small { font-size: 10px; } }
+
+.wc-gem { display: grid; grid-template-columns: 16px auto minmax(0, 1fr); gap: 8px 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--card-b); }
+.wc-gem:first-child { border-top: 0; }
+.wc-gem .wk-gem { margin-top: 4px; }
+.wc-gem-c { display: flex; flex-wrap: wrap; gap: 6px; }
+.wc-tier { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.wc-arr { color: var(--muted); }
+.wc-this { border-color: var(--gold) !important; cursor: default; }
+.mc-link { display: inline-block; margin-top: 8px; }
+@media (max-width: 720px) { .wc-how .ob-method > summary { flex-wrap: wrap; row-gap: 2px; } }
+
+/* Улучшения с точным приростом: сводка, пометки, переключатель сета */
+.wc-scope { display: inline-flex; margin-bottom: var(--sp-2); }
+.wc-sum { border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: var(--r-sm); padding: 8px 12px; margin-bottom: 8px; }
+.wc-sum-h { display: flex; justify-content: space-between; gap: 8px; }
+.wc-sum.good .wc-sum-h b { color: var(--green); }
+.wc-sum.bad .wc-sum-h b { color: var(--red); }
+.wc-more > summary { cursor: pointer; padding: 8px 0; }
+.wc-mk { white-space: nowrap; }
+.wc-g { color: var(--green); font-weight: 600; }

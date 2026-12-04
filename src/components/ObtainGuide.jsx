@@ -114,25 +114,28 @@ function Method({ m, id, open, startOpen }) {
 
 /** extra — строки items-ru, которых нет в шагах (например, «Community Shop», «Источник: …» у книг) */
 // guide — уже загруженный ответ /item/:id/obtain (карточка берёт его сама ради блока «Весь сет»); без него грузим здесь
-export function ObtainGuide({ id, open, extra = [], fallbackText, guide, skip = [] }) {
+// bare — внутри общего блока «Как получить» карточки вики: без сводки и кнопки вики, открыт только первый способ, after — строки после способов
+export function ObtainGuide({ id, open, extra = [], fallbackText, guide, skip = [], bare = false, after = null }) {
   const own = useApi(guide === undefined ? `/item/${encodeURIComponent(id)}/obtain` : null, [id]);
   const { data, error } = guide === undefined ? own : guide;
   if (error && !/404/.test(error)) return <div className="muted small">Не удалось загрузить способы получения: {error}</div>;
   if (!data && !error) return <div className="loader"><div className="spinner" /></div>;
-  const methods = (data?.methods || []).filter(m => !skip.includes(m.kind));
-  const wiki = data?.wiki;
+  const methods0 = (data?.methods || []).filter(m => !skip.includes(m.kind));
+  const methods = bare ? [...methods0].sort((a, b) => Number(!!b.best) - Number(!!a.best)) : methods0;
+  const wiki = bare ? null : data?.wiki;
   return (
     <div className="obtain">
-      {data?.cheapest && methods.length > 1 && (
+      {!bare && data?.cheapest && methods.length > 1 && (
         <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — {coins(data.cheapest.total)} монет</div>
       )}
-      {methods.map((m, i) => <Method key={`${id}-${i}`} m={m} id={id} open={open} startOpen={m.best || i === 0 || (methods.length <= 3 && m.kind !== 'trade')} />)}
+      {methods.map((m, i) => <Method key={`${id}-${i}`} m={m} id={id} open={open} startOpen={bare ? i === 0 : m.best || i === 0 || (methods.length <= 3 && m.kind !== 'trade')} />)}
+      {after}
       {extra.length > 0 && (
         <ul className="where">
           {extra.map((w, i) => <li key={i} className={`where-${w.kind}`}><span>{w.textRu}</span></li>)}
         </ul>
       )}
-      {!methods.length && !extra.length && <div className="muted small">{fallbackText || 'В базе нет способа получения для этого предмета.'}</div>}
+      {!methods.length && !extra.length && !after && <div className="muted small">{fallbackText || 'В базе нет способа получения для этого предмета.'}</div>}
       {wiki && (
         <div className="ob-wiki">
           {wiki.page

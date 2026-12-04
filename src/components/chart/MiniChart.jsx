@@ -11,7 +11,8 @@ import { Ico, Px } from '../Icons.jsx';
 
 const PERIODS = [['1d', 'Сутки', '5m', 288], ['7d', 'Неделя', '1h', 168], ['30d', 'Месяц', '1h', 720], ['all', 'Всё время', '1d', 3000]];
 
-export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenMarket }) {
+// link — вместо большой кнопки «на Рынке» маленькая ссылка (карточка вики: график смотрят в последнюю очередь)
+export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenMarket, link = false }) {
   const ah = market === 'ah';
   const [period, setPeriod] = useState(() => readSetting('sb-mini-period') || '7d');
   const [data, setData] = useState(null);
@@ -77,7 +78,8 @@ export default function MiniChart({ id, market = 'bazaar', quote = null, onOpenM
         </span>
       </div>
       <div className="mc-cta">
-        <button type="button" className="btn mc-open" onClick={onOpenMarket}><Ico name="chart" size={15} /> График, продажи и варианты на «Рынке» →</button>
+        {link ? <a className="link small mc-link" onClick={onOpenMarket}>График и продажи на «Рынке» ›</a>
+          : <button type="button" className="btn mc-open" onClick={onOpenMarket}><Ico name="chart" size={15} /> График, продажи и варианты на «Рынке» →</button>}
       </div>
     </div>
   );

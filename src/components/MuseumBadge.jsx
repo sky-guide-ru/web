@@ -1,10 +1,17 @@
 // Строка «Музей» в карточке предмета: в музее ли он, засчитан ли высшим тиром, можно ли пожертвовать и сколько XP даст.
 import { useApi } from '../api.js';
 
-export function MuseumBadge({ id, onOpen }) {
+/** Музейные данные предмета (XP, статус у игрока) — для плашки «Museum · N XP» в шапке карточки */
+export function useMuseum(id) {
   const { data } = useApi(`/museum/item/${encodeURIComponent(id)}`, [id]);
-  const mu = data?.museum;
+  return data?.museum || null;
+}
+
+// personalOnly — только личное (уже в музее, засчитан, можно сдать свой): общее («даст N XP») уже на плашке в шапке
+export function MuseumBadge({ id, onOpen, personalOnly = false }) {
+  const mu = useMuseum(id);
   if (!mu) return null;
+  if (personalOnly && !(['donated', 'borrowed', 'counted', 'special-donated'].includes(mu.status) || (mu.status === 'missing' && mu.owned))) return null;
   const nm = x => mu.names?.[x] || x;
   const go = <a className="link" href="#/museum">Музей →</a>;
   const set = mu.set ? <> Входит в сет <b>{mu.setName}</b>: в музей сдаётся весь сет целиком.</> : null;

@@ -26,6 +26,23 @@ export function useWikiItem(id) {
   return st.id === id ? st : { id, data: null, error: null };
 }
 
+/** Несколько страниц вики сразу (куски сета для таблицы статов): { [id]: data } — что уже пришло */
+export function useWikiItems(ids) {
+  const key = ids.join(',');
+  const [map, setMap] = useState({});
+  useEffect(() => {
+    let alive = true;
+    setMap(Object.fromEntries(ids.filter(id => cache.has(id)).map(id => [id, cache.get(id)])));
+    for (const id of ids) {
+      if (cache.has(id)) continue;
+      fetch(`/v1/wiki/items/${encodeURIComponent(id)}${EN ? '?lang=en' : ''}`, { signal: AbortSignal.timeout(15000) })
+        .then(r => (r.ok ? r.json() : null)).then(d => { if (!d) return; cache.set(id, d); if (alive) setMap(m => ({ ...m, [id]: d })); }, () => {});
+    }
+    return () => { alive = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return map;
+}
+
 const LOC = EN ? 'en-US' : 'ru-RU';
 /** Доля → «30%», «3%», «0,19%» */
 export const pct = x => (x == null ? '' : `${(x * 100).toLocaleString(LOC, { maximumSignificantDigits: x >= 0.01 ? 3 : 2 })}%`);
@@ -133,14 +150,48 @@ function Inputs({ list, open }) {
   return <div className="wk-in">{list.map((i, k) => <Ref key={k} it={i} open={open} />)}</div>;
 }
 
-/** Способ без шагов: крафт, Forge, NPC, обмен, Kat, прочее — одна строка с пояснением */
-function Way({ w, open }) {
-  if (w.steps) return <ol className="wk-steps">{w.steps.map((s, i) => <li key={i}><span className="wk-n">{i + 1}</span><div><Step s={s} open={open} /></div></li>)}</ol>;
-  const head = {
+const WAY_HEAD = w => ({
     craft: w.station === 'furnace' ? 'Переплавить в печи' : 'Скрафтить', forge: 'Forge', npc_shop: w.npc ? `Купить у ${w.npc.name}${w.npc.island ? ` (${w.npc.island.name})` : ''}` : 'Купить у NPC',
     trade: w.npc ? `Обмен у ${w.npc.name}` : 'Обмен', kat: 'Kat улучшает питомца', anvil: w.inputs?.length === 1 && w.inputs[0].count === 2 ? 'Объединить две книги на Anvil' : 'Объединить на Anvil', lore: 'Где найти', event: 'Событие', found: 'Где найти', fishing: 'Рыбалка',
     dungeon_chest: 'Сундук Catacombs', kuudra_chest: 'Сундук Kuudra', prestige: 'Prestige у Kuudra', obtainment: 'Где взять',
-  }[w.kind] || cap(w.kind);
+  }[w.kind] || cap(w.kind));
+
+/** Заголовок шага (жирная строка) — для свёрнутой строки способа */
+function stepTitle(s) {
+  const isl = s.island?.name ? ` (${s.island.name})` : '';
+  switch (s.kind) {
+    case 'appears': return `Убивай ${mobNames(s.from)}`;
+    case 'get': return `Добудь ${s.item.name}`;
+    case 'summon': return `Положи ${s.item.name} в алтарь`;
+    case 'kill': return `Убивай ${s.group || mobNames(s.mobs)}${isl}`;
+    case 'floor': return `Пройди ${s.floors.join(' или ')}`;
+    case 'chest': return `Открой ${s.chest}`;
+    default: return '';
+  }
+}
+
+/** Свёрнутая строка способа: { title, hit } — заголовок и короткий шанс справа */
+export function wayLine(w) {
+  if (w.steps) {
+    const main = w.steps.find(s => s.kind === 'kill' || s.kind === 'chest' || s.kind === 'floor') || w.steps[0];
+    const withChance = [...w.steps].reverse().find(s => s.chance != null);
+    return { title: stepTitle(main), hit: withChance ? (withChance.chance >= 1 ? 'всегда' : pct(withChance.chance)) : '' };
+  }
+  let title = WAY_HEAD(w);
+  // «Где найти / Где взять» сами по себе ничего не говорят — дописываем начало пояснения
+  if (/^(Где найти|Где взять)$/.test(title) && w.text) title = `${title}: ${String(w.text).split(/[.\n]/)[0].slice(0, 42)}`;
+  return { title, hit: w.chance != null && w.chance < 1 ? pct(w.chance) : '' };
+}
+
+/** Тело способа без заголовка — внутри раскрывающейся строки */
+export function WayBody({ w, p, open }) {
+  return <><Way w={w} open={open} bare />{w.kind === 'anvil' && p?.chain && <WikiChain p={p} open={open} />}</>;
+}
+
+/** Способ без шагов: крафт, Forge, NPC, обмен, Kat, прочее — одна строка с пояснением */
+function Way({ w, open, bare = false }) {
+  if (w.steps) return <ol className="wk-steps">{w.steps.map((s, i) => <li key={i}><span className="wk-n">{i + 1}</span><div><Step s={s} open={open} /></div></li>)}</ol>;
+  const head = WAY_HEAD(w);
   const note = [
     w.kind === 'craft' && w.req && `Рецепт открывает ${w.req}`,
     w.kind === 'forge' && w.duration > 0 && `${hours(w.duration)} в Forge`,
@@ -151,7 +202,7 @@ function Way({ w, open }) {
     w.kind === 'prestige' && w.note,
     w.kind === 'prestige' && w.essence?.length > 0 && w.essence.map(e => `${num(e.amount)} ${cap(e.type.toLowerCase())} Essence`).join(', '),
   ].filter(Boolean).join(' · ');
-  return <div className="wk-way1"><b><Rich text={head} /></b>{note && <div className="wk-w"><Rich text={note} /></div>}{w.text && <div className="wk-w"><Rich text={w.text} /></div>}
+  return <div className="wk-way1">{!bare && <b><Rich text={head} /></b>}{note && <div className="wk-w"><Rich text={note} /></div>}{w.text && <div className="wk-w"><Rich text={w.text} /></div>}
     {w.inputs?.length > 0 && <Inputs list={w.inputs} open={open} />}{w.chance != null && <Chance w={w} />}</div>;
 }
 

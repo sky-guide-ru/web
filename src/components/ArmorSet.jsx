@@ -8,6 +8,7 @@ import { Rich } from '../guides/Rich.jsx';
 import { useEffect, useState } from 'react';
 import { ObtainGuide } from './ObtainGuide.jsx';
 import { prefetchItem, useItemApi } from '../itemCache.js';
+import { useWikiItems } from './WikiItem.jsx';
 import './ArmorSet.css';
 
 function Piece({ p, open }) {
@@ -82,6 +83,36 @@ function Totals({ t, n, open }) {
   );
 }
 
+// Статы для таблицы сета: что есть хотя бы у одного куска, в порядке как в игре
+const SET_STATS = [['damage', 'Damage'], ['health', 'Health'], ['defense', 'Defense'], ['true_defense', 'True Defense'], ['strength', 'Strength'], ['critical_chance', 'Crit Chance'], ['critical_damage', 'Crit Damage'],
+  ['intelligence', 'Intelligence'], ['speed', 'Speed'], ['ferocity', 'Ferocity'], ['magic_find', 'Magic Find'], ['mining_fortune', 'Mining Fortune'], ['mining_speed', 'Mining Speed'], ['farming_fortune', 'Farming Fortune'],
+  ['sea_creature_chance', 'Sea Creature Chance'], ['fishing_speed', 'Fishing Speed']];
+const SHORT = { Шлем: 'Шлем', Нагрудник: 'Нагр.', Поножи: 'Пон.', Ботинки: 'Бот.' };
+
+/** Статы каждого куска и сумма по сету (без звёзд, камней и бонуса сета) */
+function StatTable({ pieces }) {
+  const pages = useWikiItems(pieces.map(p => p.id));
+  const val = (id, k) => pages[id]?.stats?.find(s => s.key === k)?.value || 0;
+  const rows = SET_STATS.filter(([k]) => pieces.some(p => val(p.id, k)));
+  if (!rows.length) return <div className="muted small">{Object.keys(pages).length < pieces.length ? 'Загружаю…' : 'Статов нет'}</div>;
+  const n = v => Number(v).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+  return <>
+    <table className="aset-tb"><thead><tr><th />{pieces.map(p => <th key={p.id}>{SHORT[p.slotRu] || p.slotRu}</th>)}<th>Сет</th></tr></thead>
+      <tbody>{rows.map(([k, name]) => <tr key={k}><td><Rich text={name} /></td>{pieces.map(p => <td key={p.id}>{val(p.id, k) ? n(val(p.id, k)) : '—'}</td>)}
+        <td><b>{n(pieces.reduce((a, p) => a + val(p.id, k), 0))}</b></td></tr>)}</tbody></table>
+    <div className="muted small aset-tb-note">Без звёзд, камней и бонуса сета.</div>
+  </>;
+}
+
+/** Вкладки блока сета */
+function SetTabs({ tabs }) {
+  const [i, setI] = useState(0);
+  return <>
+    <div className="tabs aset-tabs">{tabs.map(([t], k) => <button type="button" key={t} className={k === i ? 'active' : ''} onClick={() => setI(k)}>{t}</button>)}</div>
+    <div>{tabs[Math.min(i, tabs.length - 1)][1]}</div>
+  </>;
+}
+
 export function ArmorSet({ set, open }) {
   // остальные куски подгружаем заранее: переключение между ними — сразу, без загрузки карточки
   const ids = (set?.pieces || []).filter(p => !p.current).map(p => p.id).join();
@@ -92,10 +123,13 @@ export function ArmorSet({ set, open }) {
   }, [ids]);
   if (!set?.pieces?.length) return null;
   const n = set.pieces.length;
+  const tabs = [['Характеристики', <StatTable pieces={set.pieces} />]];
+  if (set.totals && (set.totals.materials.length || set.totals.buy != null || set.totals.cheapest != null)) tabs.push(['Цена сета', <Totals t={set.totals} n={n} open={open} />]);
+  tabs.push(['Каждый кусок', <div className="aset-hows">{set.pieces.map(p => <PieceHow key={p.id} p={p} open={open} />)}</div>]);
   return (
-    <section className="aset">
+    <section className="wk-card aset">
       <div className="aset-head">
-        <h4 className="sub-h">Весь сет · <Rich text={set.name} /></h4>
+        <h4 className="sub-h">Сет · <Rich text={set.name} /></h4>
         <div className="aset-sum small">
           {set.haveCount != null && <span>есть <b>{set.haveCount} из {n}</b></span>}
           {set.total != null && <span>весь сет <b className="aset-gold">{coins(set.total)}</b></span>}
@@ -103,21 +137,14 @@ export function ArmorSet({ set, open }) {
         </div>
       </div>
       <div className="aset-pieces">{set.pieces.map(p => <Piece key={p.id} p={p} open={open} />)}</div>
-      <Totals t={set.totals} n={set.pieces.length} open={open} />
       {set.bonus && (
         <div className="aset-bonus">
-          <span className="aset-label">{set.bonus.kind}</span> <b><Rich text={set.bonus.name} /></b>
+          <b><Rich text={set.bonus.name} /></b> <span className="muted small">{set.bonus.kind}</span>
           {set.bonus.text && <div className="muted small"><Rich text={EN ? set.bonus.textEn : set.bonus.text} /></div>}
         </div>
       )}
-      {set.wear?.length > 0 && (
-        <div className="aset-wear">
-          <span className="aset-label">Чтобы надеть</span>
-          <div className="aset-reqs">{set.wear.map(w => <Wear key={w.raw} w={w} />)}</div>
-        </div>
-      )}
-      <div className="aset-label aset-how-h">Где взять и крафт каждого куска</div>
-      <div className="aset-hows">{set.pieces.map(p => <PieceHow key={p.id} p={p} open={open} />)}</div>
+      {set.wear?.length > 0 && <div className="aset-reqs aset-wear">{set.wear.map(w => <Wear key={w.raw} w={w} />)}</div>}
+      <SetTabs tabs={tabs} />
       {set.upgrades?.length > 0 && (
         <div className="aset-up">
           <span className="aset-label">Дальше улучшается в</span>

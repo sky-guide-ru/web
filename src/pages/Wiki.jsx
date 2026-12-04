@@ -18,7 +18,8 @@ import { AbiphoneContacts } from '../guides/Collectibles.jsx';
 import { PriceDuo, LivePrice } from '../components/PriceDuo.jsx';
 import { chunk } from '../update.js';
 import { useWikiMe } from '../components/WikiMe.jsx';
-import { useWikiItem, WikiStatsExtra, WikiWays, WikiUpgrade, wikiSub } from '../components/WikiItem.jsx';
+import { useWikiItem, WikiStatsExtra, wikiSub } from '../components/WikiItem.jsx';
+import { PropChips, HowCard, Cols, UpgradeCard, Purpose } from '../components/WikiCard.jsx';
 import { WikiHome, WikiSection, WikiMobs, WikiNpcs, WikiIslands, WikiMob, WikiNpc, WikiIsland, parseWikiView } from '../components/WikiWorld.jsx';
 import { isNoMarket } from '../noMarket.js';
 
@@ -79,7 +80,6 @@ function CartButton({ id }) {
   );
 }
 
-const wikiDesc = t => String(t || '').replace(/\s*Как получить:[\s\S]*$/, '').trim();
 
 export function ItemView({ id, uuid, onOpen }) {
   const { data, error } = useItemApi(`/item/${encodeURIComponent(id)}`);
@@ -119,7 +119,7 @@ export function ItemView({ id, uuid, onOpen }) {
   const rarity = copy?.rarity || data.rarity;
   const chart = q ? <>
     <h4 className="sub-h">{bz ? 'График цены на Bazaar' : 'График цены на аукционе'}</h4>
-    <Suspense fallback={<div className="mc-stage" />}><MiniChart id={bz ? data.priceId || data.id : data.id} market={bz ? 'bazaar' : 'ah'} quote={q} onOpenMarket={goMarket} /></Suspense>
+    <Suspense fallback={<div className="mc-stage" />}><MiniChart id={bz ? data.priceId || data.id : data.id} market={bz ? 'bazaar' : 'ah'} quote={q} onOpenMarket={goMarket} link={!!wk.data} /></Suspense>
   </> : hist?.length > 1 ? <>
     <h4 className="sub-h">История цены (14 дней)</h4>
     <Sparkline points={hist} color="#62d14b" format={coins} />
@@ -139,6 +139,8 @@ export function ItemView({ id, uuid, onOpen }) {
       {copy?.loreRu?.length ? <McTooltipBox name={copy.rawName || data.name} lore={copy.loreRu} /> : <McTooltipBox name={data.name} lore={data.loreRu || []} />}
       <WikiStatsExtra p={w} me={me} />
     </div>;
+    const extra = data.obtainment && !data.variable?.obtain && !(w.ways || []).some(x => x.kind === 'obtainment') ? [{ kind: 'other', textRu: `По данным Hypixel: ${data.obtainment}` }] : [];
+    const how = <HowCard id={data.id} p={w} ways={guided ? ways.ways : ways0.ways} guided={guided} obtain={obtain} open={open} skip={dropSteps ? ['drop'] : []} extra={extra} />;
     return (
       <div className="item-view wk-view">
         <div className="item-view-head">
@@ -154,43 +156,28 @@ export function ItemView({ id, uuid, onOpen }) {
             )}
             <div className="price-tags">
               {q && <PriceDuo q={q} onOpen={goMarket} trend />}
-              {data.npc && <Badge color="#aaa">NPC: {coins(data.npc)}</Badge>}
-              {w.soulbound && <Badge color="#ff7d6b"><Rich text="Soulbound: не продаётся" /></Badge>}
-              {!q && !w.soulbound && !noMarket && <span className="muted small">На Bazaar и аукционе сейчас не продаётся — где взять, смотри в блоке «Как получить».</span>}
+              {!q && !w.soulbound && !noMarket && <span className="muted small">Не продаётся на Bazaar и аукционе</span>}
             </div>
+            <PropChips p={data.props} id={data.id} wiki={w.wiki || wiki[0]} />
+            <Purpose p={w} open={open} />
             <CartButton id={data.id} />
             {copy && <MyCopyPrice copy={copy} />}
-            <MuseumBadge id={data.id} onOpen={open} />
+            <MuseumBadge id={data.id} onOpen={open} personalOnly />
+            {copy?.sellable === false && <div className="small muted">Твой экземпляр {copy.museum ? 'сдан в Museum' : 'Soulbound'}: продать или передать его нельзя.</div>}
             {owned.length > 0 && <div className="owned small">✔ У тебя: {owned.map(([p, n]) => `${p}${n > 1 ? ` ×${num(n)}` : ''}`).join(' · ')}</div>}
           </div>
         </div>
         {data.variable && <VariableBonus v={data.variable} bonus={copy?.bonus} />}
-        {/* сводка без «Как получить: …» — способы ниже, по справочнику (в старой базе их бывает нет) */}
-        {wikiDesc(data.ru?.descriptionRu) && <p className="desc-ru"><Rich text={wikiDesc(data.ru.descriptionRu)} /></p>}
-        {data.props && <ItemProps p={data.props} copy={copy} />}
         {/^ABIPHONE_/.test(data.id) && <PhoneContacts />}
-        {obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}
-        <div className="wk-grid">
-          {/* эффекты из лора — в «Описании как в игре» рядом, по-русски */}
-          {/* описание как в игре — наверху, вместо отдельных «Характеристик»: в нём и так статы, способности и требования */}
-          {lore}
-          {!(guided && !ways.ways.length) && <WikiWays p={ways} open={open} title={guided ? 'Где найти' : 'Как получить'} />}
-          {copy && <div className="wk-card wk-wide wk-mine">
-            <h4 className="sub-h">{copy.plan?.type === 'DRILL' ? 'Улучшения выбранного бура' : 'Как улучшить твой экземпляр до максимума'}</h4>
-            <UpgradePlan copies={copies} sel={copy.uuid} setSel={setSel} open={open} />
-            {copy.family && <AccFamily f={copy.family} id={data.id} open={open} sellable={copy.sellable !== false} />}
-          </div>}
-          {guided && <div className="wk-card wk-wide">
-            <ObtainSection collapsed={!!copy}>
-              <h4 className="sub-h">Как получить — пошагово</h4>
-              <ObtainGuide id={data.id} open={open} guide={obtain} skip={dropSteps ? ['drop'] : []}
-                extra={data.obtainment && !data.variable?.obtain && !(w.ways || []).some(x => x.kind === 'obtainment') ? [{ kind: 'other', textRu: `По данным Hypixel: ${data.obtainment}` }] : []} />
-            </ObtainSection>
-          </div>}
-          <WikiUpgrade p={w} open={open} />
-        </div>
-        {chart && <div className="wk-card wk-mine">{chart}</div>}
-        {wiki.length > 0 && <div className="small muted wk-src">Вики: {wiki.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="link">{u.includes('fandom') ? 'Fandom' : 'hypixelskyblock.minecraft.wiki'}</a>).reduce((a, b) => [a, ' · ', b])}</div>}
+        {copy && <div className="wk-card wk-mine wc-wide">
+          <h4 className="sub-h">{copy.plan?.type === 'DRILL' ? 'Улучшения выбранного бура' : 'Как улучшить твой экземпляр до максимума'}</h4>
+          <UpgradePlan copies={copies} sel={copy.uuid} setSel={setSel} open={open} />
+          {copy.family && <AccFamily f={copy.family} id={data.id} open={open} sellable={copy.sellable !== false} />}
+        </div>}
+        {/* две колонки-стопки: описание (и сет) слева, «Как получить» справа, «Улучшить» — в ту, что короче */}
+        <Cols left={<>{lore}{obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}</>} right={how} float={<UpgradeCard p={w} open={open} />} />
+        {/* график смотрят в последнюю очередь — всегда внизу во всю ширину */}
+        {chart && <div className="wk-card wk-mine wc-wide">{chart}</div>}
       </div>
     );
   }

@@ -57,3 +57,14 @@
   .aset { padding: 10px; }
   .aset-pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Блок сета карточкой вики: вкладки «Характеристики / Цена сета / Каждый кусок» */
+.wk-card.aset { margin: 0; padding: var(--sp-4); background: var(--card); }
+.aset-tabs { margin: 12px 0 10px; }
+.aset-tabs + div > .aset-totals { margin-top: 0; }
+.aset-tb { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.aset-tb th { color: var(--muted); font-weight: 600; text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--card-b); }
+.aset-tb td { text-align: right; padding: 5px 6px; border-bottom: 1px solid var(--card-b); }
+.aset-tb th:first-child, .aset-tb td:first-child { text-align: left; }
+.aset-tb td:last-child { color: var(--gold); }
+.aset-tb-note { margin-top: 6px; }
