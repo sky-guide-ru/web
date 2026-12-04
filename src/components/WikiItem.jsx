@@ -136,7 +136,7 @@ function Way({ w, open }) {
   if (w.steps) return <ol className="wk-steps">{w.steps.map((s, i) => <li key={i}><span className="wk-n">{i + 1}</span><div><Step s={s} open={open} /></div></li>)}</ol>;
   const head = {
     craft: w.station === 'furnace' ? 'Переплавить в печи' : 'Скрафтить', forge: 'Forge', npc_shop: w.npc ? `Купить у ${w.npc.name}${w.npc.island ? ` (${w.npc.island.name})` : ''}` : 'Купить у NPC',
-    trade: w.npc ? `Обмен у ${w.npc.name}` : 'Обмен', kat: 'Kat улучшает питомца', anvil: 'Объединить две книги на Anvil', lore: 'Где найти', event: 'Событие', found: 'Где найти', fishing: 'Рыбалка',
+    trade: w.npc ? `Обмен у ${w.npc.name}` : 'Обмен', kat: 'Kat улучшает питомца', anvil: w.inputs?.length === 1 && w.inputs[0].count === 2 ? 'Объединить две книги на Anvil' : 'Объединить на Anvil', lore: 'Где найти', event: 'Событие', found: 'Где найти', fishing: 'Рыбалка',
     dungeon_chest: 'Сундук Catacombs', kuudra_chest: 'Сундук Kuudra', prestige: 'Prestige у Kuudra', obtainment: 'Где взять',
   }[w.kind] || cap(w.kind);
   const note = [
