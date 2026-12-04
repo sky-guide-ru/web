@@ -30,7 +30,7 @@ export function useWiki(path) {
 export const SECTION_L = { weapon: 'Оружие', armor: 'Броня', accessory: 'Аксессуары', pet: 'Питомцы', tool: 'Инструменты', equipment: 'Снаряжение', enchant_book: 'Книги чар', minion: 'Миньоны', potion: 'Зелья', material: 'Материалы', other: 'Остальное' };
 const PATH_KINDS = ['weapon', 'armor', 'accessory', 'pet', 'tool'];
 const STAGE_L = { novice: 'Начало', early: 'Ранняя', mid: 'Середина', late: 'Поздняя', endgame: 'Endgame' };
-const BRANCH_L = { combat: 'Combat', dungeons: 'Dungeons', slayer: 'Slayers', mining: 'Mining', farming: 'Farming', fishing: 'Fishing', foraging: 'Foraging', hunting: 'Hunting', rift: 'Rift', misc: 'Разное' };
+const BRANCH_L = { all: 'Все ветки', combat: 'Combat', dungeons: 'Dungeons', slayer: 'Slayers', mining: 'Mining', farming: 'Farming', fishing: 'Fishing', foraging: 'Foraging', hunting: 'Hunting', rift: 'Rift', misc: 'Разное' };
 const SRC_L = { craft: 'крафт', drop: 'дроп', npc_shop: 'NPC', forge: 'Forge', kat: 'Kat', trade: 'обмен', dungeon_chest: 'сундук данжа', kuudra_chest: 'сундук Kuudra', fishing: 'рыбалка', found: 'добыча', event: 'событие', anvil: 'Anvil', lore: 'где найти', prestige: 'Prestige', obtainment: 'особый способ' };
 const STAT_L = { damage: 'Damage', strength: 'Strength', health: 'Health', defense: 'Defense' };
 const MOB_T = { mob: 'моб', boss: 'босс', miniboss: 'мини-босс', slayer: 'Slayer', dungeon: 'данж' };
@@ -54,10 +54,12 @@ const ItemChip = ({ it, open, size = 28 }) => (
 );
 
 /* ---------- главная ---------- */
+// в пути питомец считается один раз на все редкости, броня — комплектом (core wikiHome)
+const UNIT_L = { armor: 'компл.', pet: 'пит.' };
 export function WikiHome({ open }) {
   const st = useWiki('');
   const [kind, setKind] = useState('weapon');
-  const [branch, setBranch] = useState('combat');
+  const [branch, setBranch] = useState('all');
   const recent = getRecent();
   if (!st.data) return <Loading st={st} what="Раздел" />;
   const h = st.data;
@@ -75,9 +77,9 @@ export function WikiHome({ open }) {
         <label><span className="muted tiny">Ветка</span><select value={br} onChange={e => setBranch(e.target.value)}>{branches.map(b => <option key={b} value={b}>{BRANCH_L[b] || cap(b)}</option>)}</select></label>
       </div>
       {p && <div className="ww-stages">{h.stages.map(s => <div key={s} className="ww-st">
-        <div className="ww-stn">{STAGE_L[s]}</div><div className="muted tiny">{p[s].count} вещ.</div>
+        <div className="ww-stn">{STAGE_L[s]}</div><div className="muted tiny">{p[s].count ? `${p[s].count} ${UNIT_L[kind] || 'вещ.'}` : 'нет'}</div>
         <div className="ww-slots">{p[s].items.map(it => <button key={it.id} type="button" className="ww-slot" style={{ '--r': rc(it.rarity) }} title={it.name} onClick={() => open(it.id)}><ItemIcon id={it.id} size={30} /></button>)}</div>
-        {p[s].count > 0 && <a className="link" href={`#/wiki/list/${kind}?stage=${s}&branch=${br}`}>Все {p[s].count} →</a>}
+        {p[s].count > 0 && <a className="link" href={`#/wiki/list/${kind}?stage=${s}${br === 'all' ? '' : `&branch=${br}`}`}>{UNIT_L[kind] ? "Весь список" : `Все ${p[s].count}`} →</a>}
       </div>)}</div>}
     </div>
     <div className="ww-block" data-news="wiki-sections">
