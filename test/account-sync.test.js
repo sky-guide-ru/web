@@ -89,3 +89,23 @@ test('imported favorites have safe defaults, support old name lists and deduplic
   assert.deepEqual(favoriteList([null, 'Steve', { player: 'steve', profile: '' }, { player: 'Other', profile: null }, { player: 7 }]), [{ player: 'Steve', profile: '' }, { player: 'Other', profile: '' }]);
   assert.deepEqual(favoriteList({ player: 'Steve' }), []);
 });
+
+test('Rift guide: real guide shape (souls as array) and empty data do not crash', () => {
+  const rift = {
+    motes: 10, found: 2, total: 3, unexplained: 0,
+    souls: [{ id: 'a', area: 'woods', status: 'found', marked: false }, { id: 'b', area: 'woods', status: 'missing', marked: false }, { id: 'c', area: 'farm', status: 'missing', marked: false }],
+    areas: [{ id: 'woods', souls: { found: 1, maybe: 0, total: 2 } }, { id: 'farm', souls: { found: 0, maybe: 0, total: 1 } }],
+    charms: [], eyes: [], cats: 0, vamp: { level: 0, max: 5 },
+  };
+  const view = riftWithMarks(rift, { b: true }, ['X', 'Y']);
+  assert.ok(Array.isArray(view.souls));
+  assert.equal(view.souls[1].status, 'found');
+  assert.equal(view.areas[0].souls.found, 2);
+  assert.equal(view.found, 2);
+  for (const empty of [{}, { souls: null, areas: null }, { souls: { list: null } }]) {
+    const r = riftWithMarks(empty, null, null);
+    assert.deepEqual(r.areas, []);
+    assert.equal(r.charms.length, 0);
+  }
+  assert.deepEqual(fairyWithMarks({ collected: 0, max: 0 }, {}).islands, []);
+});
