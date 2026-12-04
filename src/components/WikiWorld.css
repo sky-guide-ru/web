@@ -12,7 +12,8 @@
 .ww-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
 .ww-st { background: rgba(255,255,255,.025); border: 1px solid var(--card-b); border-radius: var(--r-md); padding: 10px; display: grid; gap: 2px; align-content: start; }
 .ww-stn { font-weight: 700; font-size: 14px; }
-.ww-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; margin: 6px 0; }
+.ww-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
+@media (min-width: 1700px) { .ww-slots { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
 .ww-slot { aspect-ratio: 1; display: grid; place-items: center; padding: 0; border-radius: 7px; background: rgba(0,0,0,.3); border: 2px solid color-mix(in srgb, var(--r) 70%, transparent); cursor: pointer; }
 .ww-slot:hover, .ww-slot:focus-visible { background: color-mix(in srgb, var(--r) 16%, rgba(0,0,0,.3)); }
 .ww-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
@@ -68,7 +69,7 @@
 .ww-mgr a { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text); text-decoration: none; padding: 1px 0; }
 .ww-mgr a:hover { color: #ffd25a; } .ww-mgr a span { color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) {
-  .ww-stages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; } .ww-st { flex: 0 0 78%; scroll-snap-align: start; }
+  .ww-stages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; } .ww-st { flex: 0 0 78%; max-width: 280px; scroll-snap-align: start; }
   .ww-grid2, .ww-mg { grid-template-columns: minmax(0, 1fr); }
   .ww-tr.hd { display: none; }
   .ww-tr { grid-template-columns: auto minmax(0, 1fr) auto !important; row-gap: 2px; }
@@ -78,3 +79,5 @@
   .ww-tr:has(> .nm:first-child) { grid-template-columns: minmax(0, 1fr) auto !important; }
   .ww-tr:has(> .nm:first-child) .ww-meta { grid-column: 1 / -1; }
 }
+/* главная вики стоит внутри сетки результатов поиска — на всю её ширину, а не в одну колонку */
+.search-results > .ww-home, .search-results > .wiki-start { grid-column: 1 / -1; min-width: 0; }
