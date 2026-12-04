@@ -581,6 +581,7 @@ export function CollectionsBlock({ d }) {
 // head[{ label, value, tone }] — строка итогов над плитками; show — сколько плиток видно до «Показать все».
 function Tile({ t }) {
   const { openItem } = useApp();
+  const [more, setMore] = useState(false);
   return (
     <div className={`gb-tl${t.state ? ` ${t.state}` : ''}`}>
       <div className={`gb-fish-top${t.open ? ' gb-tl-open' : ''}`} {...(t.open ? { role: 'button', tabIndex: 0, title: 'Открыть в вики', onClick: () => openItem(t.open), onKeyDown: e => { if (e.key === 'Enter') openItem(t.open); } } : {})}>
@@ -601,9 +602,42 @@ function Tile({ t }) {
           {t.facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd><Rich text={String(v)} /></dd></div>)}
         </dl>
       )}
+      {t.path?.length > 0 && (
+        <div className="gb-tl-path">
+          {t.path.map((x, i) => (
+            <button key={x.id} type="button" className={`gb-tl-step${x.own ? ' own' : ''}`} onClick={() => openItem(x.id)} title="Открыть в вики">
+              <span className="gb-tl-stepn">{i + 1}</span>
+              <ItemIcon id={x.id} size={28} />
+              <span className="gb-part-body"><b className="small">{x.name}</b><span className="muted tiny">{x.tag}</span></span>
+              {x.own && <span className="gb-ok" aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
       {t.text && <div className="small"><Rich text={t.text} /></div>}
       {t.hint && <div className="muted small"><Rich text={t.hint} /></div>}
       {t.items?.length > 0 && <div className="gb-howto-items">{t.items.map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</div>}
+      {t.more && (
+        <>
+          <button type="button" className="gb-tl-morebtn" aria-expanded={more} onClick={() => setMore(v => !v)}>
+            <span>{t.more.label}</span><span aria-hidden="true">{more ? '▴' : '▾'}</span>
+          </button>
+          {more && (
+            <div className="gb-tl-parts">
+              {t.more.note && <div className="muted small"><Rich text={t.more.note} /></div>}
+              {t.more.parts.map((p, i) => (
+                <div key={i} className="gb-tl-part">
+                  {p.items?.[0] && <ItemIcon id={p.items[0]} size={26} onClick={() => openItem(p.items[0])} />}
+                  <div className="gb-part-body">
+                    <b className="small"><Rich text={p.title} /></b>
+                    {p.text && <span className="muted small"><Rich text={p.text} /></span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
