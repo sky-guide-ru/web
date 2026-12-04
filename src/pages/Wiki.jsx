@@ -17,6 +17,7 @@ import { openNewsLink } from '../newsLinks.jsx';
 import { AbiphoneContacts } from '../guides/Collectibles.jsx';
 import { PriceDuo, LivePrice } from '../components/PriceDuo.jsx';
 import { chunk } from '../update.js';
+import { useWikiMe } from '../components/WikiMe.jsx';
 import { useWikiItem, WikiStatsExtra, WikiWays, WikiUpgrade, wikiSub } from '../components/WikiItem.jsx';
 import { WikiHome, WikiSection, WikiMobs, WikiNpcs, WikiIslands, WikiMob, WikiNpc, WikiIsland, parseWikiView } from '../components/WikiWorld.jsx';
 import { isNoMarket } from '../noMarket.js';
@@ -90,7 +91,10 @@ export function ItemView({ id, uuid, onOpen }) {
   // Новая страница вики на справочнике; пока он собирается (или вещи в нём нет) — прежняя карточка
   const wk = useWikiItem(id);
   // Ironman, Stranded, Bingo: Bazaar и аукциона нет — эти способы не показываем
-  const noMarket = isNoMarket(useApp()?.state?.member?.mode);
+  const appState = useApp()?.state;
+  const noMarket = isNoMarket(appState?.member?.mode);
+  // Личный слой: уровни игрока для отметок ✓/✕ у требований
+  const me = useWikiMe(appState);
   const [sel, setSel] = useState(uuid || null);
   useEffect(() => setSel(uuid || null), [id, uuid]);
   const copies = up?.copies || [];
@@ -133,7 +137,7 @@ export function ItemView({ id, uuid, onOpen }) {
       <h4 className="sub-h">{copy?.loreRu?.length ? 'Твой предмет (как в игре)' : 'Описание как в игре'}</h4>
       {/* целиком, без «показать ещё»: это главное о предмете, остальные блоки дополняют его */}
       {copy?.loreRu?.length ? <McTooltipBox name={copy.rawName || data.name} lore={copy.loreRu} /> : <McTooltipBox name={data.name} lore={data.loreRu || []} />}
-      <WikiStatsExtra p={w} />
+      <WikiStatsExtra p={w} me={me} />
     </div>;
     return (
       <div className="item-view wk-view">
