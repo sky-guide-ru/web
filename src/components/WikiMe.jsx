@@ -76,3 +76,15 @@ export function hereStage(me, branch, stages) {
   const i = steps.findIndex(x => v <= x);
   return { stage: stages[i < 0 ? stages.length - 1 : i], label };
 }
+
+/** Требование вещи и уровни игрока (как core wiki/item.js checkReq): ok — хватает ли, have — твой уровень. Без входа — как пришло */
+export function withMe(r, me) {
+  const pl = me?.player;
+  if (!pl || r.ok != null) return r;
+  const p = String(r.node || '').split(':');
+  if (p[0] === 'floor') return Array.isArray(pl.floors) ? { ...r, ok: pl.floors.includes(p[1]) } : r;
+  const have = p[0] === 'skill' ? pl.skills?.[p[1]] : p[0] === 'catacombs' ? pl.catacombs : p[0] === 'slayer' ? pl.slayers?.[p[1]] : p[0] === 'hotm' ? pl.hotm : null;
+  const need = Number(p[p.length - 1]);
+  if (have == null || !Number.isFinite(need)) return r;
+  return { ...r, ok: have >= need, have };
+}
