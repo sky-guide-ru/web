@@ -133,7 +133,7 @@ export default function Accessories({ state, sub }) {
   // Сохраняем только бюджет, заданный руками: иначе монеты одного игрока становились бюджетом для всех профилей
   const setBudget = v => { setBudgetRaw(v); LS('budget', v === Infinity ? null : v); };
 
-  // Все аксессуары: свои + недостающие (одна строка на семейство — с наибольшим +MP)
+  // Все аксессуары: свои + недостающие (одна строка на семейство — с наибольшим +AP)
   const rows = useMemo(() => {
     if (!acc) return [];
     const stepBy = new Map();
@@ -214,7 +214,7 @@ export default function Accessories({ state, sub }) {
     return (
       <Card className="span-12" title="Аксессуары не видны">
         <p><Rich text="У игрока выключен Inventory API, поэтому содержимое Accessory Bag неизвестно и план покупок не строится. Включить: SkyBlock Menu → Settings → API Settings → Inventory API, затем подождать пару минут." /></p>
-        {m.magicalPower > 0 && <p className="muted small"><Rich text={`Наибольший Magical Power за всё время — ${num(m.magicalPower)}, сейчас он может быть меньше.`} /></p>}
+        {m.magicalPower > 0 && <p className="muted small"><Rich text={`Наибольший Accessory Power за всё время — ${num(m.magicalPower)}, сейчас он может быть меньше.`} /></p>}
       </Card>);
   }
   const noPrices = !(acc.steps || []).some(s => s.cost > 0);
@@ -239,7 +239,7 @@ export default function Accessories({ state, sub }) {
       <ItemIcon id={s.target || s.id} size={28} />
       <div className="pl-what"><Bdg k={s.kind} /> <span className="pl-n" style={{ color: RARITY_COLOR[s.rarity] }}>{s.name}</span>
         <div className="muted tiny">{howText(s)}{s.req && <> · <span className="red">крафт после: {s.req}</span></>}</div></div>
-      <div className="pl-g">{s.gain ? <b className="gold">+{s.gain} MP</b> : <b className="green">+1 Tuning</b>}<div className="muted tiny">{s.gain ? `${coins(s.cost / s.gain)} за 1 MP` : 'очко Stats Tuning'}</div></div>
+      <div className="pl-g">{s.gain ? <b className="gold">+{s.gain} AP</b> : <b className="green">+1 Tuning</b>}<div className="muted tiny">{s.gain ? `${coins(s.cost / s.gain)} за 1 AP` : 'очко Stats Tuning'}</div></div>
       <div className="pl-c"><b>{coins(s.cost)}</b>{fits && total != null && <div className="muted tiny">итого {coins(total)}</div>}</div>
     </div>
   );
@@ -255,7 +255,7 @@ export default function Accessories({ state, sub }) {
           <ItemIcon id="RECOMBOBULATOR_3000" size={28} />
           <div className="pl-what"><Bdg k="recomb" /> <span className="pl-n">Recombobulator 3000 ×{recs.length}</span>
             <div className="muted tiny">{recOpen ? 'свернуть ▴' : recs.slice(0, 3).map(q2 => q2.s.name).join(', ') + (recs.length > 3 ? ` и ещё ${recs.length - 3} ▾` : ' ▾')}</div></div>
-          <div className="pl-g"><b className="gold">+{sg} MP</b><div className="muted tiny">{coins(sc / sg)} за 1 MP</div></div>
+          <div className="pl-g"><b className="gold">+{sg} AP</b><div className="muted tiny">{coins(sc / sg)} за 1 AP</div></div>
           <div className="pl-c"><b>{coins(sc)}</b><div className="muted tiny">{coins(recs[0].s.cost)} за штуку</div></div>
         </div>);
       if (recOpen) planList.push(<div key="recsub" className="pl-sub">{recs.map(q2 => <PlanRow key={'r' + q2.s.id} s={q2.s} fits />)}</div>);
@@ -274,7 +274,7 @@ export default function Accessories({ state, sub }) {
       return <span className="re">{R && <span className={R}>{R === 'y' ? '✓' : '✗'} Recomb</span>}{E && <span className={E}>{E === 'y' ? '✓' : '✗'} Enrich</span>}</span>;
     } },
     { id: 'how', l: 'Как получить', cls: 'c-src', sort: a => HOW_L[a.how] || '', cell: a => <span className="badge">{HOW_L[a.how] || '—'}</span> },
-    { id: 'mp', l: 'MP', cls: 'c-mp gold keep', sort: a => -(a.mp || 0), cell: a => a.mp || '—' },
+    { id: 'mp', l: 'AP', cls: 'c-mp gold keep', sort: a => -(a.mp || 0), cell: a => a.mp || '—' },
     { id: 'next', l: 'Дальше', cls: 'c-next keep', sort: a => (a.step ? perMp(a.step) : Infinity), cell: a => {
       const s = nextOf(a);
       if (!a.own) return <>{s.cost ? coins(s.cost) : <span className="muted">цены нет</span>} <span className="gold">+{s.gain}</span></>;
@@ -305,7 +305,7 @@ export default function Accessories({ state, sub }) {
       <div key={a.id} className={`acc-card ${a.own ? '' : 'miss'}`} onClick={() => openItem(a.id)} role="button" tabIndex={0}>
         <div className="acc-ch"><ItemIcon id={a.id} size={36} /><div className="acc-cn"><div className="acc-name" style={{ color: RARITY_COLOR[a.rarity] }}>{a.name}</div>
           <div className="acc-meta">{RARITY_RU[a.rarity]} · {HOW_L[a.how] || '—'} · {STAT_L[a.stat] || '—'}</div></div>
-          <div className={`acc-cmp ${a.own && a.active ? '' : 'muted'}`}>{a.own && a.active ? a.mp : '—'}<small>MP</small></div></div>
+          <div className={`acc-cmp ${a.own && a.active ? '' : 'muted'}`}>{a.own && a.active ? a.mp : '—'}<small>AP</small></div></div>
         <div className="acc-cs">
           {a.tier && <span className="acc-pill"><Dots t={a.tier} count={false} /> tier {a.tier[0]}/{a.tier[1]}</span>}
           {a.own && a.active && (a.recomb ? <span className="acc-pill y">✓ Recomb</span> : a.canRecomb ? <span className="acc-pill n">✗ Recomb</span> : null)}
@@ -315,7 +315,7 @@ export default function Accessories({ state, sub }) {
         </div>
         {a.req && !a.own && <div className="acc-req">Крафт после: {a.req}</div>}
         <div className="acc-cf">{s ? <><Bdg k={s.kind} label={s.kind === 'buy' ? 'Добавить' : null} /><span className="acc-ft">{s.kind === 'tier' ? s.name : s.kind === 'buy' ? HOW_L[a.how] : s.kind === 'recomb' ? 'Recombobulator' : ''}</span>
-          <span className="acc-fp">{s.cost ? coins(s.cost) : ''}</span>{s.gain ? <span className="gold">+{s.gain} MP</span> : <span className="green">+1 Tuning</span>}</>
+          <span className="acc-fp">{s.cost ? coins(s.cost) : ''}</span>{s.gain ? <span className="gold">+{s.gain} AP</span> : <span className="green">+1 Tuning</span>}</>
           : a.own && a.active ? <span className="green">✓ Всё сделано</span> : <span className="muted">{a.sellable === false ? 'продать нельзя' : 'можно продать'}</span>}</div>
       </div>);
   }
@@ -372,7 +372,7 @@ export default function Accessories({ state, sub }) {
     <div className="grid">
       <PartStatus part={accPart} />
       <div className="span-12 stats-row">
-        <Stat label="Magical Power" value={num(mp)} sub="по данным игры" accent="#c879ff" icon={<img src="/api/texture/ender_eye" alt="" />} />
+        <Stat label="Accessory Power" value={num(mp)} sub="по данным игры" accent="#c879ff" icon={<img src="/api/texture/ender_eye" alt="" />} />
         <Stat label="В сумке" value={acc.count} sub={`${rows.filter(a => !a.own).length} ещё нет`} accent="#60a5fa" icon={<img src="/api/texture/leather" alt="" />} />
         <Stat label="Без рекомба" href="#/accessories/norecomb" title="Показать аксессуары без Recombobulator" value={acc.notRecombCount} sub={acc.recombPrice ? `рекомб ~${coins(acc.recombPrice)}` : ''} accent="#a78bfa" icon={<img src="/api/texture/nether_star" alt="" />} />
         <a className="stat stat-link" style={{ '--stat-accent': '#ffd25a' }} href="#/accessories" onClick={e => { e.preventDefault(); quick('tier'); }}>
@@ -404,12 +404,12 @@ export default function Accessories({ state, sub }) {
                         <input type="range" min="0" max="100" value={bp} aria-label="Бюджет" onChange={e => setBudget(P2V(+e.target.value))} /></div>
                       <div className="acc-prlim"><span>0</span><span>без лимита</span></div></div></div>
                   <div className="pl-res">{inB.length ? <>
-                    <div><span className="muted small">Magical Power</span><b>{num(mp)} → <span className="gold">{num(mp + gain)}</span></b></div>
+                    <div><span className="muted small">Accessory Power</span><b>{num(mp)} → <span className="gold">{num(mp + gain)}</span></b></div>
                     <div><span className="muted small">Потратить</span><b>{coins(spent)}</b></div>
                     <div><span className="muted small">Шагов</span><b>{inB.length}{tun ? <small className="green"> · +{tun} Tuning</small> : null}</b></div>
                   </> : <span className="muted small">{noPrices ? '' : 'На эту сумму ничего не купить.'}</span>}</div>
                 </div>
-                <div className="muted tiny pl-hint"><Rich text="Порядок — по цене за 1 MP. Фильтры сужают план: например, «Без рекомба» оставит только Recombobulator, «Без enrichment» — только Accessory Enrichment." /></div>
+                <div className="muted tiny pl-hint"><Rich text="Порядок — по цене за 1 AP. Фильтры сужают план: например, «Без рекомба» оставит только Recombobulator, «Без enrichment» — только Accessory Enrichment." /></div>
                 {noPrices && acc.npcOnly ? <Empty>NPC за монеты не продают ни одного аксессуара, которого у тебя нет.</Empty>
                   : noPrices ? <Empty>{state.pricesAt?.auctionsError && !state.pricesAt?.auctions
                   ? `Не удалось загрузить аукцион: ${friendlyError(state.pricesAt.auctionsError)}. Сервер попробует снова через 3 минуты.`

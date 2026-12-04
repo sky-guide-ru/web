@@ -27,7 +27,7 @@ function buildMetrics(m) {
     { group: 'main', key: 'items', label: 'Предметы', fmt: coins, color: MAIN_COLOR, money: true },
     { group: 'main', key: 'coins', label: 'Монеты (кошелёк + Bank)', fmt: coins, color: MAIN_COLOR, money: true },
     { group: 'main', key: 'sb', label: 'Уровень SkyBlock', fmt: lvl, color: OTHER_COLOR },
-    { group: 'main', key: 'mp', label: 'Magical Power', fmt: num, color: OTHER_COLOR },
+    { group: 'main', key: 'mp', label: 'Accessory Power', fmt: num, color: OTHER_COLOR },
     { group: 'main', key: 'cata', label: 'Catacombs', fmt: lvl, color: DUNGEON_COLOR },
     ...Object.keys(sk).map(k => ({ group: 'skills', key: `skills.${k}`, label: sk[k].name || k, fmt: xp, color: SKILL_COLOR })),
     ...Object.keys(sl).map(k => ({ group: 'slayers', key: `slayers.${k}`, label: sl[k].name || k, fmt: xp, color: SLAYER_COLOR })),

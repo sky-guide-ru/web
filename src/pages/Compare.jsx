@@ -250,7 +250,7 @@ function CompareTable({ players, openItem, colorOf }) {
                 sub={p => (p.networth ? `предметы ${coins(p.networth.items)} · питомцы ${coins(p.networth.pets)}${mateOf.has(p) && p.bank ? ` · Bank ÷${p.coop}` : ''}` : '')} />
               <Row label="Bank" icon="gold_block" players={players} get={p => p.bank} fmt={coins} sub={p => `кошелёк ${coins(p.purse)}`} shared={shared} />
               <Row label="Skill Average" icon="experience_bottle" players={players} get={p => +p.skillAverage.toFixed(2)} fmt={v => v.toFixed(1).replace('.', DEC)} />
-              <Row label="Magical Power" icon="ender_eye" players={players} get={p => p.accessories.mp} sub={p => `${p.accessories.count ?? '—'} аксессуаров${p.accessories.power ? ` · ${prettyId(p.accessories.power)}` : ''}`} />
+              <Row label="Accessory Power" icon="ender_eye" players={players} get={p => p.accessories.mp} sub={p => `${p.accessories.count ?? '—'} аксессуаров${p.accessories.power ? ` · ${prettyId(p.accessories.power)}` : ''}`} />
               <Row label="Catacombs" icon="bone" players={players} get={p => p.dungeons.level} bar={p => p.dungeons.progress} />
               <Row label="Heart of the Mountain" icon="diamond_pickaxe" players={players} get={p => p.mining.hotm} />
               <Row label="Garden Level" icon="sunflower" players={players} get={p => p.garden.level} shared={shared} />

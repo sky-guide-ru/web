@@ -78,7 +78,7 @@ export function Stat({ label, value, sub, icon, accent, href, title }) {
   }, [value]);
   const Tag = href ? 'a' : 'div';
   return (
-    // href — плитка ведёт на страницу с подробностями (Magical Power → аксессуары и т. п.)
+    // href — плитка ведёт на страницу с подробностями (Accessory Power → аксессуары и т. п.)
     <Tag href={href} title={title} className={`stat ${href ? 'stat-link' : ''} ${flash ? 'flash' : ''}`} style={accent ? { '--stat-accent': accent } : undefined}>
       {icon && <div className="stat-icon">{icon}</div>}
       <div>

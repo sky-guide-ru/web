@@ -38,11 +38,11 @@ function Step({ s, open, isDrill }) {
 // Короткое название шага для строки «Сделано: …» — без пояснения в скобках
 const short = t => String(t || '').replace(/\s*\([^)]*\)\s*$/, '');
 
-// Польза шага в цифрах: «+4 Magical Power · 1,2 млн за 1 MP», «+1 очко Tuning»
+// Польза шага в цифрах: «+4 Accessory Power · 1,2 млн за 1 AP», «+1 очко Tuning»
 function Gain({ s }) {
   const g = s.gain;
   if (!g) return null;
-  if (g.mp) return <div className="upg-gain tiny">+{g.mp} <Rich text="Magical Power" />{s.cost > 0 ? ` · ${coins(s.cost / g.mp)} за 1 MP` : ''}</div>;
+  if (g.mp) return <div className="upg-gain tiny">+{g.mp} <Rich text="Accessory Power" />{s.cost > 0 ? ` · ${coins(s.cost / g.mp)} за 1 AP` : ''}</div>;
   if (g.tuning) return <div className="upg-gain tiny">+{g.tuning} очко Tuning{s.cost > 0 ? ` · ${coins(s.cost)} за очко` : ''}</div>;
   return null;
 }
