@@ -192,7 +192,9 @@ export function WikiUpgrade({ p, open }) {
 /** Книга чар (внутри способа «Anvil» в «Как получить»): вся цепочка на Anvil от I уровня, сколько каждого нужно и что дешевле — купить сразу или собрать */
 export function WikiChain({ p, open }) {
   const chain = p.chain;
-  const q = useQuotes(chain ? chain.map(x => x.id) : []);
+  // Ironman, Stranded, Bingo (p.noMarket): книги не купить — цепочка без цен и без «купить сразу»
+  const q0 = useQuotes(chain && !p.noMarket ? chain.map(x => x.id) : []);
+  const q = p.noMarket ? null : q0;
   if (!chain) return null;
   const top = chain[chain.length - 1];
   const rows = chain.map(x => { const buy = q?.[x.id]?.buy || 0; return { ...x, buy, total: buy * x.count }; });
@@ -215,7 +217,7 @@ export function WikiChain({ p, open }) {
           <div className="wk-chain-r">
             <div className="wk-chain-l"><Ref it={{ id: r.id, name: r.name, rarity: r.rarity }} open={isTop ? null : open} />
               {isBest && <span className="wk-hit wk-best">дешевле всего</span>}</div>
-            <div className="wk-chain-p">{!q ? <span className="muted">…</span> : r.total ? <><b>{priceCoins(r.total)}</b>
+            <div className="wk-chain-p">{p.noMarket ? null : !q ? <span className="muted">…</span> : r.total ? <><b>{priceCoins(r.total)}</b>
               <small className="muted">{isTop ? 'купить сразу' : `по ${priceCoins(r.buy)}`}</small></> : <small className="muted">не продаётся</small>}</div>
           </div>
         </li>; })}

@@ -54,7 +54,7 @@ export default function Minions({ state }) {
         </div>
         {mi.toNext.length > 0 && (
           <>
-            <div className="small" style={{ marginTop: 'var(--sp-2)' }}><b>Дешевле всего добрать{mi.toNextCost != null ? ` за ~${coins(mi.toNextCost)}` : ''}:</b> <span className="muted">материалы по Bazaar, без миньона прошлого тира (он уже есть). Скрафченного миньона можно сразу разобрать или продать — крафт засчитан навсегда.</span></div>
+            <div className="small" style={{ marginTop: 'var(--sp-2)' }}><b>Дешевле всего добрать{mi.toNextCost != null ? ` за ~${coins(mi.toNextCost)}` : ''}:</b> <span className="muted">{mi.npcOnly ? 'материалы по цене продажи NPC, без миньона прошлого тира (он уже есть). Скрафченного миньона можно сразу разобрать — крафт засчитан навсегда.' : 'материалы по Bazaar, без миньона прошлого тира (он уже есть). Скрафченного миньона можно сразу разобрать или продать — крафт засчитан навсегда.'}</span></div>
             <div className="museum-tiles">
               {mi.toNext.map(c => (
                 <button key={c.type + c.tier} className={`museum-tile ${c.isNew ? 'warn' : ''}`} onClick={() => openItem(`${c.type}_GENERATOR_${c.tier}`)} title={c.parts.map(p => `${p.n}× ${p.name}`).join(', ')}>
@@ -71,7 +71,7 @@ export default function Minions({ state }) {
       <Card className="span-12" title="Что приносит больше монет">
         {mi.profit.length ? (
           <>
-            <p className="small muted">Примерный доход одного миньона за сутки, если продавать дроп на Bazaar сразу (Sell Instantly). Без топлива и улучшений: с Plasma Bucket и Flycatcher будет примерно в 1,5–1,7 раза больше. Тир — самый высокий {who}, у не скрафченных — I.</p>
+            <p className="small muted">{mi.npcOnly ? 'Примерный доход одного миньона за сутки, если продавать дроп NPC.' : 'Примерный доход одного миньона за сутки, если продавать дроп на Bazaar сразу (Sell Instantly).'} Без топлива и улучшений: с Plasma Bucket и Flycatcher будет примерно в 1,5–1,7 раза больше. Тир — самый высокий {who}, у не скрафченных — I.</p>
             <div className="table-scroll">
               <table className="table">
                 <thead><tr><th></th><th>Миньон</th><th className="minion-opt">Тир</th><th className="minion-opt">Действие</th><th>Дроп за сбор</th><th>В сутки</th></tr></thead>

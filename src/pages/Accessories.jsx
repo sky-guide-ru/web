@@ -11,7 +11,8 @@ import { Rich } from '../guides/Rich.jsx';
 // Шаги плана, место в линейке, «что даёт» и «как получить» считает сервер (server/parse/acc-meta.js).
 const RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'DIVINE', 'SPECIAL', 'VERY SPECIAL'];
 const STAT_L = { str: 'Strength', cd: 'Crit Damage', cc: 'Crit Chance', int: 'Intelligence', hp: 'Health', def: 'Defense', speed: 'Speed', atk: 'Attack Speed', mf: 'Magic Find', fish: 'Fishing', farm: 'Farming', mining: 'Mining', util: 'Особое' };
-const HOW_L = { ah: 'Аукцион', bazaar: 'Bazaar', craft: 'Крафт', drop: 'Выбить', npc: 'NPC', da: 'Dark Auction' };
+// other — профиль без рынка (Ironman, Stranded, Bingo): события, сундуки, обмен вместо Bazaar и аукциона
+const HOW_L = { ah: 'Аукцион', bazaar: 'Bazaar', craft: 'Крафт', drop: 'Выбить', npc: 'NPC', da: 'Dark Auction', other: 'Другое' };
 const KIND = { buy: ['Купить', '#7cc8ff'], tier: ['Tier', '#ffd25a'], recomb: ['Recomb', '#a78bfa'], enrich: ['Enrichment', '#62d14b'] };
 const OWN = { all: 'Все', yes: 'Мои', no: 'Нет' };
 const GAP = {
@@ -395,6 +396,7 @@ export default function Accessories({ state, sub }) {
             </div>
             {pane === 'plan' ? (
               <div>
+                {acc.npcOnly && <div className="mode-banner"><Rich text="В этом профиле нет Bazaar и аукциона: в плане только то, что продают NPC за монеты. Остальные аксессуары добываются, способ — в списке «Все аксессуары», а что добыть сначала — в разделе «Что делать»." /></div>}
                 <div className="pl-top">
                   <div className="pl-box"><div className="acc-gt">Бюджет</div>
                     <div className="acc-pr"><div className="acc-prin one"><MoneyField label="до" placeholder="без лимита" value={budget} onChange={v => setBudget(v == null ? Infinity : v)} /></div>
@@ -408,7 +410,8 @@ export default function Accessories({ state, sub }) {
                   </> : <span className="muted small">{noPrices ? '' : 'На эту сумму ничего не купить.'}</span>}</div>
                 </div>
                 <div className="muted tiny pl-hint"><Rich text="Порядок — по цене за 1 MP. Фильтры сужают план: например, «Без рекомба» оставит только Recombobulator, «Без enrichment» — только Accessory Enrichment." /></div>
-                {noPrices ? <Empty>{state.pricesAt?.auctionsError && !state.pricesAt?.auctions
+                {noPrices && acc.npcOnly ? <Empty>NPC за монеты не продают ни одного аксессуара, которого у тебя нет.</Empty>
+                  : noPrices ? <Empty>{state.pricesAt?.auctionsError && !state.pricesAt?.auctions
                   ? `Не удалось загрузить аукцион: ${friendlyError(state.pricesAt.auctionsError)}. Сервер попробует снова через 3 минуты.`
                   : 'Цены аукциона ещё загружаются (полный скан занимает 1–2 минуты).'} Список аксессуаров без цен — на вкладке «Все аксессуары».</Empty>
                   : <div className="pl-list">
