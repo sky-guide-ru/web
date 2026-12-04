@@ -17,7 +17,7 @@ import { openNewsLink } from '../newsLinks.jsx';
 import { AbiphoneContacts } from '../guides/Collectibles.jsx';
 import { PriceDuo, LivePrice } from '../components/PriceDuo.jsx';
 import { chunk } from '../update.js';
-import { useWikiItem, WikiStats, WikiWays, WikiUpgrade, wikiSub } from '../components/WikiItem.jsx';
+import { useWikiItem, WikiStatsExtra, WikiWays, WikiUpgrade, wikiSub } from '../components/WikiItem.jsx';
 import { WikiHome, WikiSection, WikiMobs, WikiNpcs, WikiIslands, WikiMob, WikiNpc, WikiIsland, parseWikiView } from '../components/WikiWorld.jsx';
 
 // Мини-график цены Bazaar (библиотека графиков грузится только когда карточка товара Bazaar открыта)
@@ -120,7 +120,9 @@ export function ItemView({ id, uuid, onOpen }) {
     const dropSteps = ways.ways?.some(x => x.kind === 'drop');
     const lore = <div className="wk-card">
       <h4 className="sub-h">{copy?.loreRu?.length ? 'Твой предмет (как в игре)' : 'Описание как в игре'}</h4>
-      {copy?.loreRu?.length ? <LoreBox name={copy.rawName || data.name} lore={copy.loreRu} /> : <LoreBox name={data.name} lore={data.loreRu} />}
+      {/* целиком, без «показать ещё»: это главное о предмете, остальные блоки дополняют его */}
+      {copy?.loreRu?.length ? <McTooltipBox name={copy.rawName || data.name} lore={copy.loreRu} /> : <McTooltipBox name={data.name} lore={data.loreRu || []} />}
+      <WikiStatsExtra p={w} />
     </div>;
     return (
       <div className="item-view wk-view">
@@ -154,8 +156,9 @@ export function ItemView({ id, uuid, onOpen }) {
         {obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}
         <div className="wk-grid">
           {/* эффекты из лора — в «Описании как в игре» рядом, по-русски */}
-          <WikiStats p={w} effects={false} />
-          {guided && !ways.ways.length ? lore : <WikiWays p={ways} open={open} title={guided ? 'Где найти' : 'Как получить'} />}
+          {/* описание как в игре — наверху, вместо отдельных «Характеристик»: в нём и так статы, способности и требования */}
+          {lore}
+          {!(guided && !ways.ways.length) && <WikiWays p={ways} open={open} title={guided ? 'Где найти' : 'Как получить'} />}
           {copy && <div className="wk-card wk-wide wk-mine">
             <h4 className="sub-h">{copy.plan?.type === 'DRILL' ? 'Улучшения выбранного бура' : 'Как улучшить твой экземпляр до максимума'}</h4>
             <UpgradePlan copies={copies} sel={copy.uuid} setSel={setSel} open={open} />
@@ -169,7 +172,6 @@ export function ItemView({ id, uuid, onOpen }) {
             </ObtainSection>
           </div>}
           <WikiUpgrade p={w} open={open} />
-          {!(guided && !ways.ways.length) && <div className="wk-wide">{lore}</div>}
         </div>
         {chart && <div className="wk-card wk-mine">{chart}</div>}
         {wiki.length > 0 && <div className="small muted wk-src">Вики: {wiki.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" className="link">{u.includes('fandom') ? 'Fandom' : 'hypixelskyblock.minecraft.wiki'}</a>).reduce((a, b) => [a, ' · ', b])}</div>}
@@ -606,8 +608,9 @@ function WikiSearch() {
               <ItemIcon id={r.id} size={40} />
               <div className="grow"><div style={{ color: RARITY_COLOR[r.rarity] }}>{r.name}</div><div className="muted tiny">{[RARITY_RU[r.rarity], r.type,
                 // два предмета с одним названием и редкостью (Rift Necklace) различаем по ID
-                res.some(x => x !== r && x.name === r.name && x.rarity === r.rarity) && variantLabel(r.id)].filter(Boolean).join(' · ')}</div></div>
-              <div className="price">{r.price ? <LivePrice id={r.id} fallback={coins(r.price)} /> : ''}</div>
+                res.some(x => x !== r && x.name === r.name && x.rarity === r.rarity) && variantLabel(r.id)].filter(Boolean).join(' · ')}</div>
+                {/* цена — своей строкой под названием: справа она сжимала название в узкий столбик */}
+                {r.price ? <div className="sr-price"><LivePrice id={r.id} fallback={coins(r.price)} /></div> : null}</div>
             </div>
           ))}
           {q.length >= 2 && !res.length && (searching ? <div className="loader"><div className="spinner" /></div> : failed ? (

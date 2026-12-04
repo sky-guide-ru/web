@@ -49,3 +49,15 @@
 .wk-mine { margin-top: var(--sp-3); }
 .wk-lore { margin-top: var(--sp-3); } .wk-lore summary { cursor: pointer; padding: 6px 0; }
 .wk-src { margin-top: var(--sp-2); }
+
+/* «Собрать с нуля»: цепочка книги на Anvil внутри «Как получить» */
+.wk-chain-box { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px dashed var(--card-b); }
+.wk-chain { margin-top: var(--sp-3); }
+.wk-chain li { padding-bottom: var(--sp-2); }
+.wk-chain .wk-n { font-size: var(--fs-sm); color: var(--text2); }
+.wk-chain li.best .wk-n { color: var(--green); border-color: var(--green); }
+.wk-chain-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.wk-chain-l { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.wk-chain-p { display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; line-height: 1.2; }
+.wk-chain .wk-best { margin-top: 0; color: var(--green); }
+.wk-chain-sum { font-size: var(--fs-md); font-weight: 700; color: var(--gold); background: #262626; border-radius: var(--r-sm); padding: 8px 12px; }

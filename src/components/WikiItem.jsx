@@ -5,6 +5,7 @@ import { ItemIcon } from './ItemIcon.jsx';
 import { Rich } from '../guides/Rich.jsx';
 import { coins, num, RARITY_COLOR } from '../api.js';
 import { EN } from '../i18n.js';
+import { useQuotes, priceCoins } from './PriceDuo.jsx';
 import './WikiItem.css';
 
 const cache = new Map();
@@ -60,6 +61,19 @@ function Ability({ a }) {
       {a.damage > 0 && a.scalesWith === 'intelligence' && a.scaling > 0 && <span><Rich text="урон растёт от Intelligence" /></span>}
     </div>
     {a.you > 0 && <div className="wk-you"><Rich text={`У тебя ≈ ${num(a.you)} урона (Intelligence ${num(a.youInt)})`} /></div>}
+  </div>;
+}
+
+/** Под описанием как в игре — то, чего в описании нет: твой урон способности, чем бьёт, требования с отметками ✓/✕ */
+export function WikiStatsExtra({ p }) {
+  const fight = (p.role || []).filter(r => ROLE[r]);
+  const you = (p.abilities || []).filter(a => a.you > 0);
+  if (!you.length && !(fight.length && p.kind === 'weapon') && !p.requires?.length) return null;
+  return <div className="wk-extra">
+    {you.map((a, i) => <div key={i} className="wk-you"><Rich text={`${a.name}: у тебя ≈ ${num(a.you)} урона (Intelligence ${num(a.youInt)})`} /></div>)}
+    {fight.length > 0 && p.kind === 'weapon' && <div className="wk-role"><span className="muted">Чем бьёт:</span>{fight.map(r => <i key={r}><Rich text={ROLE[r]} /></i>)}</div>}
+    {p.requires?.length > 0 && <div className="wk-req">{p.requires.map((r, i) =>
+      <span key={i} className={r.ok === true ? 'ok' : r.ok === false ? 'no' : ''}>{r.ok === true ? '✓ ' : r.ok === false ? '✕ ' : ''}<Rich text={r.text} />{r.have != null && <span className="muted"> · у тебя {r.have}</span>}</span>)}</div>}
   </div>;
 }
 
@@ -147,7 +161,8 @@ export function WikiWays({ p, open, guide, title = 'Как получить' }) 
   const shown = all ? ways : ways.slice(0, 3);
   return <div className="wk-card" data-news="wiki-ways">
     <h4 className="sub-h">{title}</h4>
-    {shown.map((w, i) => <div key={i} className="wk-way">{i > 0 && <div className="wk-or">или</div>}<Way w={w} open={open} /></div>)}
+    {shown.map((w, i) => <div key={i} className="wk-way">{i > 0 && <div className="wk-or">или</div>}<Way w={w} open={open} />
+      {w.kind === 'anvil' && p.chain && <WikiChain p={p} open={open} />}</div>)}
     {ways.length > 3 && <button type="button" className="link small wk-more" onClick={() => setAll(!all)}>{all ? 'Свернуть' : `Ещё способы (${ways.length - 3})`}</button>}
     {guide}
   </div>;
@@ -171,6 +186,41 @@ export function WikiUpgrade({ p, open }) {
     {p.upgradesTo.length > 0 && <div className="wk-up"><span className="muted small">Следующий тир</span><div className="wk-in">{p.upgradesTo.map(x => <Ref key={x.id} it={x} open={open} />)}</div></div>}
     {usedIn.length > 0 && <div className="wk-up"><span className="muted small">{p.usedInTotal > p.usedIn.length ? `Идёт в крафт (${p.usedInTotal}, первые ${p.usedIn.length})` : 'Идёт в крафт'}</span>
       <div className="wk-in">{usedIn.map(x => <Ref key={x.id} it={x} open={open} />)}</div></div>}
+  </div>;
+}
+
+/** Книга чар (внутри способа «Anvil» в «Как получить»): вся цепочка на Anvil от I уровня, сколько каждого нужно и что дешевле — купить сразу или собрать */
+export function WikiChain({ p, open }) {
+  const chain = p.chain;
+  const q = useQuotes(chain ? chain.map(x => x.id) : []);
+  if (!chain) return null;
+  const top = chain[chain.length - 1];
+  const rows = chain.map(x => { const buy = q?.[x.id]?.buy || 0; return { ...x, buy, total: buy * x.count }; });
+  const priced = rows.filter(r => r.total > 0);
+  const best = priced.length ? priced.reduce((a, b) => (b.total < a.total ? b : a)) : null;
+  const self = rows[rows.length - 1];
+  let sum = null;
+  if (q && best) {
+    if (best.id === top.id) sum = `Выгоднее купить ${top.name} сразу.`;
+    else if (self.total > 0) sum = `Собрать из ${best.count} × ${best.name} на ${priceCoins(self.total - best.total)} дешевле, чем купить ${top.name} сразу.`;
+    else sum = `Дешевле всего собрать из ${best.count} × ${best.name}.`;
+  }
+  return <div className="wk-chain-box">
+    <b>Собрать с нуля</b>
+    <div className="wk-w">Две книги одного уровня на Anvil дают книгу уровнем выше. Начать можно с любого шага.</div>
+    <ol className="wk-steps wk-chain">
+      {rows.map(r => { const isBest = best && r.id === best.id, isTop = r.id === top.id;
+        return <li key={r.id} className={isBest ? 'best' : ''}>
+          <span className="wk-n">×{num(r.count)}</span>
+          <div className="wk-chain-r">
+            <div className="wk-chain-l"><Ref it={{ id: r.id, name: r.name, rarity: r.rarity }} open={isTop ? null : open} />
+              {isBest && <span className="wk-hit wk-best">дешевле всего</span>}</div>
+            <div className="wk-chain-p">{!q ? <span className="muted">…</span> : r.total ? <><b>{priceCoins(r.total)}</b>
+              <small className="muted">{isTop ? 'купить сразу' : `по ${priceCoins(r.buy)}`}</small></> : <small className="muted">не продаётся</small>}</div>
+          </div>
+        </li>; })}
+    </ol>
+    {sum && <div className="wk-chain-sum"><Rich text={sum} /></div>}
   </div>;
 }
 
