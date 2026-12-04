@@ -606,8 +606,9 @@ function WikiSearch() {
               <ItemIcon id={r.id} size={40} />
               <div className="grow"><div style={{ color: RARITY_COLOR[r.rarity] }}>{r.name}</div><div className="muted tiny">{[RARITY_RU[r.rarity], r.type,
                 // два предмета с одним названием и редкостью (Rift Necklace) различаем по ID
-                res.some(x => x !== r && x.name === r.name && x.rarity === r.rarity) && variantLabel(r.id)].filter(Boolean).join(' · ')}</div></div>
-              <div className="price">{r.price ? <LivePrice id={r.id} fallback={coins(r.price)} /> : ''}</div>
+                res.some(x => x !== r && x.name === r.name && x.rarity === r.rarity) && variantLabel(r.id)].filter(Boolean).join(' · ')}</div>
+                {/* цена — своей строкой под названием: справа она сжимала название в узкий столбик */}
+                {r.price ? <div className="sr-price"><LivePrice id={r.id} fallback={coins(r.price)} /></div> : null}</div>
             </div>
           ))}
           {q.length >= 2 && !res.length && (searching ? <div className="loader"><div className="spinner" /></div> : failed ? (

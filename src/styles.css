@@ -273,6 +273,9 @@ main { padding: 18px 26px 40px; min-width: 0; }
 .search-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px; }
 .search-item { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: var(--r-md); background: rgba(255,255,255,.03); cursor: pointer; transition: all .15s; }
 .search-item:hover { background: rgba(var(--acc-rgb), .12); transform: translateY(-1px); }
+.search-item .grow { min-width: 0; }
+.search-item .sr-price { margin-top: 4px; }
+.search-item .sr-price .price-duo { font-size: 12px; }
 .modal-bg { position: fixed; inset: 0; z-index: var(--z-modal); background: rgba(6, 6, 7,.7); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 20px; animation: fadeUp .2s ease backwards; }
 .modal { position: relative; width: min(980px, 100%); max-height: 90vh; overflow: auto; }
 /* Крестик «липкий»: в длинной карточке предмета он остаётся под рукой при прокрутке */
