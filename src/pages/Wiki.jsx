@@ -560,16 +560,16 @@ const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)'
 const decode = s => { try { return decodeURIComponent(s || ''); } catch { return s || ''; } };
 
 // #/wiki/list/weapon, #/wiki/mob/ID, #/wiki/mobs… — экраны вики; всё остальное после #/wiki/ — поисковый запрос
-export default function Wiki() {
+export default function Wiki({ state }) {
   const { openItem } = useApp();
   // в sub от App только первая часть адреса, поэтому полный путь берём из location (страница перерисовывается на каждую смену адреса)
   const v = parseWikiView(decode(location.hash.replace(/^#\/wiki\/?/, '')));
-  if (!v) return <WikiSearch />;
+  if (!v) return <WikiSearch state={state} />;
   const View = { list: WikiSection, mobs: WikiMobs, npcs: WikiNpcs, islands: WikiIslands, mob: WikiMob, npc: WikiNpc, island: WikiIsland }[v.view];
-  return <div className="grid"><Card className="span-12"><View key={v.view + (v.id || '')} id={v.id} open={openItem} /></Card></div>;
+  return <div className="grid"><Card className="span-12"><View key={v.view + (v.id || '')} id={v.id} open={openItem} state={state} /></Card></div>;
 }
 
-function WikiSearch() {
+function WikiSearch({ state }) {
   const { openItem, sub } = useApp();
   const [q, setQ] = useState(() => decode(sub));
   // Запрос живёт в адресе (#/wiki/гиперион): ссылкой можно поделиться, «Назад» возвращает к поиску
@@ -617,7 +617,7 @@ function WikiSearch() {
             <Empty>Нет связи с сервером, поиск не сработал. <button className="btn ghost" onClick={() => setRetry(x => x + 1)}>Ещё раз</button></Empty>
           ) : <NotFound q={q} setQ={setQ} />)}
           {q.length < 2 && <WikiStart setQ={setQ} />}
-          {q.length < 2 && <WikiHome open={openItem} />}
+          {q.length < 2 && <WikiHome open={openItem} state={state} />}
         </div>
       </Card>
     </div>

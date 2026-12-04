@@ -8,13 +8,15 @@ import { Rich } from '../guides/Rich.jsx';
 import { coins, num, RARITY_COLOR, RARITY_RU, getRecent } from '../api.js';
 import { EN } from '../i18n.js';
 import { pct } from './WikiItem.jsx';
+import { useWikiMe, useAatrox, mfNow, dropBonus, MfButton, hereStage } from './WikiMe.jsx';
 import './WikiWorld.css';
 
 const cache = new Map();
-/** GET /v1/wiki… с кэшем на сессию: { data, error } */
+/** GET /v1/wiki… с кэшем на сессию: { data, error }; path null — ничего не грузим */
 export function useWiki(path) {
   const [st, setSt] = useState(() => ({ path, data: cache.get(path) || null, error: null }));
   useEffect(() => {
+    if (path == null) return undefined; // null — запрос не нужен (например, гость)
     if (cache.has(path)) { setSt({ path, data: cache.get(path), error: null }); return undefined; }
     let alive = true;
     setSt({ path, data: null, error: null });
@@ -56,8 +58,9 @@ const ItemChip = ({ it, open, size = 28 }) => (
 /* ---------- главная ---------- */
 // в пути питомец считается один раз на все редкости, броня — комплектом (core wikiHome)
 const UNIT_L = { armor: 'компл.', pet: 'пит.' };
-export function WikiHome({ open }) {
+export function WikiHome({ open, state }) {
   const st = useWiki('');
+  const me = useWikiMe(state);
   const [kind, setKind] = useState('weapon');
   const [branch, setBranch] = useState('all');
   const recent = getRecent();
@@ -66,6 +69,7 @@ export function WikiHome({ open }) {
   const branches = Object.keys(h.path[kind] || {}).sort((a, b) => Object.keys(BRANCH_L).indexOf(a) - Object.keys(BRANCH_L).indexOf(b));
   const br = branches.includes(branch) ? branch : branches[0];
   const p = h.path[kind]?.[br];
+  const here = hereStage(me, br, h.stages);
   return <div className="ww-home">
     <div className="ww-block" data-news="wiki-path">
       <div className="ww-rowh"><h4 className="sub-h">Путь по этапам</h4>
@@ -76,11 +80,7 @@ export function WikiHome({ open }) {
         <label><span className="muted tiny">Вид</span><select value={kind} onChange={e => setKind(e.target.value)}>{PATH_KINDS.map(k => <option key={k} value={k}>{SECTION_L[k]}</option>)}</select></label>
         <label><span className="muted tiny">Ветка</span><select value={br} onChange={e => setBranch(e.target.value)}>{branches.map(b => <option key={b} value={b}>{BRANCH_L[b] || cap(b)}</option>)}</select></label>
       </div>
-      {p && <div className="ww-stages">{h.stages.map(s => <div key={s} className="ww-st">
-        <div className="ww-stn">{STAGE_L[s]}</div><div className="muted tiny">{p[s].count ? `${p[s].count} ${UNIT_L[kind] || 'вещ.'}` : 'нет'}</div>
-        <div className="ww-slots">{p[s].items.map(it => <button key={it.id} type="button" className="ww-slot" style={{ '--r': rc(it.rarity) }} title={it.name} onClick={() => open(it.id)}><ItemIcon id={it.id} size={30} /></button>)}</div>
-        {p[s].count > 0 && <a className="link" href={`#/wiki/list/${kind}?stage=${s}${br === 'all' ? '' : `&branch=${br}`}`}>{UNIT_L[kind] ? "Весь список" : `Все ${p[s].count}`} →</a>}
-      </div>)}</div>}
+      {p && <PathStages p={p} h={h} kind={kind} br={br} me={me} here={here} open={open} />}
     </div>
     <div className="ww-block" data-news="wiki-sections">
       <h4 className="sub-h">Предметы</h4>
@@ -91,6 +91,26 @@ export function WikiHome({ open }) {
     {recent.length > 0 && <div className="ww-block"><h4 className="sub-h">Недавно открытые</h4>
       <div className="ww-chips">{recent.map(r => <ItemChip key={r.id} it={{ id: r.id, name: r.name || r.id, rarity: r.rarity }} open={open} />)}</div></div>}
   </div>;
+}
+
+/** Этапы пути: у вошедшего — рамка «ты здесь», ✓ на своих вещах и «есть N» */
+function PathStages({ p, h, kind, br, me, here, open }) {
+  const units = useWiki(me ? `/path-units/${kind}` : null).data?.[br] || null;
+  const own = new Set(me?.owned || []);
+  const unitOwned = ids => ids.some(id => own.has(id));
+  const itemOwned = id => (units ? Object.values(units).some(list => list.some(ids => ids.includes(id) && unitOwned(ids))) : own.has(id));
+  return <div className="ww-stages">{h.stages.map(s => {
+    const got = units?.[s] ? units[s].filter(unitOwned).length : null;
+    const isHere = here?.stage === s;
+    return <div key={s} className={`ww-st${isHere ? ' here' : ''}`}>
+      {isHere && <span className="wm-here" title={here.label}>ты здесь</span>}
+      <div className="ww-stn">{STAGE_L[s]}</div><div className="muted tiny">{p[s].count ? `${p[s].count} ${UNIT_L[kind] || 'вещ.'}` : 'нет'}</div>
+      {got > 0 && <div className="tiny wm-got">есть {got}</div>}
+      {isHere && <div className="tiny muted">{here.label}</div>}
+      <div className="ww-slots">{p[s].items.map(it => <button key={it.id} type="button" className={`ww-slot${me && itemOwned(it.id) ? ' own' : ''}`} style={{ '--r': rc(it.rarity) }} title={it.name} onClick={() => open(it.id)}><ItemIcon id={it.id} size={30} /></button>)}</div>
+      {p[s].count > 0 && <a className="link" href={`#/wiki/list/${kind}?stage=${s}${br === 'all' ? '' : `&branch=${br}`}`}>{UNIT_L[kind] ? 'Весь список' : `Все ${p[s].count}`} →</a>}
+    </div>;
+  })}</div>;
 }
 
 /* ---------- фильтр как в «Аксессуарах» ---------- */
@@ -274,11 +294,16 @@ function MobStep({ s, mob }) {
     default: return null;
   }
 }
-export function WikiMob({ id, open }) {
+export function WikiMob({ id, open, state }) {
   const st = useWiki(`/mobs/${encodeURIComponent(id)}`);
+  const me = useWikiMe(state);
+  const aatrox = useAatrox();
   const crumbs = [['Вики', '#/wiki'], ['Мобы', '#/wiki/mobs'], [st.data?.name || id]];
   if (!st.data) return <><Crumbs list={crumbs} /><Loading st={st} what="Моб" /></>;
   const m = st.data;
+  const slayer = m.steps.some(s => s.kind === 'slayer');
+  const mf = mfNow(me, { slayer, aatrox });
+  const plus = d => { const b = dropBonus(d.chance, me, mf, d.item.pet); return b > 0 ? <span className="wm-add">(+{pct(b)})</span> : null; };
   const rw = [[m.reward.combatXp, 'Combat XP'], [m.reward.fishingXp, 'Fishing XP'], [m.reward.coins, 'монет'], [m.reward.xp, 'XP']].filter(x => x[0] > 0);
   return <>
     <Crumbs list={crumbs} />
@@ -291,14 +316,14 @@ export function WikiMob({ id, open }) {
     <div className="ww-grid2">
       {m.steps.length > 0 && <div className="ww-card"><h4 className="sub-h">Как найти</h4><ol className="ww-steps">{m.steps.map((s, i) => <li key={i}><span className="ww-n">{i + 1}</span><div><MobStep s={s} mob={m} /></div></li>)}</ol></div>}
       {rw.length > 0 && <div className="ww-card"><h4 className="sub-h">За убийство</h4><div className="ww-stats">{rw.map(([v, l]) => <div key={l}><b>{num(v)}</b><span>{l}</span></div>)}</div>
-        <div className="muted tiny ww-later"><Rich text="Твой шанс с учётом Magic Find и Looting появится позже." /></div></div>}
+        <MfButton me={me} slayer={slayer} aatrox={aatrox} /></div>}
     </div>
     <div className="ww-card" data-news="wiki-mob-drops"><h4 className="sub-h">Дроп</h4>
       {!m.drops.length && <div className="muted small">Дроп этого моба в справочнике пока не указан.</div>}
       {m.dropGroups.map(g => <div key={g} className="ww-dg"><div className="ww-dgh"><span>{DROP_G[g]}</span>{g === 'rare' && m.drops.some(d => d.group === g && d.per) && <span>шанс за каждый свой {m.drops.find(d => d.per).perName}</span>}</div>
         {m.drops.filter(d => d.group === g).map((d, i) => <button key={i} type="button" className="ww-drop" onClick={() => open(d.item.id)}>
           <ItemIcon id={d.item.id} size={28} /><span className="nm" style={{ color: rc(d.item.rarity) }}>{d.item.name}{d.item.count > 1 ? ` ×${num(d.item.count)}` : ''}</span>
-          <span className="ch">{d.chance == null ? (d.text || '—') : d.per ? <b>{pct(d.chance)} за глаз</b> : d.chance >= 1 ? '100%' : pct(d.chance)}</span></button>)}</div>)}
+          <span className="ch">{d.chance == null ? (d.text || '—') : d.per ? <><b>{pct(d.chance)} за глаз</b>{plus(d)}</> : d.chance >= 1 ? '100%' : <>{pct(d.chance)}{plus(d)}</>}</span></button>)}</div>)}
     </div>
   </>;
 }
