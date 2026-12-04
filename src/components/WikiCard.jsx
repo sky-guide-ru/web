@@ -61,26 +61,29 @@ export function HowCard({ id, p, ways, guided, obtain, open, skip, extra }) {
  * На телефоне одна колонка в порядке order (описание → как получить → остальное).
  */
 export function Cols({ left, right, float }) {
-  const L = useRef(null), R = useRef(null), F = useRef(null);
+  const L = useRef(null), R = useRef(null), F = useRef(null), A = useRef(null), B = useRef(null);
+  // side: L/R — блок улучшений под левой/правой колонкой; S — обе стопки слева, улучшения справа (когда они высокие)
   const [side, setSide] = useState('R');
   useLayoutEffect(() => {
     if (!float) return undefined;
     const pick = () => {
-      if (!L.current || !R.current) return;
-      const f = F.current?.offsetHeight || 0;
-      const hl = L.current.offsetHeight - (side === 'L' ? f : 0), hr = R.current.offsetHeight - (side === 'R' ? f : 0);
-      const want = hl < hr ? 'L' : 'R';
+      if (!A.current || !B.current) return;
+      const f = F.current?.offsetHeight || 0, hl = A.current.offsetHeight, hr = B.current.offsetHeight;
+      const opts = { L: Math.max(hl + f, hr), R: Math.max(hl, hr + f), S: Math.max(hl + hr, f) };
+      const want = Object.keys(opts).reduce((a, b) => (opts[b] < opts[a] - 8 ? b : a), side);
       if (want !== side) setSide(want);
     };
     pick();
     const ro = new ResizeObserver(pick);
-    [L.current, R.current].forEach(e => e && ro.observe(e));
+    [A.current, B.current, F.current].forEach(e => e && ro.observe(e));
     return () => ro.disconnect();
   }, [float, side]);
   const fl = float ? <div ref={F} className="wc-float wc-o3">{float}</div> : null;
+  const a = <div className="wc-o1" ref={A}>{left}</div>, b = <div className="wc-o2" ref={B}>{right}</div>;
+  if (side === 'S') return <div className="wc-cols"><div className="wc-col" ref={L}>{a}{b}</div><div className="wc-col" ref={R}>{fl}</div></div>;
   return <div className="wc-cols">
-    <div className="wc-col" ref={L}><div className="wc-o1">{left}</div>{side === 'L' && fl}</div>
-    <div className="wc-col" ref={R}><div className="wc-o2">{right}</div>{side === 'R' && fl}</div>
+    <div className="wc-col" ref={L}>{a}{side === 'L' && fl}</div>
+    <div className="wc-col" ref={R}>{b}{side === 'R' && fl}</div>
   </div>;
 }
 
