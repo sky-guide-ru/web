@@ -81,3 +81,4 @@
 }
 /* главная вики стоит внутри сетки результатов поиска — на всю её ширину, а не в одну колонку */
 .search-results > .ww-home, .search-results > .wiki-start { grid-column: 1 / -1; min-width: 0; }
+.ww-home > *, .ww-block, .ww-rowh > * { min-width: 0; }
