@@ -317,3 +317,5 @@
 .gb-tl-step.own { border-color: rgba(98, 209, 75, .4); }
 .gb-tl-stepn { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--gold); background: rgba(var(--acc2-rgb), .12); }
 .gb-tl-step .gb-ok { margin-left: auto; }
+.gb-tl-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.gb-tl-list li::marker { color: var(--gold); }

@@ -614,6 +614,7 @@ function Tile({ t }) {
           ))}
         </div>
       )}
+      {t.list?.length > 0 && <ul className="gb-tl-list small">{t.list.map((x, i) => <li key={i}><Rich text={x} /></li>)}</ul>}
       {t.text && <div className="small"><Rich text={t.text} /></div>}
       {t.hint && <div className="muted small"><Rich text={t.hint} /></div>}
       {t.items?.length > 0 && <div className="gb-howto-items">{t.items.map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</div>}
