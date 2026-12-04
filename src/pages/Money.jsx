@@ -12,6 +12,7 @@ import MethodLoadout from './MoneyLoadout.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 import { Ico, Px } from '../components/Icons.jsx';
+import { isNoMarket, noMarketMoney } from '../noMarket.js';
 
 // ---------- общие помощники вкладки ----------
 
@@ -898,8 +899,10 @@ function MethodModal({ mt, refs, onClose, openItem }) {
   );
 }
 
-function MoneyMethods({ openItem }) {
-  const { data, error, errorText } = useApi('/market/money', []);
+function MoneyMethods({ openItem, mode }) {
+  const { data: raw, error, errorText } = useApi('/market/money', []);
+  // Ironman, Stranded, Bingo: из шагов и описаний убраны советы про Bazaar и аукцион
+  const data = useMemo(() => noMarketMoney(raw, mode), [raw, mode]);
   const [cat, setCat] = useStored('methods-cat', '');
   const [avail, setAvail] = useStored('methods-avail', '');
   const [effort, setEffort] = useStored('methods-effort', '');
@@ -950,18 +953,21 @@ export default function Money({ state: appState, sub }) {
   // Bank и Bits теперь одна вкладка «Пассивное»: старые адреса #/money/bank и #/money/bits открывают её
   const shown = tab === 'bank' || tab === 'bits' ? 'passive' : tab;
   const st = appState;
+  // Вкладки, которые держатся на Bazaar и аукционе: у Ironman, Stranded и Bingo их нет (и по старой ссылке тоже)
+  const noMarket = isNoMarket(st?.member?.mode);
+  const marketTab = noMarket && ['flips', 'crafts', 'mine', 'snipes', 'movers'].includes(tab);
   return (
     <div className="grid">
-      <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={shown} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge' }, { id: 'mine', label: 'Твои вещи', market: true }, { id: 'passive', label: 'Пассивное' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
+      <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={marketTab ? 'methods' : shown} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge', market: true }, { id: 'mine', label: 'Твои вещи', market: true }, { id: 'passive', label: 'Пассивное' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
         {st?.member?.mode && !st.member.mode.market && <div className="mode-banner">Профиль {st.member.mode.label}: {st.member.mode.note}. Флипы скрыты, доход посчитан по ценам продажи NPC.</div>}
-        {tab === 'methods' && <MoneyMethods openItem={openItem} />}
+        {(tab === 'methods' || marketTab) && <MoneyMethods openItem={openItem} mode={st?.member?.mode} />}
         {tab === 'crops' && <Crops />}
-        {tab === 'flips' && <Flips openItem={openItem} liquid={liquidM(st?.member)} />}
-        {tab === 'crafts' && <Crafts openItem={openItem} liquid={liquidM(st?.member)} />}
-        {tab === 'mine' && <MyItems openItem={openItem} />}
-        {(tab === 'snipes' || tab === 'movers') && <p className="small"><a href="#/money/mine">← Твои вещи</a></p>}
-        {tab === 'snipes' && <Snipes openItem={openItem} pricesAt={st.pricesAt} />}
-        {tab === 'movers' && <Movers openItem={openItem} />}
+        {!marketTab && tab === 'flips' && <Flips openItem={openItem} liquid={liquidM(st?.member)} />}
+        {!marketTab && tab === 'crafts' && <Crafts openItem={openItem} liquid={liquidM(st?.member)} />}
+        {!marketTab && tab === 'mine' && <MyItems openItem={openItem} />}
+        {!marketTab && (tab === 'snipes' || tab === 'movers') && <p className="small"><a href="#/money/mine">← Твои вещи</a></p>}
+        {!marketTab && tab === 'snipes' && <Snipes openItem={openItem} pricesAt={st.pricesAt} />}
+        {!marketTab && tab === 'movers' && <Movers openItem={openItem} />}
         {shown === 'passive' && <PassiveTab openItem={openItem} />}
       </Card>
     </div>

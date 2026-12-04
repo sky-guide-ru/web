@@ -19,6 +19,7 @@ import { PriceDuo, LivePrice } from '../components/PriceDuo.jsx';
 import { chunk } from '../update.js';
 import { useWikiItem, WikiStatsExtra, WikiWays, WikiUpgrade, wikiSub } from '../components/WikiItem.jsx';
 import { WikiHome, WikiSection, WikiMobs, WikiNpcs, WikiIslands, WikiMob, WikiNpc, WikiIsland, parseWikiView } from '../components/WikiWorld.jsx';
+import { isNoMarket } from '../noMarket.js';
 
 // Мини-график цены Bazaar (библиотека графиков грузится только когда карточка товара Bazaar открыта)
 const MiniChart = lazy(chunk(() => import('../components/chart/MiniChart.jsx')));
@@ -86,6 +87,8 @@ export function ItemView({ id, uuid, onOpen }) {
   const obtain = useItemApi(`/item/${encodeURIComponent(id)}/obtain`);
   // Новая страница вики на справочнике; пока он собирается (или вещи в нём нет) — прежняя карточка
   const wk = useWikiItem(id);
+  // Ironman, Stranded, Bingo: Bazaar и аукциона нет — эти способы не показываем
+  const noMarket = isNoMarket(useApp()?.state?.member?.mode);
   const [sel, setSel] = useState(uuid || null);
   useEffect(() => setSel(uuid || null), [id, uuid]);
   const copies = up?.copies || [];
@@ -116,7 +119,8 @@ export function ItemView({ id, uuid, onOpen }) {
     // из нового остаются способы, которых в нём нет: дроп с шагами (как найти моба), сундуки, Prestige, «Где взять»
     const guided = obtain.data?.methods?.length > 0;
     const GUIDE_KINDS = ['craft', 'forge', 'npc_shop', 'trade', 'kat', 'auction', 'bazaar'];
-    const ways = guided ? { ...w, ways: (w.ways || []).filter(x => !GUIDE_KINDS.includes(x.kind)) } : w;
+    const ways0 = noMarket ? { ...w, noMarket: true, ways: (w.ways || []).filter(x => x.kind !== 'auction' && x.kind !== 'bazaar') } : w;
+    const ways = guided ? { ...ways0, ways: (ways0.ways || []).filter(x => !GUIDE_KINDS.includes(x.kind)) } : ways0;
     const dropSteps = ways.ways?.some(x => x.kind === 'drop');
     const lore = <div className="wk-card">
       <h4 className="sub-h">{copy?.loreRu?.length ? 'Твой предмет (как в игре)' : 'Описание как в игре'}</h4>
@@ -141,7 +145,7 @@ export function ItemView({ id, uuid, onOpen }) {
               {q && <PriceDuo q={q} onOpen={goMarket} trend />}
               {data.npc && <Badge color="#aaa">NPC: {coins(data.npc)}</Badge>}
               {w.soulbound && <Badge color="#ff7d6b"><Rich text="Soulbound: не продаётся" /></Badge>}
-              {!q && !w.soulbound && <span className="muted small">На Bazaar и аукционе сейчас не продаётся — где взять, смотри в блоке «Как получить».</span>}
+              {!q && !w.soulbound && !noMarket && <span className="muted small">На Bazaar и аукционе сейчас не продаётся — где взять, смотри в блоке «Как получить».</span>}
             </div>
             <CartButton id={data.id} />
             {copy && <MyCopyPrice copy={copy} />}
@@ -194,7 +198,7 @@ export function ItemView({ id, uuid, onOpen }) {
           <div className="price-tags">
             {q && <PriceDuo q={q} onOpen={goMarket} trend />}
             {data.npc && <Badge color="#aaa">NPC: {coins(data.npc)}</Badge>}
-            {!q && <span className="muted small">На Bazaar и аукционе сейчас не продаётся — где взять, смотри в блоке «Как получить».</span>}
+            {!q && !noMarket && <span className="muted small">На Bazaar и аукционе сейчас не продаётся — где взять, смотри в блоке «Как получить».</span>}
           </div>
           <CartButton id={data.id} />
           {copy && <MyCopyPrice copy={copy} />}
