@@ -303,3 +303,6 @@
 .gb-drop .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .gb-drop-sub { flex-basis: 100%; }
 .gb-drops-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.gb-tl-open { cursor: pointer; border-radius: var(--r-md); }
+.gb-tl-open:hover b, .gb-tl-open:focus-visible b { color: var(--gold); }
+.gb-tl-go { margin-left: auto; color: var(--gold); font-size: 18px; line-height: 1; }

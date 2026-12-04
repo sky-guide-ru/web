@@ -583,12 +583,13 @@ function Tile({ t }) {
   const { openItem } = useApp();
   return (
     <div className={`gb-tl${t.state ? ` ${t.state}` : ''}`}>
-      <div className="gb-fish-top">
+      <div className={`gb-fish-top${t.open ? ' gb-tl-open' : ''}`} {...(t.open ? { role: 'button', tabIndex: 0, title: 'Открыть в вики', onClick: () => openItem(t.open), onKeyDown: e => { if (e.key === 'Enter') openItem(t.open); } } : {})}>
         {(t.icon || t.skin) && <span className="gb-tl-ico"><Icon id={t.icon} skin={t.skin} size={32} /></span>}
         <div className="gb-part-body">
           <div className="gb-part-top">
             <b><Rich text={t.name} item={t.icon || undefined} /></b>
             {t.chip && <Badge color={TONE[t.chip.tone] || TONE.muted}>{t.chip.text}</Badge>}
+            {t.open && <span className="gb-tl-go" aria-hidden="true">›</span>}
           </div>
           {t.sub && <span className="muted small"><Rich text={t.sub} /></span>}
         </div>
