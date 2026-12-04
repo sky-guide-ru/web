@@ -741,7 +741,8 @@ export function DropsBlock({ d }) {
   const aatrox = useAatrox();
   const slayer = !!d.slayer;
   const mf = mfNow(me, { slayer, aatrox });
-  const plus = it => { const b = it.chance != null && it.chance < 1 ? dropBonus(it.chance, me, mf, false) : 0; return b > 0 ? <span className="wm-add">(+{pct(b)})</span> : null; };
+  // noMf: в Rift статы основного мира не работают, прибавку от Magic Find не показываем
+  const plus = it => { const b = !d.noMf && it.chance != null && it.chance < 1 ? dropBonus(it.chance, me, mf, false) : 0; return b > 0 ? <span className="wm-add">(+{pct(b)})</span> : null; };
   return (
     <div className="gb-drops">
       {d.groups.map(g => (
@@ -764,7 +765,7 @@ export function DropsBlock({ d }) {
         </div>
       ))}
       <div className="gb-drops-foot">
-        {me && <MfButton me={me} slayer={slayer} aatrox={aatrox} />}
+        {me && !d.noMf && <MfButton me={me} slayer={slayer} aatrox={aatrox} />}
         {d.mob && <a className="link small" href={`#/wiki/mob/${encodeURIComponent(d.mob)}`}>Страница босса в вики →</a>}
       </div>
     </div>
