@@ -9,6 +9,9 @@ import { useApp } from '../../App.jsx';
 import { Rich } from '../Rich.jsx';
 import { Slot } from '../Equip.jsx';
 import TrophyTiers from '../../components/TrophyTiers.jsx';
+import { pct } from '../../components/WikiItem.jsx';
+import { useWikiMe, useAatrox, mfNow, dropBonus, MfButton } from '../../components/WikiMe.jsx';
+import '../../components/WikiWorld.css';
 import './blocks.css';
 
 const TONE = { good: '#62d14b', warn: '#ffd25a', bad: '#ff7d6b', muted: '#8f8f8f' };
@@ -663,9 +666,79 @@ export function MilestonesBlock({ d }) {
   );
 }
 
+// ---------- путь по этапам из справочника (как «Путь по этапам» в вики) ----------
+// stages[{ key, count, own, items[{ id, name, rarity, kind, own, more }], rest }], here, hereLabel
+const STAGE_L = { novice: 'Начало', early: 'Ранняя', mid: 'Середина', late: 'Поздняя', endgame: 'Endgame' };
+export function StagesBlock({ d }) {
+  const { openItem } = useApp();
+  return (
+    <div className="ww-stages gb-stages" style={{ '--n': d.stages.filter(s => s.count || d.here === s.key).length }}>
+      {d.stages.filter(s => s.count || d.here === s.key).map(s => {
+        const here = d.here === s.key;
+        return (
+          <div key={s.key} className={`ww-st${here ? ' here' : ''}`}>
+            {here && <span className="wm-here" title={d.hereLabel}>ты здесь</span>}
+            <div className="ww-stn">{STAGE_L[s.key]}</div>
+            <div className="muted tiny">{s.count ? `${s.count} вещ.` : 'нет'}</div>
+            {s.own > 0 && <div className="tiny wm-got">есть {s.own}</div>}
+            {here && d.hereLabel && <div className="tiny muted">{d.hereLabel}</div>}
+            <div className="ww-slots">
+              {s.items.map(it => (
+                <button key={it.id} type="button" className={`ww-slot${it.own ? ' own' : ''}`} style={{ '--r': RARITY_COLOR[it.rarity] || '#aaa' }} title={it.name} onClick={() => openItem(it.id)}>
+                  <ItemIcon id={it.id} size={30} />
+                </button>
+              ))}
+            </div>
+            {s.rest > 0 && <span className="muted tiny">и ещё {s.rest}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------- дроп моба или босса из справочника: группы по шансу, тир, требование, цена, RNG Meter ----------
+// items[{ id, name, rarity, count, chance, group, tier, price, rng, own, need, ok }], groups[], mob, market
+const DROP_G = { always: 'Всегда', common: 'Часто', rare: 'Редко', veryRare: 'Почти никогда', unknown: 'Шанс не указан' };
+export function DropsBlock({ d }) {
+  const { state, openItem } = useApp();
+  const me = useWikiMe(state);
+  const aatrox = useAatrox();
+  const slayer = !!d.slayer;
+  const mf = mfNow(me, { slayer, aatrox });
+  const plus = it => { const b = it.chance != null && it.chance < 1 ? dropBonus(it.chance, me, mf, false) : 0; return b > 0 ? <span className="wm-add">(+{pct(b)})</span> : null; };
+  return (
+    <div className="gb-drops">
+      {d.groups.map(g => (
+        <div key={g} className="ww-dg">
+          <div className="ww-dgh"><span>{DROP_G[g]}</span></div>
+          {d.items.filter(it => it.group === g).map(it => (
+            <button key={it.id} type="button" className="ww-drop gb-drop" onClick={() => openItem(it.id)}>
+              <ItemIcon id={it.id} size={28} />
+              <span className="nm">
+                <span style={{ color: RARITY_COLOR[it.rarity] }}>{it.name}{it.count ? ` ×${it.count}` : ''}</span>
+                {it.rng && <Badge color={TONE.warn}>RNG</Badge>}
+                <span className="gb-drop-sub muted tiny">
+                  {[it.tier, it.need && `${it.ok === true ? '✓ ' : it.ok === false ? '✕ ' : ''}нужно ${it.need}`].filter(Boolean).join(' · ')}
+                  {it.price > 0 && <> · <span className="gb-price">{coins(it.price)}</span></>}
+                </span>
+              </span>
+              <span className="ch">{it.chance == null ? '—' : it.chance >= 1 ? '100%' : <>{pct(it.chance)}{plus(it)}</>}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+      <div className="gb-drops-foot">
+        {me && <MfButton me={me} slayer={slayer} aatrox={aatrox} />}
+        {d.mob && <a className="link small" href={`#/wiki/mob/${encodeURIComponent(d.mob)}`}>Страница босса в вики →</a>}
+      </div>
+    </div>
+  );
+}
+
 /** view.type → блок. Секции без view (или с неизвестным type) рисуются как раньше. */
 export const BLOCKS = {
   stats: StatsBlock, howto: HowtoBlock, path: LevelPathBlock, gear: GearBlock, trophy: TrophyBlock, zones: ZonesBlock,
   pets: PetGroupsBlock, events: EventsBlock, market: MarketBlock, methods: MethodsBlock, collections: CollectionsBlock,
-  tiles: TilesBlock, milestones: MilestonesBlock,
+  tiles: TilesBlock, milestones: MilestonesBlock, stages: StagesBlock, drops: DropsBlock,
 };

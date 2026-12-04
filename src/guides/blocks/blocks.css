@@ -296,3 +296,10 @@
 .gb-howto-items + .gb-howto-chev { margin-left: 4px; }
 .gb-howto-row > b + .gb-howto-chev { margin-left: auto; }
 .gb-howto-body { padding: 0 12px 12px 46px; line-height: 1.5; color: var(--text2); }
+
+/* ---------- путь по этапам и дроп из справочника (классы вики ww-*, свои — только мелочь) ---------- */
+.gb-stages { margin-top: 0; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
+@media (max-width: 700px) { .gb-stages { display: grid; grid-template-columns: 1fr; overflow: visible; } .gb-stages .ww-st { max-width: none; } }
+.gb-drop .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.gb-drop-sub { flex-basis: 100%; }
+.gb-drops-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
