@@ -201,22 +201,26 @@ export function WikiChain({ p, open }) {
   const self = rows[rows.length - 1];
   let sum = null;
   if (q && best) {
-    if (best.id === top.id) sum = `Дешевле купить сразу ${top.name}: ${priceCoins(best.total)}.`;
-    else if (self.total > 0) sum = `Дешевле собрать из ${best.count} × ${best.name}: ${priceCoins(best.total)}, на ${priceCoins(self.total - best.total)} меньше, чем купить ${top.name} сразу.`;
-    else sum = `Собрать из ${best.count} × ${best.name}: ${priceCoins(best.total)}.`;
+    if (best.id === top.id) sum = `Выгоднее купить ${top.name} сразу.`;
+    else if (self.total > 0) sum = `Собрать из ${best.count} × ${best.name} на ${priceCoins(self.total - best.total)} дешевле, чем купить ${top.name} сразу.`;
+    else sum = `Дешевле всего собрать из ${best.count} × ${best.name}.`;
   }
   return <div className="wk-chain-box">
-    <p className="small muted wk-chain-how">Вся цепочка: сколько книг каждого уровня нужно на 1 × {top.name}</p>
-    <div className="wk-chain">
-      <div className="wk-chain-h tiny muted"><span>Уровень</span><span>Нужно</span><span>Цена за шт.</span><span>Всего</span></div>
-      {rows.map(r => <div key={r.id} className={`wk-chain-r${best && r.id === best.id ? ' best' : ''}`}>
-        <span><Ref it={{ id: r.id, name: r.name, rarity: r.rarity }} open={r.id === p.id ? null : open} /></span>
-        <span>× {num(r.count)}</span>
-        <span>{!q ? '…' : r.buy ? priceCoins(r.buy) : <span className="muted">не продаётся</span>}</span>
-        <span>{r.total ? <b>{priceCoins(r.total)}</b> : '—'}</span>
-      </div>)}
-    </div>
-    {sum && <p className="wk-chain-sum"><Rich text={sum} /></p>}
+    <b>Собрать с нуля</b>
+    <div className="wk-w">Две книги одного уровня на Anvil дают книгу уровнем выше. Начать можно с любого шага.</div>
+    <ol className="wk-steps wk-chain">
+      {rows.map(r => { const isBest = best && r.id === best.id, isTop = r.id === top.id;
+        return <li key={r.id} className={isBest ? 'best' : ''}>
+          <span className="wk-n">×{num(r.count)}</span>
+          <div className="wk-chain-r">
+            <div className="wk-chain-l"><Ref it={{ id: r.id, name: r.name, rarity: r.rarity }} open={isTop ? null : open} />
+              {isBest && <span className="wk-hit wk-best">дешевле всего</span>}</div>
+            <div className="wk-chain-p">{!q ? <span className="muted">…</span> : r.total ? <><b>{priceCoins(r.total)}</b>
+              <small className="muted">{isTop ? 'купить сразу' : `по ${priceCoins(r.buy)}`}</small></> : <small className="muted">не продаётся</small>}</div>
+          </div>
+        </li>; })}
+    </ol>
+    {sum && <div className="wk-chain-sum"><Rich text={sum} /></div>}
   </div>;
 }
 

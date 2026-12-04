@@ -50,13 +50,14 @@
 .wk-lore { margin-top: var(--sp-3); } .wk-lore summary { cursor: pointer; padding: 6px 0; }
 .wk-src { margin-top: var(--sp-2); }
 
-/* «Собрать самому»: цепочка книги на Anvil */
-.wk-chain-box { margin-top: 12px; }
-.wk-chain-how { margin: 0 0 8px; }
-.wk-chain > div { display: grid; grid-template-columns: minmax(0, 1.5fr) 0.5fr 0.9fr 0.9fr; gap: 6px; font-size: 14px; align-items: center; padding: 6px 8px; border-radius: var(--r-md, 8px); }
-.wk-chain > div > span:nth-child(n+2) { text-align: right; white-space: nowrap; }
-.wk-chain-r + .wk-chain-r { border-top: 1px solid var(--card-b); }
-.wk-chain-r.best { background: color-mix(in srgb, var(--green) 12%, transparent); outline: 1px solid color-mix(in srgb, var(--green) 45%, transparent); }
-.wk-chain-sum { margin: 12px 0 0; }
-@media (max-width: 720px) { .wk-chain > div { grid-template-columns: minmax(0, 1.4fr) 0.5fr 0.9fr 0.9fr; font-size: 13px; } }
-.wk-chain > .wk-chain-h { font-size: 12px; padding-top: 0; padding-bottom: 2px; }
+/* «Собрать с нуля»: цепочка книги на Anvil внутри «Как получить» */
+.wk-chain-box { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px dashed var(--card-b); }
+.wk-chain { margin-top: var(--sp-3); }
+.wk-chain li { padding-bottom: var(--sp-2); }
+.wk-chain .wk-n { font-size: var(--fs-sm); color: var(--text2); }
+.wk-chain li.best .wk-n { color: var(--green); border-color: var(--green); }
+.wk-chain-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; }
+.wk-chain-l { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.wk-chain-p { display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; line-height: 1.2; }
+.wk-chain .wk-best { margin-top: 0; color: var(--green); }
+.wk-chain-sum { font-size: var(--fs-md); font-weight: 700; color: var(--gold); background: #262626; border-radius: var(--r-sm); padding: 8px 12px; }
