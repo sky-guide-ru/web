@@ -63,6 +63,19 @@ function Ability({ a }) {
   </div>;
 }
 
+/** Под описанием как в игре — то, чего в описании нет: твой урон способности, чем бьёт, требования с отметками ✓/✕ */
+export function WikiStatsExtra({ p }) {
+  const fight = (p.role || []).filter(r => ROLE[r]);
+  const you = (p.abilities || []).filter(a => a.you > 0);
+  if (!you.length && !(fight.length && p.kind === 'weapon') && !p.requires?.length) return null;
+  return <div className="wk-extra">
+    {you.map((a, i) => <div key={i} className="wk-you"><Rich text={`${a.name}: у тебя ≈ ${num(a.you)} урона (Intelligence ${num(a.youInt)})`} /></div>)}
+    {fight.length > 0 && p.kind === 'weapon' && <div className="wk-role"><span className="muted">Чем бьёт:</span>{fight.map(r => <i key={r}><Rich text={ROLE[r]} /></i>)}</div>}
+    {p.requires?.length > 0 && <div className="wk-req">{p.requires.map((r, i) =>
+      <span key={i} className={r.ok === true ? 'ok' : r.ok === false ? 'no' : ''}>{r.ok === true ? '✓ ' : r.ok === false ? '✕ ' : ''}<Rich text={r.text} />{r.have != null && <span className="muted"> · у тебя {r.have}</span>}</span>)}</div>}
+  </div>;
+}
+
 /** Характеристики: статы и гемы как в игре, способности карточками, чем бьёт, требования */
 export function WikiStats({ p, effects = true }) {
   const fight = (p.role || []).filter(r => ROLE[r]);
