@@ -67,8 +67,13 @@ export function WikiHome({ open }) {
   return <div className="ww-home">
     <div className="ww-block" data-news="wiki-path">
       <div className="ww-rowh"><h4 className="sub-h">Путь по этапам</h4>
-        <div className="ww-scroll">{PATH_KINDS.map(k => <button key={k} className={`chip ${kind === k ? 'active' : ''}`} onClick={() => setKind(k)}>{SECTION_L[k]}</button>)}</div></div>
-      <div className="ww-scroll">{branches.map(b => <button key={b} className={`chip ${br === b ? 'active' : ''}`} onClick={() => setBranch(b)}>{BRANCH_L[b] || cap(b)}</button>)}</div>
+        <div className="ww-scroll ww-chiprow">{PATH_KINDS.map(k => <button key={k} className={`chip ${kind === k ? 'active' : ''}`} onClick={() => setKind(k)}>{SECTION_L[k]}</button>)}</div></div>
+      <div className="ww-scroll ww-chiprow">{branches.map(b => <button key={b} className={`chip ${br === b ? 'active' : ''}`} onClick={() => setBranch(b)}>{BRANCH_L[b] || cap(b)}</button>)}</div>
+      {/* на телефоне вместо двух рядов кнопок, которые листаются вбок, — два списка в одну строку */}
+      <div className="ww-pick">
+        <label><span className="muted tiny">Вид</span><select value={kind} onChange={e => setKind(e.target.value)}>{PATH_KINDS.map(k => <option key={k} value={k}>{SECTION_L[k]}</option>)}</select></label>
+        <label><span className="muted tiny">Ветка</span><select value={br} onChange={e => setBranch(e.target.value)}>{branches.map(b => <option key={b} value={b}>{BRANCH_L[b] || cap(b)}</option>)}</select></label>
+      </div>
       {p && <div className="ww-stages">{h.stages.map(s => <div key={s} className="ww-st">
         <div className="ww-stn">{STAGE_L[s]}</div><div className="muted tiny">{p[s].count} вещ.</div>
         <div className="ww-slots">{p[s].items.map(it => <button key={it.id} type="button" className="ww-slot" style={{ '--r': rc(it.rarity) }} title={it.name} onClick={() => open(it.id)}><ItemIcon id={it.id} size={30} /></button>)}</div>
