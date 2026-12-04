@@ -45,7 +45,7 @@ export function shareTiles(m, a) {
 
   const nw = a?.gear?.networth?.total;
   if (nw > 0) add({ id: 'networth', label: 'Состояние', value: coins(nw), sub: 'оценка по рынку', color: '#ffd25a', icon: 'gold_ingot', score: logScore(nw, 6, 10.5) });
-  if (m.magicalPower > 0) add({ id: 'mp', label: 'Magical Power', value: num(m.magicalPower), sub: m.selectedPower ? `сила ${prettyId(m.selectedPower)}` : 'сила не выбрана', color: '#c879ff', icon: 'ender_eye', score: clamp(m.magicalPower / 1600) });
+  if (m.magicalPower > 0) add({ id: 'mp', label: 'Accessory Power', value: num(m.magicalPower), sub: m.selectedPower ? `сила ${prettyId(m.selectedPower)}` : 'сила не выбрана', color: '#c879ff', icon: 'ender_eye', score: clamp(m.magicalPower / 1600) });
 
   const cata = m.dungeons?.catacombs;
   if (cata?.level > 0) add({ id: 'catacombs', label: 'Catacombs', value: String(cata.level), sub: `классы ~${fx(m.dungeons?.classAverage)}`, color: '#ff5e5e', icon: 'wither_skeleton_skull', score: clamp(cata.level / 50) });

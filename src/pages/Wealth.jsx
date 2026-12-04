@@ -193,7 +193,7 @@ export function MaxwellCard() {
     <div className="wealth">
       {r.tips.length > 0 && <div className="plan-summary"><img src="/api/texture/ender_eye" alt="" className="plan-ico" /><div>{r.tips.map((t, i) => <div key={i}>{t}</div>)}</div></div>}
       <div className="muted small" style={{ marginBottom: 8 }}>
-        Стиль: <b>{r.roleLabel}</b> (по выбранному классу данжа). Статы силы растут с Magical Power: у тебя {num(r.mp)} MP, это ≈{String(r.scale).replace('.', DEC)}× от значений при 250 MP.
+        Стиль: <b>{r.roleLabel}</b> (по выбранному классу данжа). Статы силы растут с Accessory Power: у тебя {num(r.mp)} AP, это ≈{String(r.scale).replace('.', DEC)}× от значений при 250 AP.
       </div>
       <div className="table-wrap">
         <table className="table">
@@ -217,7 +217,7 @@ export function MaxwellCard() {
         {r.tuning.dist.length ? r.tuning.dist.map(d => <span key={d.key} className="chip">{d.name}: {d.points} очк.{d.gives != null ? ` → +${num(d.gives)}` : ''}</span>) : <span className="muted small">Очки не распределены.</span>}
         {r.tuning.free > 0 && <span className="chip warn">свободно: {r.tuning.free}</span>}
       </div>
-      <div className="muted small" style={{ marginTop: 6 }}><Rich text={r.tuning.advice} /> Одно очко даёт: {r.tuning.perPoint.map(p => `${p.v.toString().replace('.', DEC)} ${p.name}`).join(', ')}. Очки появляются за каждые 10 Magical Power.</div>
+      <div className="muted small" style={{ marginTop: 6 }}><Rich text={r.tuning.advice} /> Одно очко даёт: {r.tuning.perPoint.map(p => `${p.v.toString().replace('.', DEC)} ${p.name}`).join(', ')}. Очки появляются за каждые 10 Accessory Power.</div>
     </div>
   );
 }

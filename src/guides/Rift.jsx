@@ -42,6 +42,7 @@ function AreaStrip({ areas, current, active, onPick }) {
 function Souls({ rift, onMark, busy, readOnly }) {
   const [area, setArea] = useState(null);
   const [show, setShow] = useState('left');
+  const [open, setOpen] = useState(false);
   const list = useMemo(() => rift.souls
     .filter(s => !area || s.area === area)
     .filter(s => show === 'all' || (show === 'left' ? s.status !== 'found' : s.status === 'found')), [rift.souls, area, show]);
@@ -62,7 +63,7 @@ function Souls({ rift, onMark, busy, readOnly }) {
       </div>
       {list.length ? (
         <div className="rift-soul-grid">
-          {list.map(s => (
+          {(open ? list : list.slice(0, 6)).map(s => (
             <div key={s.id} className={`rift-soul ${s.status}`}>
               <div className="rift-soul-head">
                 <b>{s.name}</b>
@@ -80,6 +81,7 @@ function Souls({ rift, onMark, busy, readOnly }) {
           ))}
         </div>
       ) : <p className="muted">{show === 'left' ? 'Здесь все души найдены' : 'Пусто.'}</p>}
+      {list.length > 6 && <button type="button" className="link-btn small gb-tl-more" onClick={() => setOpen(v => !v)}>{open ? 'Свернуть' : `Показать все (${list.length})`}</button>}
     </Card>
   );
 }
@@ -91,11 +93,14 @@ export default function Rift({ guide: initial, state }) {
   const onMark = (id, value) => { if (!readOnly) setMarks({ ...(marks || {}), [id]: value }); };
   const r = guide.rift && riftWithMarks(guide.rift, marks || {}, state?.member?.rift?.foundSouls || []);
   // Таблица недостающих душ заменена интерактивным списком
-  const sections = (guide.sections || []).filter(s => !s.title.startsWith('Недостающие Enigma Souls'));
+  const all = (guide.sections || []).filter(s => !s.title.startsWith('Недостающие Enigma Souls'));
+  // «Rift в цифрах» идёт сразу под шапкой, обозреватель душ — после него
+  const top = all.filter(s => s.view?.type === 'stats');
+  const sections = all.filter(s => s.view?.type !== 'stats');
   return (
     <>
       <GuideHero guide={guide}>
-        {r && (
+        {r && !top.length && (
           <div className="rift-stats">
             <span>Motes: <b>{r.motes.toLocaleString(LOCALE)}</b></span>
             <span>Таймчармы: <b>{r.charms.filter(c => c.secured).length}/{r.charms.length}</b></span>
@@ -108,6 +113,7 @@ export default function Rift({ guide: initial, state }) {
       <NextSteps guide={guide} />
       {err && <div className="card warn-card span-12" role="alert">{err}</div>}
       <AccountNotice />
+      {top.map((s, i) => <Section key={`t${i}`} s={s} />)}
       {r && <Souls rift={r} onMark={onMark} busy={busy} readOnly={readOnly} />}
       {sections.map((s, i) => <Section key={i} s={s} />)}
     </>

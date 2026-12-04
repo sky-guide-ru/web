@@ -121,7 +121,7 @@ export function fitBudget(rows, budget) {
 // Иконка шага плана покупок: последняя вещь шага — обычно то, к чему идёт улучшение («A → B» — это B)
 // Нет вещей у шага — значок его категории (ключ категории не переводится)
 const CAT_ICON = {
-  'Аксессуары и Magical Power': 'HEGEMONY_ARTIFACT', 'Питомцы': 'GOLDEN_DRAGON;4', 'Снаряжение': 'ASPECT_OF_THE_DRAGON',
+  'Аксессуары и Accessory Power': 'HEGEMONY_ARTIFACT', 'Питомцы': 'GOLDEN_DRAGON;4', 'Снаряжение': 'ASPECT_OF_THE_DRAGON',
   'Mining': 'DIAMOND_PICKAXE', 'Fishing': 'FISHING_ROD', 'Garden': 'WHEAT', 'Slayers': 'REAPER_SWORD', 'Dungeons': 'HYPERION',
   'Crimson Isle и Kuudra': 'BURNING_CRIMSON_CHESTPLATE', 'Миньоны': 'COBBLESTONE', 'Деньги': 'GOLD_INGOT',
 };

@@ -296,9 +296,9 @@ function VariableBonus({ v, bonus }) {
   );
 }
 
-// Линейка аксессуара: младшие и старшие версии; из одной линейки Magical Power даёт только старший в сумке.
+// Линейка аксессуара: младшие и старшие версии; из одной линейки Accessory Power даёт только старший в сумке.
 // Ступени собраны в группы по названию (Initiate I–V, Adept I–V…): цвет — редкость, внутри — римские номера,
-// у группы — Magical Power и что прибавляет каждая ступень.
+// у группы — Accessory Power и что прибавляет каждая ступень.
 const ROMAN_TAIL = /\s+([IVXL]+)$/;
 const fmtStat = v => (Number.isInteger(v) ? v : +v.toFixed(1)).toLocaleString('ru-RU');
 function statDiff(a = {}, b = {}) {
@@ -351,7 +351,7 @@ export function AccFamily({ f, id, open, sellable }) {
   const meIdx = all.findIndex(x => x.id === id);
   const next = all[meIdx + 1];
   const top = all[all.length - 1];
-  const tipOf = x => [x.name, x.rarity && `${RARITY_RU[x.rarity] || x.rarity}`, x.mp && `${x.mp} Magical Power`,
+  const tipOf = x => [x.name, x.rarity && `${RARITY_RU[x.rarity] || x.rarity}`, x.mp && `${x.mp} Accessory Power`,
     ...Object.entries(x.stats || {}).map(([k, v]) => `+${fmtStat(v)} ${k}`)].filter(Boolean).join(' · ');
   return (
     <div className="acc-family" data-news="acc-family">
@@ -371,8 +371,8 @@ export function AccFamily({ f, id, open, sellable }) {
                 <span className="acc-fam-icon"><ItemIcon id={x.id} size={32} />{x.inBag && <span className="acc-fam-have" title="Лежит в Accessory Bag">✓</span>}</span>
                 <span className="acc-fam-card-text">
                   <b style={{ color }}>{x.name}</b>
-                  <span className="muted tiny">{[RARITY_RU[g.rarity] || g.rarity, x.mp ? `${x.mp} MP` : null].filter(Boolean).join(' · ')}</span>
-                  {gi > 0 && (g.mpGain > 0 || g.entry) && <span className="green tiny">{[g.mpGain > 0 && `+${g.mpGain} MP`, g.entry].filter(Boolean).join(', ')}</span>}
+                  <span className="muted tiny">{[RARITY_RU[g.rarity] || g.rarity, x.mp ? `${x.mp} AP` : null].filter(Boolean).join(' · ')}</span>
+                  {gi > 0 && (g.mpGain > 0 || g.entry) && <span className="green tiny">{[g.mpGain > 0 && `+${g.mpGain} AP`, g.entry].filter(Boolean).join(', ')}</span>}
                 </span>
               </button>
             );
@@ -388,12 +388,12 @@ export function AccFamily({ f, id, open, sellable }) {
       <div className="acc-fam-groups">
         {groups.map((g, gi) => (gi < meG && !showLow) || (gi > meG && !showHigh) ? null : (() => {
           const color = RARITY_COLOR[g.rarity] || 'var(--muted)';
-          const gain = [gi > 0 && g.mpGain > 0 && `+${g.mpGain} MP`, gi > 0 && g.entry].filter(Boolean).join(', ');
+          const gain = [gi > 0 && g.mpGain > 0 && `+${g.mpGain} AP`, gi > 0 && g.entry].filter(Boolean).join(', ');
           return (
             <div key={gi} className="acc-fam-row" style={{ '--rar': color }}>
               <div className="acc-fam-label">
                 <b style={{ color }} title={g.base}>{shortName(g.base)}</b>
-                <span className="muted tiny">{[RARITY_RU[g.rarity] || g.rarity, g.mp ? `${g.mp} MP` : null].filter(Boolean).join(' · ')}</span>
+                <span className="muted tiny">{[RARITY_RU[g.rarity] || g.rarity, g.mp ? `${g.mp} AP` : null].filter(Boolean).join(' · ')}</span>
               </div>
               <div className="acc-fam-right">
                 <div className="acc-fam-tiles">
@@ -426,12 +426,12 @@ export function AccFamily({ f, id, open, sellable }) {
       {next ? (
         <div className="acc-fam-next small">
           Следующая ступень: <button type="button" className="link" style={{ color: RARITY_COLOR[next.rarity] }} onClick={() => open(next.id)}>{next.name}</button>
-          {(next.mp > (all[meIdx]?.mp || 0) || next.gain.length > 0) && <> — <span className="green">{[next.mp > (all[meIdx]?.mp || 0) && `+${next.mp - all[meIdx].mp} Magical Power`, diffText(next.gain)].filter(Boolean).join(', ')}</span></>}
+          {(next.mp > (all[meIdx]?.mp || 0) || next.gain.length > 0) && <> — <span className="green">{[next.mp > (all[meIdx]?.mp || 0) && `+${next.mp - all[meIdx].mp} Accessory Power`, diffText(next.gain)].filter(Boolean).join(', ')}</span></>}
           {top && top !== next && <span className="muted"> · до последней ещё {all.length - meIdx - 1}</span>}
         </div>
       ) : <div className="acc-fam-next small green">Это последняя ступень линейки.</div>}
-      {!f.active && f.coveredBy && <div className="red small">Этот аксессуар не даёт Magical Power: в сумке есть старшая версия.{sellable ? ' Его можно продать.' : ''}</div>}
-      {f.active && f.duplicates.length > 0 && <div className="gold small">В сумке лежит и младшая версия ({f.duplicates.length} шт.) — она не даёт Magical Power, её можно продать.</div>}
+      {!f.active && f.coveredBy && <div className="red small">Этот аксессуар не даёт Accessory Power: в сумке есть старшая версия.{sellable ? ' Его можно продать.' : ''}</div>}
+      {f.active && f.duplicates.length > 0 && <div className="gold small">В сумке лежит и младшая версия ({f.duplicates.length} шт.) — она не даёт Accessory Power, её можно продать.</div>}
     </div>
   );
 }

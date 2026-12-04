@@ -296,3 +296,26 @@
 .gb-howto-items + .gb-howto-chev { margin-left: 4px; }
 .gb-howto-row > b + .gb-howto-chev { margin-left: auto; }
 .gb-howto-body { padding: 0 12px 12px 46px; line-height: 1.5; color: var(--text2); }
+
+/* ---------- путь по этапам и дроп из справочника (классы вики ww-*, свои — только мелочь) ---------- */
+.gb-stages { margin-top: 0; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
+.gb-stages .ww-slots { grid-template-columns: repeat(auto-fill, minmax(44px, 56px)); }
+@media (max-width: 700px) { .gb-stages { display: grid; grid-template-columns: 1fr; overflow: visible; } .gb-stages .ww-st { max-width: none; } }
+.gb-drop .nm { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.gb-drop-sub { flex-basis: 100%; }
+.gb-drops-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.gb-tl-open { cursor: pointer; border-radius: var(--r-md); }
+.gb-tl-open:hover b, .gb-tl-open:focus-visible b { color: var(--gold); }
+.gb-tl-go { margin-left: auto; color: var(--gold); font-size: 18px; line-height: 1; }
+.gb-tl-morebtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: auto; padding: 6px 10px; border-radius: var(--r-md); border: 1px solid rgba(var(--acc2-rgb), .35); background: rgba(var(--acc2-rgb), .06); color: var(--gold); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.gb-tl-morebtn:hover { background: rgba(var(--acc2-rgb), .12); }
+.gb-tl-parts { display: flex; flex-direction: column; gap: 8px; padding-top: 2px; }
+.gb-tl-part { display: flex; align-items: flex-start; gap: 8px; }
+.gb-tl-path { display: flex; flex-direction: column; gap: 6px; }
+.gb-tl-step { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: var(--r-md); border: 1px solid var(--card-b); background: rgba(255,255,255,.03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gb-tl-step:hover { border-color: rgba(var(--acc2-rgb), .55); }
+.gb-tl-step.own { border-color: rgba(98, 209, 75, .4); }
+.gb-tl-stepn { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--gold); background: rgba(var(--acc2-rgb), .12); }
+.gb-tl-step .gb-ok { margin-left: auto; }
+.gb-tl-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.gb-tl-list li::marker { color: var(--gold); }
