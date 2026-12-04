@@ -66,6 +66,19 @@ function loadQuote(id) {
   return pending.done.then(all => all[id] || null);
 }
 
+/** Котировки нескольких предметов сразу: { id: quote | null }, пока грузится — null */
+export function useQuotes(ids) {
+  const key = ids.join(',');
+  const [all, setAll] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    setAll(null);
+    Promise.all(ids.map(id => loadQuote(id).then(q => [id, q]))).then(r => alive && setAll(Object.fromEntries(r)));
+    return () => { alive = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return all;
+}
+
 /** Живые цены по ID предмета; нет на рынке — fallback (по умолчанию «не продаётся»). */
 export function LivePrice({ id, compact = true, fallback, onOpen }) {
   const [q, setQ] = useState(() => cache.get(id)?.q);
