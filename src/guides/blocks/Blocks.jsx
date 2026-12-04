@@ -577,7 +577,7 @@ export function CollectionsBlock({ d }) {
 }
 
 // ---------- карточки-плитки: места, кристаллы, типы трупов, NPC (общий блок для любых гайдов) ----------
-// items[{ key, icon|skin, name, sub, chip{text,tone}, state: done|next|warn|off, value, valueTone, bar, facts[[k,v]], text, hint, items[] }]
+// items[{ key, icon|skin, name, sub, chip{text,tone}, state: done|next|warn|off, value, valueTone, bar, facts[[k,v]], text, hint, items[], link{guide|href,label} }]
 // head[{ label, value, tone }] — строка итогов над плитками; show — сколько плиток видно до «Показать все».
 function Tile({ t }) {
   const { openItem } = useApp();
@@ -617,6 +617,7 @@ function Tile({ t }) {
       {t.text && <div className="small"><Rich text={t.text} /></div>}
       {t.hint && <div className="muted small"><Rich text={t.hint} /></div>}
       {t.items?.length > 0 && <div className="gb-howto-items">{t.items.map(id => <ItemIcon key={id} id={id} size={24} onClick={() => openItem(id)} />)}</div>}
+      {t.link && <a className="link-btn small gb-tl-link" href={t.link.href || `#/guides/${t.link.guide}`}>{t.link.label} →</a>}
       {t.more && (
         <>
           <button type="button" className="gb-tl-morebtn" aria-expanded={more} onClick={() => setMore(v => !v)}>
