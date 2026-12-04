@@ -72,6 +72,42 @@ function LabelsCard({ l }) {
   );
 }
 
+const REASON_NAMES = {
+  unknown: 'способ не найден', not_in_api: 'нет в Hypixel API', unreleased: 'не вышло', admin: 'служебное или награда от администрации',
+  legacy: 'убрано из игры', limited: 'разовое событие', bingo: 'только Bingo', stranded: 'только Stranded', furniture: 'мебель', cosmetic: 'косметика',
+};
+
+// Что Hypixel API не показывает: по каждой механике — сколько вещей и что мод Sky Guide Companion должен прочитать в клиенте игры
+function ModResearchCard({ list, noSource }) {
+  return (
+    <Card title="Нет в API — исследовать модом" icon="🧪">
+      <div className="table-scroll">
+        <table className="table">
+          <thead><tr><th>Механика</th><th>Вещей</th><th>Что читать в игре</th></tr></thead>
+          <tbody>
+            {list.map(m => (
+              <tr key={m.id}>
+                <td>{m.title}{m.count ? (
+                  <details><summary className="muted small">примеры</summary><span className="muted small">{(m.names || m.sample).join(', ')}</span></details>
+                ) : null}</td>
+                <td>{num(m.count)}</td><td className="muted small">{m.read}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {noSource?.byReason ? (
+        <>
+          <p className="small"><b>Вещи без способа получения, почему</b></p>
+          <div className="pv-admin-tiers">
+            {entries(noSource.byReason).map(([k, v]) => <span key={k} className="chip">{REASON_NAMES[k] || k}: <b>{num(v)}</b></span>)}
+          </div>
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
 export default function CatalogAdmin() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
@@ -158,6 +194,8 @@ export default function CatalogAdmin() {
             <Chips data={r.newHypixelKeys} />
             <p className="small"><b>Неиспользуемые файлы SkyHanni:</b> {r.skyhanniUnused?.length ? r.skyhanniUnused.join(', ') : 'нет'}</p>
           </Card>
+
+          {r.modResearch?.length ? <ModResearchCard list={r.modResearch} noSource={r.noSource} /> : null}
 
           {r.labels ? <LabelsCard l={r.labels} /> : null}
 
