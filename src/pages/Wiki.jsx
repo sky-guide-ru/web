@@ -78,6 +78,8 @@ function CartButton({ id }) {
   );
 }
 
+const wikiDesc = t => String(t || '').replace(/\s*Как получить:[\s\S]*$/, '').trim();
+
 export function ItemView({ id, uuid, onOpen }) {
   const { data, error } = useItemApi(`/item/${encodeURIComponent(id)}`);
   const { data: inv } = useApi('/inventory', [], { keep: true });
@@ -96,8 +98,13 @@ export function ItemView({ id, uuid, onOpen }) {
   const owned = whereOwned(inv, id);
   const open = onOpen;
   useEffect(() => { if (data) pushRecent(data); }, [data]);
+  // Без мелькания: ждём и страницу вики, и «Как получить», иначе сначала рисуется прежняя карточка и потом перестраивается.
+  // Если что-то из них не пришло за 3 с — показываем, что есть
+  const [late, setLate] = useState(false);
+  useEffect(() => { setLate(false); const t = setTimeout(() => setLate(true), 3000); return () => clearTimeout(t); }, [id]);
+  const waiting = !late && ((!wk.data && !wk.error) || (!obtain.data && !obtain.error));
   if (error) return <ItemError id={id} error={error} />;
-  if (!data) return <div className="loader"><div className="spinner" /></div>;
+  if (!data || waiting) return <div className="loader"><div className="spinner" /></div>;
   if (data.gui) return <GuiItemView data={data} />;
   const bz = data.prices.bazaar, q = data.prices.quote;
   const hist = data.prices.history?.map(p => [p[0], p[2] || p[1]]) || data.prices.binHistory;
@@ -154,7 +161,8 @@ export function ItemView({ id, uuid, onOpen }) {
           </div>
         </div>
         {data.variable && <VariableBonus v={data.variable} bonus={copy?.bonus} />}
-        {data.ru?.descriptionRu && <p className="desc-ru"><Rich text={data.ru.descriptionRu} /></p>}
+        {/* сводка без «Как получить: …» — способы ниже, по справочнику (в старой базе их бывает нет) */}
+        {wikiDesc(data.ru?.descriptionRu) && <p className="desc-ru"><Rich text={wikiDesc(data.ru.descriptionRu)} /></p>}
         {data.props && <ItemProps p={data.props} copy={copy} />}
         {/^ABIPHONE_/.test(data.id) && <PhoneContacts />}
         {obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}
