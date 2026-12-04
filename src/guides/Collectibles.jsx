@@ -128,7 +128,7 @@ function ContactRow({ c, className = '' }) {
         <div className="small muted">{contactWhere(c)}</div>
       </div>
       <div className="collect-row-req small">
-        {c.requirement.length ? c.requirement.map((r, i) => <div key={i}><Rich text={r} /></div>) : '—'}
+        {c.requirement?.length ? c.requirement.map((r, i) => <div key={i}><Rich text={r} /></div>) : '—'}
       </div>
       {c.pos && <button className="chip tiny" title="Скопировать координаты" onClick={() => copy(`${c.pos.x} ${c.pos.y} ${c.pos.z}`)}><Ico name="pin" size={13} /> {c.pos.x} {c.pos.y} {c.pos.z}</button>}
     </div>
@@ -164,7 +164,7 @@ function PhoneGrid({ list: all }) {
 /** Контакты Abiphone. compact — для карточки телефона: сетка голов, подробности по нажатию. */
 export function AbiphoneContacts({ a, compact = false }) {
   const [show, setShow] = useState(compact ? 'all' : 'left');
-  const list = a.contacts.filter(c => show === 'all' || (show === 'left' ? c.status !== 'have' : c.status === 'have'));
+  const list = (a.contacts || []).filter(c => show === 'all' || (show === 'left' ? c.status !== 'have' : c.status === 'have'));
   const n = v => (a.available ? ` · ${v}` : '');
   return (
     <>
@@ -195,7 +195,7 @@ function Harp({ h }) {
       right={<span className="muted small">+{h.intGot} из +{h.intMax} Intelligence</span>}>
       {!h.available && <p className="small muted">Данных арфы в профиле нет: похоже, ни одна песня ещё не сыграна. Melody стоит в Парке.</p>}
       <ol className="collect-songs">
-        {h.songs.map(s => (
+        {(h.songs || []).map(s => (
           <li key={s.id} className={`${s.done ? 'done' : ''} ${h.next?.id === s.id ? 'current' : ''}`}>
             <div className="collect-song-head">
               <b>{s.name}</b>
@@ -218,7 +218,7 @@ function Enigma({ e }) {
     <Card title={`Enigma Souls: ${e.found} из ${e.total}`} className="collect-card"
       right={<a className="link small" href="#/guides/rift">Гайд «Рифт» →</a>}>
       <Progress value={e.total ? e.found / e.total : 0} max={e.found >= e.total} label={`+${e.found * 20} с к Rift Time`} sub={`из +${e.total * 20} с`} />
-      {e.byArea.length ? (
+      {e.byArea?.length ? (
         <ul className="collect-areas small">
           {e.byArea.map(a => <li key={a.area}><span>{a.name}</span><b>{a.left}</b></li>)}
         </ul>
