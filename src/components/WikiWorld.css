@@ -91,3 +91,18 @@
   .ww-home .ww-chiprow { display: none; }
   .ww-pick { display: flex; gap: 8px; margin: 2px 0 8px; }
 }
+
+/* личный слой: прибавка Magic Find, «ты здесь», «есть» */
+.wm-add { color: var(--green); font-weight: 600; font-size: 12px; margin-left: 6px; white-space: nowrap; }
+.wm-btn { margin-top: 10px; }
+.wm-modal { width: min(440px, 100%); }
+.wm-h { margin: 0 0 4px; }
+.wm-modal > .muted.small { padding-right: 44px; }
+.wm-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--card-b); }
+.wm-row b { color: var(--green); }
+.wm-foot { margin-top: 12px; }
+.ww-st.here { position: relative; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.wm-here { position: absolute; top: 8px; right: 8px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--r-sm); }
+.wm-got { color: var(--green); margin-top: 2px; }
+.ww-slot { position: relative; }
+.ww-slot.own::after { content: "✓"; position: absolute; right: -4px; bottom: -4px; width: 15px; height: 15px; border-radius: 50%; background: var(--green); color: #000; font: 700 10px/15px system-ui; text-align: center; }
