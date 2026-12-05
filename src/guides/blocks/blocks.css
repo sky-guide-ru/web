@@ -244,6 +244,8 @@
 .gb-tl-grid.gb-tl-sm { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
 .gb-tl-grid.gb-tl-lg { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 @media (max-width: 560px) { .gb-tl-grid, .gb-tl-grid.gb-tl-sm, .gb-tl-grid.gb-tl-lg { grid-template-columns: 1fr; } }
+.gb-tl-group { grid-column: 1 / -1; margin-top: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--gold, var(--accent)); letter-spacing: .02em; }
+.gb-tl-group:first-child { margin-top: 0; }
 .gb-tl { display: flex; flex-direction: column; gap: 7px; padding: 11px 12px; border-radius: var(--r-lg); background: rgba(255,255,255,.03); border: 1px solid var(--card-b); line-height: 1.4; min-width: 0; }
 .gb-tl.done { border-color: rgba(98, 209, 75, .35); background: linear-gradient(180deg, rgba(98, 209, 75, .06), rgba(255,255,255,.02)); }
 .gb-tl.next { border-color: rgba(var(--acc2-rgb), .55); background: linear-gradient(180deg, rgba(var(--acc2-rgb), .08), rgba(255,255,255,.02)); }

@@ -578,7 +578,7 @@ export function CollectionsBlock({ d }) {
 
 // ---------- карточки-плитки: места, кристаллы, типы трупов, NPC (общий блок для любых гайдов) ----------
 // items[{ key, icon|skin, name, sub, chip{text,tone}, state: done|next|warn|off, value, valueTone, bar, facts[[k,v]], grid{cols,cells[{id,name,role}],soil,soilName}, text, hint, items[], link{guide|href,label} }]
-// head[{ label, value, tone }] — строка итогов над плитками; show — сколько плиток видно до «Показать все».
+// head[{ label, value, tone }] — строка итогов над плитками; show — сколько плиток видно до «Показать все»; group у плитки — подзаголовок перед ней.
 function Tile({ t }) {
   const { openItem } = useApp();
   const [more, setMore] = useState(false);
@@ -675,7 +675,7 @@ export function TilesBlock({ d }) {
           {d.head.map((h, i) => <span key={i} className={`gb-tl-chip${h.tone ? ` tone-${h.tone}` : ''}`}><span className="muted">{h.label}</span> <b>{h.value}</b></span>)}
         </div>
       )}
-      <div className={`gb-tl-grid${d.size ? ` gb-tl-${d.size}` : ''}`}>{shown.map(t => <Tile key={t.key} t={t} />)}</div>
+      <div className={`gb-tl-grid${d.size ? ` gb-tl-${d.size}` : ''}`}>{shown.map(t => (t.group ? [<div key={`g-${t.key}`} className="gb-tl-group">{t.group}</div>, <Tile key={t.key} t={t} />] : <Tile key={t.key} t={t} />))}</div>
       {d.show && items.length > d.show && (
         <button type="button" className="link-btn small gb-tl-more" onClick={() => setAll(v => !v)}>
           {all ? 'Свернуть' : `Показать все (${items.length})`}
