@@ -63,11 +63,14 @@ function ItemError({ id, error }) {
   );
 }
 
-// «+ В план покупок»: своя вещь в план покупок раздела «Что делать» (только в своём плане или у гостя)
-function CartButton({ id }) {
+// «+ В план покупок»: своя вещь в план покупок раздела «Что делать» (только в своём плане или у гостя).
+// План покупок считает по цене Bazaar/аукциона: вещь, которую там не купить (мутации, soulbound, награды), в него не кладём.
+// В «Плане добычи» (Ironman, Stranded, Bingo) кнопка остаётся: там вещи добывают сами.
+function CartButton({ id, buyable = true }) {
   const { state } = useApp() || {};
   const { data, mode, change } = usePurchaseCart(state);
   if (mode === 'none' || !state?.analysis || !data) return null;
+  if (!data.farm && !buyable) return null;
   const has = [...(data.rows || []), ...(data.bought || []), ...(data.done || [])].some(r => r.kind === 'item' && r.id === id);
   // Ironman, Stranded, Bingo: тот же список, но это «План добычи»
   const name = data.farm ? 'План добычи' : 'План покупок';
@@ -160,7 +163,7 @@ export function ItemView({ id, uuid, onOpen }) {
             </div>
             <PropChips p={data.props} id={data.id} wiki={w.wiki || wiki[0]} />
             <Purpose p={w} open={open} />
-            <CartButton id={data.id} />
+            <CartButton id={data.id} buyable={!!q && !w.soulbound} />
             {copy && <MyCopyPrice copy={copy} />}
             <MuseumBadge id={data.id} onOpen={open} personalOnly />
             {copy?.sellable === false && <div className="small muted">Твой экземпляр {copy.museum ? 'сдан в Museum' : 'Soulbound'}: продать или передать его нельзя.</div>}
@@ -199,7 +202,7 @@ export function ItemView({ id, uuid, onOpen }) {
             {data.npc && <Badge color="#aaa">NPC: {coins(data.npc)}</Badge>}
             {!q && !noMarket && <span className="muted small">На Bazaar и аукционе сейчас не продаётся — где взять, смотри в блоке «Как получить».</span>}
           </div>
-          <CartButton id={data.id} />
+          <CartButton id={data.id} buyable={!!q} />
           {copy && <MyCopyPrice copy={copy} />}
           <MuseumBadge id={data.id} onOpen={open} />
           {owned.length > 0 && <div className="owned small">✔ У тебя: {owned.map(([p, n]) => `${p}${n > 1 ? ` ×${num(n)}` : ''}`).join(' · ')}</div>}

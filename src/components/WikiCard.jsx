@@ -289,24 +289,37 @@ export function UpgradeCard({ p, open }) {
     const rar = [...p.upgradesFrom, ...p.upgradesTo].every(x => x.name === p.name);
     tabs.push([rar ? 'Редкости' : 'Тиры', <Tiers p={p} open={open} />]);
   }
-  if (usedIn.length) tabs.push(['Идёт в крафт', <><div className="wk-in">{usedIn.map(x => <Ref key={x.id} it={x} open={open} />)}</div>
-    {p.usedInTotal > p.usedIn.length && <div className="muted small wc-note"><Rich text={`Всего рецептов: ${p.usedInTotal}, показаны первые ${p.usedIn.length}.`} /></div>}</>]);
+  const groups = usedGroups(usedIn);
+  groups.forEach(([via, list], gi) => tabs.push([USED[via][0], <><div className="wk-in">{list.map(x => <Ref key={x.id} it={x} open={open} />)}</div>
+    {gi === groups.length - 1 && p.usedInTotal > p.usedIn.length && <div className="muted small wc-note"><Rich text={`Всего вещей: ${p.usedInTotal}, показаны первые ${p.usedIn.length}.`} /></div>}</>]));
   if (!tabs.length) return null;
-  const onlyCraft = tabs.length === 1 && tabs[0][0] === 'Идёт в крафт';
+  const only = tabs.length === 1 && groups.length === 1 ? USED[groups[0][0]][0] : null;
   return <div className="wk-card wc-up">
-    <h4 className="sub-h">{onlyCraft ? 'Идёт в крафт' : 'Улучшить и применить'}</h4>
+    <h4 className="sub-h">{only || 'Улучшить и применить'}</h4>
     {up.head}
     <Tabs tabs={tabs} key={up.key || p.id} />
     {up.foot}
   </div>;
 }
 
+// Во что идёт вещь — по виду рецепта (core wiki/item.js отдаёт via у каждой вещи в usedIn): мутация — не крафт
+const USED = {
+  craft: ['Идёт в крафт', 'идёт в крафт'], mutation: ['Идёт в мутации', 'идёт в мутации'], forge: ['Идёт в Forge', 'идёт в Forge'],
+  anvil: ['Идёт в Anvil', 'идёт в Anvil'], prestige: ['Идёт в Prestige', 'идёт в Prestige'], fusion: ['Идёт в Fusion', 'идёт в Fusion'],
+};
+const usedGroups = list => {
+  const m = new Map();
+  for (const x of list) { const v = USED[x.via] ? x.via : 'craft'; (m.get(v) || m.set(v, []).get(v)).push(x); }
+  return [...m];
+};
+
 const GEAR = new Set(['weapon', 'armor', 'equipment', 'accessory', 'pet', 'tool', 'minion', 'enchant_book', 'cosmetic', 'potion', 'rune', 'pet_item', 'reforge_stone', 'shard']);
 
 /** «Для чего» у деталей и материалов: во что идёт (понятным языком, первыми — самые известные вещи) */
 export function Purpose({ p, open }) {
   if (GEAR.has(p.kind) || !p.usedIn?.length) return null;
-  const list = p.usedIn.slice(0, 4);
-  return <div className="wc-for"><span className="muted">Для чего: </span>идёт в крафт {list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}<a className="link" onClick={() => open?.(x.id)} style={{ color: RARITY_COLOR[x.rarity] }}>{x.name}</a></span>)}
-    {p.usedInTotal > list.length ? ` и ещё ${p.usedInTotal - list.length}` : ''}.</div>;
+  const groups = usedGroups(p.usedIn.slice(0, 4));
+  const link = x => <a key={x.id} className="link" onClick={() => open?.(x.id)} style={{ color: RARITY_COLOR[x.rarity] }}>{x.name}</a>;
+  return <div className="wc-for"><span className="muted">Для чего: </span>{groups.map(([via, list], gi) => <span key={via}>{gi ? ', ' : ''}{USED[via][1]} {list.map((x, i) => <span key={x.id}>{i ? ', ' : ''}{link(x)}</span>)}</span>)}
+    {p.usedInTotal > 4 ? ` и ещё ${p.usedInTotal - 4}` : ''}.</div>;
 }
