@@ -206,6 +206,8 @@ main { padding: 18px 26px 40px; min-width: 0; }
 .mc-grid { display: grid; gap: 3px; padding: 10px; background: #181818; border-radius: var(--r-lg); width: max-content; max-width: 100%; overflow-x: auto; border: 1px solid var(--card-b); }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
 .tabs button, .chip { background: rgba(255,255,255,.05); border: 1px solid transparent; color: var(--muted); padding: 6px 12px; border-radius: var(--r-sm); cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; transition: all .15s; }
+/* Ярлык-надпись (span.chip) ничего не делает по нажатию: без «руки» */
+span.chip:not([role=button]) { cursor: default; }
 .tabs button:hover, .chip:hover { color: var(--text); }
 .tabs button.active, .chip.active { background: rgba(var(--acc-rgb), .22); color: #fff; border-color: rgba(var(--acc-rgb), .45); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
