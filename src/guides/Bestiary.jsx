@@ -153,7 +153,7 @@ export default function Bestiary({ guide }) {
   if (!b) return <><GuideHero guide={guide} /><NextSteps guide={guide} />{all.map((s, i) => <Section key={i} s={s} />)}</>;
   const howto = all.find(s => s.kind === 'steps');
   const how = all.find(s => s.kind === 'text' && !s.bx);
-  const tail = all.filter(s => !s.bx && s !== howto && s !== how && s.kind !== 'table');
+  const tail = all.filter(s => !s.bx && s !== howto && s !== how && (s.view || s.kind !== 'table'));
   return (
     <>
       <Hero guide={guide} b={b} />
