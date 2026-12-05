@@ -335,3 +335,9 @@
 .gb-grid-soil { display: inline-flex; align-items: center; gap: 6px; }
 .gb-grid-soil .gb-cell { width: 14px; height: 14px; border-width: 1px; }
 .gb-tl-morebtn.gb-grid-btn { margin-top: 0; }
+
+/* Переключатель вариантов блока */
+.gb-switch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.gb-switch-opt { display: inline-flex; align-items: center; gap: 6px; }
+.gb-switch-sub { color: var(--muted); font-weight: 500; }
+.gb-switch-note { margin: 0 0 10px; }
