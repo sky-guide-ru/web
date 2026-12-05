@@ -275,13 +275,13 @@ export default function Gear({ state }) {
       <div className="gear-stack-row">
       <Card title="Сеты брони">
         <div className="item-list">
-          {g.armorSets.map(s => (
-            <div key={s.id} className="item-line">
-              <div className="set-icons">{[...s.pieces].sort((a, b) => pieceOrder(a) - pieceOrder(b)).slice(0, 4).map((p, i) => <ItemIcon key={i} item={p} size={34} />)}</div>
+          {g.armorSets.map(s => { const ps = [...s.pieces].sort((a, b) => pieceOrder(a) - pieceOrder(b)); return (
+            <div key={s.id} className="item-line" onClick={() => openItem(ps[0].id, ps[0].uuid)}>
+              <div className="set-icons">{ps.slice(0, 4).map((p, i) => <span key={i} onClick={e => { e.stopPropagation(); openItem(p.id, p.uuid); }}><ItemIcon item={p} size={34} /></span>)}</div>
               <div className="grow"><b>{setLabel(s)}</b><div className="muted tiny">{s.pieces.length}/4 частей{s.copies > s.pieces.length ? ` · дубликатов: ${s.copies - s.pieces.length}` : ''}</div></div>
               <div className="price">{itemValue(s.value)}</div>
             </div>
-          ))}
+          ); })}
         </div>
       </Card>
       <Card title="Инструменты"><ItemList items={g.tools.slice(0, 8)} openItem={openItem} /></Card>

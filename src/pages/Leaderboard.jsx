@@ -89,7 +89,7 @@ export default function Leaderboard({ sub }) {
   const rows = data?.board === board ? data.rows : null;
   const meRow = data?.me;
   const row = (r, extra = '') => (
-    <tr key={`${r.uuid}${extra}`} className={`${r.place <= 3 ? `lb-top lb-top${r.place}` : ''} ${meRow && r.uuid === meRow.uuid ? 'row-current' : ''}`} onClick={() => open(r)} title={`Открыть профиль ${r.name}`}>
+    <tr key={`${r.uuid}${extra}`} className={`clickable-row ${r.place <= 3 ? `lb-top lb-top${r.place}` : ''} ${meRow && r.uuid === meRow.uuid ? 'row-current' : ''}`} onClick={() => open(r)} title={`Открыть профиль ${r.name}`}>
       <td className="lb-place"><span className={`lb-medal m${r.place}`}>{r.place}</span></td>
       <td>
         <div className="lb-who">
