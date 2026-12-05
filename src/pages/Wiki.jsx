@@ -178,7 +178,7 @@ export function ItemView({ id, uuid, onOpen }) {
           {copy.family && <AccFamily f={copy.family} id={data.id} open={open} sellable={copy.sellable !== false} />}
         </div>}
         {/* две колонки-стопки: описание (и сет) слева, «Как получить» справа, «Улучшить» — в ту, что короче */}
-        <Cols left={<>{lore}{obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}</>} right={how} float={<UpgradeCard p={w} open={open} />} />
+        <Cols key={data.id} left={<>{lore}{obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}</>} right={how} float={<UpgradeCard p={w} open={open} />} />
         {/* график смотрят в последнюю очередь — всегда внизу во всю ширину */}
         {chart && <div className="wk-card wk-mine wc-wide">{chart}</div>}
       </div>
