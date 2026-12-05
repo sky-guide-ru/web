@@ -794,9 +794,35 @@ export function DropsBlock({ d }) {
   );
 }
 
+/** Переключатель вариантов одного блока (например, план под разные удочки): чипы сверху, под ними блок выбранного варианта. */
+export function SwitchBlock({ s, d }) {
+  const options = d.options || [];
+  const [key, setKey] = useState(options[0]?.key);
+  const cur = options.find(o => o.key === key) || options[0];
+  if (!cur) return null;
+  const Inner = BLOCKS[cur.view?.type];
+  return (
+    <div className="gb-switch">
+      <div className="gb-switch-row">
+        {d.label && <span className="muted small">{d.label}</span>}
+        {options.map(o => (
+          <button key={o.key} type="button" className={`chip gb-switch-opt${o.key === cur.key ? ' active' : ''}`} onClick={() => setKey(o.key)} aria-pressed={o.key === cur.key}>
+            {o.icon && <ItemIcon id={o.icon} size={18} />}
+            <span>{o.label}</span>
+            {o.sub && <span className="gb-switch-sub">{o.sub}</span>}
+          </button>
+        ))}
+      </div>
+      {cur.view?.note && <p className="muted small gb-switch-note"><Rich text={cur.view.note} /></p>}
+      {Inner && <Inner key={cur.key} s={s} d={cur.view} />}
+    </div>
+  );
+}
+
 /** view.type → блок. Секции без view (или с неизвестным type) рисуются как раньше. */
 export const BLOCKS = {
   stats: StatsBlock, howto: HowtoBlock, path: LevelPathBlock, gear: GearBlock, trophy: TrophyBlock, zones: ZonesBlock,
   pets: PetGroupsBlock, events: EventsBlock, market: MarketBlock, methods: MethodsBlock, collections: CollectionsBlock,
   tiles: TilesBlock, milestones: MilestonesBlock, stages: StagesBlock, drops: DropsBlock,
+  switch: SwitchBlock,
 };
