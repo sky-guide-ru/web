@@ -21,7 +21,7 @@ export function useWiki(path) {
     let alive = true;
     setSt({ path, data: null, error: null });
     fetch(`/v1/wiki${path}${EN ? (path.includes('?') ? '&' : '?') + 'lang=en' : ''}`, { signal: AbortSignal.timeout(20000) })
-      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.code || String(r.status)); return j; })
+      .then(async r => { const j = await r.json().catch(() => null); if (!r.ok || !j) throw new Error(j?.code || String(r.status)); return j; })
       .then(d => { cache.set(path, d); if (cache.size > 60) cache.delete(cache.keys().next().value); if (alive) setSt({ path, data: d, error: null }); },
         e => alive && setSt({ path, data: null, error: e.message || 'ERROR' }));
     return () => { alive = false; };
@@ -201,7 +201,7 @@ export function WikiSection({ id, open }) {
   const st = useWiki(`/sections/${encodeURIComponent(id)}`);
   const init = useMemo(() => { const p = urlParams(); return { stage: p.get('stage'), branch: p.get('branch') }; }, [id]);
   if (!st.data) return <><Crumbs list={[['Вики', '#/wiki'], [SECTION_L[id] || id]]} /><Loading st={st} what="Раздел" /></>;
-  const { rows, stats } = st.data;
+  const rows = st.data.rows || [], stats = st.data.stats || [];
   const so = Object.keys(STAGE_L);
   const facets = [
     { key: 'type', label: 'Тип', kind: 'check', options: uniq(rows, r => [r[3]]).sort().map(t => [t, cap(t)]), test: (r, v) => r[3] === v },
