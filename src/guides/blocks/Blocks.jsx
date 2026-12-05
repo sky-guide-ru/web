@@ -577,11 +577,12 @@ export function CollectionsBlock({ d }) {
 }
 
 // ---------- карточки-плитки: места, кристаллы, типы трупов, NPC (общий блок для любых гайдов) ----------
-// items[{ key, icon|skin, name, sub, chip{text,tone}, state: done|next|warn|off, value, valueTone, bar, facts[[k,v]], text, hint, items[], link{guide|href,label} }]
+// items[{ key, icon|skin, name, sub, chip{text,tone}, state: done|next|warn|off, value, valueTone, bar, facts[[k,v]], grid{cols,cells[{id,name,role}],soil,soilName}, text, hint, items[], link{guide|href,label} }]
 // head[{ label, value, tone }] — строка итогов над плитками; show — сколько плиток видно до «Показать все».
 function Tile({ t }) {
   const { openItem } = useApp();
   const [more, setMore] = useState(false);
+  const [grid, setGrid] = useState(false);
   return (
     <div className={`gb-tl${t.state ? ` ${t.state}` : ''}`}>
       <div className={`gb-fish-top${t.open ? ' gb-tl-open' : ''}`} {...(t.open ? { role: 'button', tabIndex: 0, title: 'Открыть в вики', onClick: () => openItem(t.open), onKeyDown: e => { if (e.key === 'Enter') openItem(t.open); } } : {})}>
@@ -601,6 +602,25 @@ function Tile({ t }) {
         <dl className="gb-facts">
           {t.facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd><Rich text={String(v)} /></dd></div>)}
         </dl>
+      )}
+      {t.grid && (
+        <>
+          <button type="button" className="gb-tl-morebtn gb-grid-btn" aria-expanded={grid} onClick={() => setGrid(v => !v)}>
+            <span>Схема посадки</span><span aria-hidden="true">{grid ? '▴' : '▾'}</span>
+          </button>
+          {grid && (
+            <div className="gb-grid-wrap">
+              <div className="gb-grid" style={{ gridTemplateColumns: `repeat(${t.grid.cols}, 36px)` }}>
+                {t.grid.cells.map((c, i) => (
+                  <span key={i} className={`gb-cell${c.role ? ` ${c.role}` : ''}${c.role === 'out' && t.grid.soil ? ` soil-${t.grid.soil}` : ''}`} title={c.name || undefined}>
+                    {c.id && <ItemIcon id={c.id} size={26} onClick={() => openItem(c.id)} />}
+                  </span>
+                ))}
+              </div>
+              {t.grid.soilName && <span className="gb-grid-soil muted tiny"><i className={`gb-cell out soil-${t.grid.soil}`} aria-hidden="true" /> вырастет здесь, почва {t.grid.soilName}</span>}
+            </div>
+          )}
+        </>
       )}
       {t.path?.length > 0 && (
         <div className="gb-tl-path">
