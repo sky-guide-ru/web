@@ -280,6 +280,7 @@ export function useUpgradeTabs(p, open) {
 /** «Улучшить и применить»: только вкладки, которые подходят к вещи */
 export function UpgradeCard({ p, open }) {
   const st = p.stars;
+  p = { ...p, usedIn: p.usedIn || [], upgradesTo: p.upgradesTo || [], upgradesFrom: p.upgradesFrom || [], gems: p.gems || [] };
   const usedIn = p.usedIn.filter(x => !p.upgradesTo.some(u => u.id === x.id));
   const up = useUpgradeTabs(p, open);
   const tabs = [...up.tabs];

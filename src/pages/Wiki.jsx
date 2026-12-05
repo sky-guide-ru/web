@@ -1,7 +1,7 @@
 import { closeOnEscape } from '../dialogs.js';
 import { EN } from '../i18n.js';
 import { MuseumBadge } from '../components/MuseumBadge.jsx';
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense, Component } from 'react';
 import { Card, Empty, Sparkline, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { McTooltipBox } from '../components/Tooltip.jsx';
@@ -514,10 +514,21 @@ export function ItemModal({ id, uuid, onClose }) {
           {stack.length > 1 && <button className="modal-back" onClick={back} aria-label="Назад" title="Назад">←<span className="modal-back-t">{stack.length > 2 ? `Назад (${stack.length - 1})` : 'Назад'}</span></button>}
           <button className="x-btn modal-x" onClick={onClose} aria-label="Закрыть">×</button>
         </div>
-        <ItemView id={cur} uuid={stack.length === 1 ? uuid : null} onOpen={setCur} />
+        <ItemBoundary key={cur} id={cur}><ItemView id={cur} uuid={stack.length === 1 ? uuid : null} onOpen={setCur} /></ItemBoundary>
       </div>
     </div>
   );
+}
+
+// Сбой в карточке не должен ронять весь сайт: показываем ошибку внутри окна, его можно закрыть
+class ItemBoundary extends Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error) { console.error('[карточка]', this.props.id, error); }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return <div className="empty" role="alert"><Rich text="Карточку этого предмета не удалось показать. Закрой окно или открой другой предмет." /></div>;
+  }
 }
 
 const PLACES = {
