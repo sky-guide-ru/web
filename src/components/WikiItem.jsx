@@ -18,7 +18,7 @@ export function useWikiItem(id) {
     let alive = true;
     setSt({ id, data: null, error: null });
     fetch(`/v1/wiki/items/${encodeURIComponent(id)}${EN ? '?lang=en' : ''}`, { signal: AbortSignal.timeout(15000) })
-      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.code || String(r.status)); return j; })
+      .then(async r => { const j = await r.json().catch(() => null); if (!r.ok || !j) throw new Error(j?.code || String(r.status)); return j; })
       .then(d => { cache.set(id, d); if (cache.size > 80) cache.delete(cache.keys().next().value); if (alive) setSt({ id, data: d, error: null }); },
         e => alive && setSt({ id, data: null, error: e.message || 'ERROR' }));
     return () => { alive = false; };
