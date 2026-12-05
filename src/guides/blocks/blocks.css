@@ -319,3 +319,16 @@
 .gb-tl-step .gb-ok { margin-left: auto; }
 .gb-tl-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .gb-tl-list li::marker { color: var(--gold); }
+
+/* схема посадки (мутации Greenhouse): сетка клеток, золотая клетка — где вырастет мутация, цвет — почва */
+.gb-grid-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: var(--r-md); background: rgba(0, 0, 0, .28); overflow-x: auto; }
+.gb-grid { display: grid; gap: 3px; }
+.gb-cell { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .07); background: rgba(255, 255, 255, .03); }
+.gb-cell.in { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .16); }
+.gb-cell.out { border: 2px solid var(--gold); background: #5a3d24; }
+.gb-cell.out.soil-soul_sand { background: #4b3a2e; }
+.gb-cell.out.soil-mycelium { background: #6a5a70; }
+.gb-cell.out.soil-sand { background: #b9ad7c; }
+.gb-cell.out.soil-end_stone { background: #b4b47a; }
+.gb-grid-soil { display: inline-flex; align-items: center; gap: 6px; }
+.gb-grid-soil .gb-cell { width: 14px; height: 14px; border-width: 1px; }
