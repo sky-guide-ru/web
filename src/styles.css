@@ -230,7 +230,7 @@ main { padding: 18px 26px 40px; min-width: 0; }
 .table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; padding: 8px; border-bottom: 1px solid var(--card-b); }
 .table td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.04); }
-.table tbody tr { cursor: pointer; transition: background .15s; } .table tbody tr:hover { background: rgba(255,255,255,.04); }
+.table tbody tr { transition: background .15s; } .table tbody tr:hover { background: rgba(255,255,255,.04); }
 .table tr.in-plan { background: rgba(98, 209, 75,.07); } .table tr.in-plan td:first-child { box-shadow: inset 3px 0 0 var(--green); }
 .search { width: 100%; padding: 11px 14px; border-radius: var(--r-md); border: 1px solid var(--card-b); background: rgba(0,0,0,.25); color: var(--text); font: inherit; margin-bottom: 12px; outline: none; transition: border-color .2s, box-shadow .2s; }
 .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(var(--acc-rgb), .2); }
@@ -331,6 +331,11 @@ main { padding: 18px 26px 40px; min-width: 0; }
 .gsearch-item.sel { background: rgba(var(--acc-rgb), .18); }
 .gsearch-all { justify-content: center; color: var(--accent); font-weight: 500; margin-top: 2px; }
 .gsearch-empty { padding: 10px; }
+/* Строка поиска: имя занимает всё свободное место, цена справа целиком и не налезает на имя */
+.gsearch-pop { left: auto; min-width: min(420px, calc(100vw - 24px)); }
+.gsearch-item .grow { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.gsearch-item > .price { flex: none; margin-left: 8px; }
+.gsearch-item .price-duo { flex-wrap: nowrap; }
 .modal-back { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--card-b);
   background: rgba(20, 20, 20,.94); color: var(--text); cursor: pointer; font: inherit; font-size: 13px; line-height: 1; white-space: nowrap; transition: background-color .15s, border-color .15s; }
 .modal-back:hover { background: rgba(var(--acc-rgb), .2); border-color: rgba(var(--acc-rgb), .5); }
