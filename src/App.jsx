@@ -39,6 +39,7 @@ const LOAD = {
   skills: (() => import('./pages/Skills.jsx')),
   gear: (() => import('./pages/Gear.jsx')),
   accessories: (() => import('./pages/Accessories.jsx')),
+  greenhouse: (() => import('./pages/Greenhouse.jsx')),
   pets: (() => import('./pages/Pets.jsx')),
   museum: (() => import('./pages/Museum.jsx')),
   stash: (() => import('./pages/Stash.jsx')),
@@ -61,7 +62,7 @@ const LOAD = {
   chat: (() => import('./components/LiveAdvisor.jsx')),
 };
 const L = id => lazy(chunk(LOAD[id]));
-const Overview = L('overview'), Roadmap = L('roadmap'), Skills = L('skills'), Gear = L('gear'), Accessories = L('accessories'), Pets = L('pets'),
+const Overview = L('overview'), Roadmap = L('roadmap'), Skills = L('skills'), Gear = L('gear'), Accessories = L('accessories'), Greenhouse = L('greenhouse'), Pets = L('pets'),
   Museum = L('museum'), Stash = L('stash'), Collections = L('collections'), Minions = L('minions'), Guides = L('guides'), Events = L('events'),
   Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot'), HypixelKey = L('hypixelkey'),
   SurveyAdmin = L('surveys'), CatalogAdmin = L('catalog'), ProgressSurvey = L('progress-survey');
@@ -100,6 +101,7 @@ const PAGES = [
   { id: 'stash', label: 'Запасы', icon: 'leather', fb: '🎒', C: Stash },
   { id: 'collections', label: 'Коллекции', icon: 'painting', fb: '📦', C: Collections },
   { id: 'minions', label: 'Миньоны', icon: 'hopper', fb: '⛏', C: Minions },
+  { id: 'greenhouse', label: 'Greenhouse', icon: 'sapling', fb: '🌱', C: Greenhouse },
   { id: 'guides', label: 'Гайды', icon: 'written_book', fb: '📚', C: Guides },
   { id: 'events', label: 'События', icon: 'clock_00', fb: '📅', C: Events, free: true },
   { id: 'compare', label: 'Сравнение', icon: 'comparator', fb: '⚖', C: Compare, free: true },
