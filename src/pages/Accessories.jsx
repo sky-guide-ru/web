@@ -100,27 +100,24 @@ function MoneyField({ label, value, onChange, placeholder }) {
   );
 }
 
-// Механика под планом: Powers и Tuning у Maxwell, слоты Accessory Bag, правила Accessory Power (блоки собирает сервер)
-const MECH = [
-  ['powers', 'Powers', s => s.news === 'powers' || s.title === 'Стартовые Powers'],
-  ['tuning', 'Tuning Points', s => s.news === 'tuning'],
-  ['slots', 'Слоты сумки', s => s.news === 'slots'],
-  ['rules', 'Как считается Accessory Power', s => s.news === 'ap' || s.title === 'Правила Accessory Power' || s.title === 'Что даёт рост Accessory Power'],
-];
+// Механика под планом: Powers и Tuning у Maxwell, слоты Accessory Bag, правила Accessory Power.
+// Вкладки и блоки собирает сервер (core/accessories/mechanics.js), гостю — те же блоки без личных цифр.
 function AccMechanics() {
-  const { data: g } = useApi('/guides/accessories', []);
-  const [tab, setTab] = useState('powers');
-  if (!g?.sections) return null;
-  const cur = MECH.find(t => t[0] === tab);
-  const list = g.sections.filter(cur[2]);
+  const { data: g } = useApi('/accessories/mechanics', []);
+  const [tab, setTab] = useState(null);
+  if (!g?.sections?.length) return null;
+  const cur = g.tabs.find(t => t.id === tab) || g.tabs[0];
+  const list = g.sections.filter(s => s.tab === cur.id);
+  const tips = (g.tips || []).filter(t => t.tab === cur.id);
   return (
     <section className="card span-12 acc-mech" data-news="maxwell">
       <header className="card-head">
         <div className="tabs acc-tabs">
-          {MECH.map(([k, l]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>)}
+          {g.tabs.map(t => <button key={t.id} className={cur.id === t.id ? 'active' : ''} onClick={() => setTab(t.id)}><Rich text={t.label} /></button>)}
         </div>
       </header>
-      {list.map((s, i) => <Section key={tab + i} s={list.length > 1 ? s : { ...s, title: undefined }} />)}
+      {tips.map((t, i) => <div key={i} className="plan-summary acc-tip"><div><b><Rich text={t.title} /></b><div className="muted small"><Rich text={t.why} /></div></div></div>)}
+      {list.map((s, i) => <Section key={cur.id + i} s={list.length > 1 ? s : { ...s, title: undefined }} />)}
     </section>
   );
 }
@@ -235,13 +232,16 @@ export default function Accessories({ state, sub }) {
     return () => { ro.disconnect(); removeEventListener('scroll', place); removeEventListener('resize', place); mq.removeEventListener('change', place); };
   }, [!!acc && !acc.hidden, narrow]);
 
-  if (!acc) return <PartStatus part={accPart} />;
+  if (!acc) return <><PartStatus part={accPart} /><div className="grid"><AccMechanics /></div></>;
   if (acc.hidden) {
     return (
+      <div className="grid">
       <Card className="span-12" title="Аксессуары не видны">
         <p><Rich text="У игрока выключен Inventory API, поэтому содержимое Accessory Bag неизвестно и план покупок не строится. Включить: SkyBlock Menu → Settings → API Settings → Inventory API, затем подождать пару минут." /></p>
         {m.magicalPower > 0 && <p className="muted small"><Rich text={`Наибольший Accessory Power за всё время — ${num(m.magicalPower)}, сейчас он может быть меньше.`} /></p>}
-      </Card>);
+      </Card>
+      <AccMechanics />
+    </div>);
   }
   const noPrices = !(acc.steps || []).some(s => s.cost > 0);
 
