@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, Stat, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, RARITY_COLOR, RARITY_RU, friendlyError, usePart } from '../api.js';
+import { coins, num, RARITY_COLOR, RARITY_RU, friendlyError, usePart, useApi } from '../api.js';
+import { Section } from '../guides/parts.jsx';
 import { useApp } from '../App.jsx';
 import { Rich } from '../guides/Rich.jsx';
 
@@ -96,6 +97,28 @@ function MoneyField({ label, value, onChange, placeholder }) {
       onFocus={() => { setFocus(true); setText(value && value !== Infinity ? coins(value).replace(/ /g, ' ') : ''); }}
       onBlur={() => setFocus(false)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }}
       onChange={e => { setText(e.target.value); const n = parseCoins(e.target.value); if (!Number.isNaN(n)) onChange(n); }} /></label>
+  );
+}
+
+// Механика под планом: Powers и Tuning у Maxwell, слоты Accessory Bag, правила Accessory Power.
+// Вкладки и блоки собирает сервер (core/accessories/mechanics.js), гостю — те же блоки без личных цифр.
+function AccMechanics() {
+  const { data: g } = useApi('/accessories/mechanics', []);
+  const [tab, setTab] = useState(null);
+  if (!g?.sections?.length) return null;
+  const cur = g.tabs.find(t => t.id === tab) || g.tabs[0];
+  const list = g.sections.filter(s => s.tab === cur.id);
+  const tips = (g.tips || []).filter(t => t.tab === cur.id);
+  return (
+    <section className="card span-12 acc-mech" data-news="maxwell">
+      <header className="card-head">
+        <div className="tabs acc-tabs">
+          {g.tabs.map(t => <button key={t.id} className={cur.id === t.id ? 'active' : ''} onClick={() => setTab(t.id)}><Rich text={t.label} /></button>)}
+        </div>
+      </header>
+      {tips.map((t, i) => <div key={i} className="plan-summary acc-tip"><div><b><Rich text={t.title} /></b><div className="muted small"><Rich text={t.why} /></div></div></div>)}
+      {list.map((s, i) => <Section key={cur.id + i} s={list.length > 1 ? s : { ...s, title: undefined }} />)}
+    </section>
   );
 }
 
@@ -209,13 +232,16 @@ export default function Accessories({ state, sub }) {
     return () => { ro.disconnect(); removeEventListener('scroll', place); removeEventListener('resize', place); mq.removeEventListener('change', place); };
   }, [!!acc && !acc.hidden, narrow]);
 
-  if (!acc) return <PartStatus part={accPart} />;
+  if (!acc) return <><PartStatus part={accPart} /><div className="grid"><AccMechanics /></div></>;
   if (acc.hidden) {
     return (
+      <div className="grid">
       <Card className="span-12" title="Аксессуары не видны">
         <p><Rich text="У игрока выключен Inventory API, поэтому содержимое Accessory Bag неизвестно и план покупок не строится. Включить: SkyBlock Menu → Settings → API Settings → Inventory API, затем подождать пару минут." /></p>
         {m.magicalPower > 0 && <p className="muted small"><Rich text={`Наибольший Accessory Power за всё время — ${num(m.magicalPower)}, сейчас он может быть меньше.`} /></p>}
-      </Card>);
+      </Card>
+      <AccMechanics />
+    </div>);
   }
   const noPrices = !(acc.steps || []).some(s => s.cost > 0);
 
@@ -453,9 +479,7 @@ export default function Accessories({ state, sub }) {
         </div>
       </section>
 
-      <Card className="span-12" title="Maxwell" news="maxwell">
-        <div className="muted small"><Rich text="Раздел про силы Maxwell и Stats Tuning появится позже." /></div>
-      </Card>
+      <AccMechanics />
     </div>
   );
 }

@@ -150,7 +150,9 @@ function pathItem() {
   try { return m ? decodeURIComponent(m[1]) : null; } catch { return null; }
 }
 function useHash() {
-  const get = () => (location.hash.length > 2 ? location.hash.replace('#/', '').split('/') : pathRoute() || (location.hash.replace('#/', '') || 'overview').split('/'));
+  // гайд Accessories переехал в раздел «Аксессуары»: старые ссылки открывают раздел
+  const moved = h => (h[0] === 'guides' && h[1] === 'accessories' ? ['accessories'] : h);
+  const get = () => moved(location.hash.length > 2 ? location.hash.replace('#/', '').split('/') : pathRoute() || (location.hash.replace('#/', '') || 'overview').split('/'));
   const [h, setH] = useState(get);
   useEffect(() => {
     const f = () => {

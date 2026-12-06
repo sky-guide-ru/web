@@ -2416,3 +2416,6 @@ body:has(.db-save) .chat-fab, body:has(.db-save) .to-top { display: none; }
   .db-page select { max-width: none; }
   .db-save > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 }
+/* «Аксессуары»: механика под планом — блоки гайда внутри одной карточки с вкладками */
+.acc-mech > .card { border: 0; background: none; box-shadow: none; padding: 0; margin: 12px 0 0; }
+.acc-mech > .card::before, .acc-mech > .card::after { display: none; }
