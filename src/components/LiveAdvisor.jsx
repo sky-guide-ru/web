@@ -24,7 +24,7 @@ async function call(path, body) {
 // Что сейчас смотрит советчик: показываем человеку вместо молчаливого «…»
 const TOOL_RU = {
   get_gear: 'смотрю снаряжение', compare_weapons: 'сравниваю оружие', find_items: 'ищу по хранилищам', get_pets: 'смотрю питомцев',
-  get_accessories: 'смотрю аксессуары', get_item: 'смотрю предмет', get_price: 'смотрю цену', get_steps: 'смотрю план', get_money_methods: 'смотрю заработок', set_goal: 'ставлю цель',
+  get_accessories: 'смотрю аксессуары', get_item: 'смотрю предмет', get_price: 'смотрю цену', get_steps: 'смотрю план', get_money_methods: 'смотрю заработок', set_goal: 'ставлю цель', wiki_search: 'ищу в вики', wiki_page: 'читаю вики',
 };
 
 /** Вопрос с потоковым ответом: onEvent получает { type: 'text' | 'tool' }, возвращает итоговую запись чата */
