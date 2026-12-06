@@ -422,7 +422,7 @@ function Snipes({ openItem, pricesAt }) {
   const expand = f => (
     <div className="mt-more">
       <p>Лот стоит <b>{coins(f.price)}</b>, а следующий по цене — <b>{coins(f.second)}</b>; за сутки такие продавались <b>{num(f.sold24h)}</b> раз по медиане <b>{coins(f.median)}</b>. Если купить и перевыставить по меньшей из двух цен, после комиссии останется ≈<b className="green">{coins(f.profit)}</b>.</p>
-      <p className="muted small">Лоты выкупают за секунды, а список обновляется раз в 3 минуты. Перед покупкой проверь звёзды, чары и перековку: цена рынка дана для обычного предмета.</p>
+      <p className="muted small">Лоты выкупают за секунды, а список обновляется раз в 3 минуты. Перед покупкой проверь звёзды, чары и Reforge: цена рынка дана для обычного предмета.</p>
       <div className="chips">
         {f.command && <button className="chip" onClick={e => copy(e, f.command)}>Скопировать {f.command}</button>}
         <button className="chip" onClick={() => openItem(f.id)}>Карточка предмета →</button>
