@@ -21,6 +21,7 @@ import SiteFooter from './components/SiteFooter.jsx';
 import { installMetrikaHits } from './ads.js';
 import { FeedbackButton } from './components/Feedback.jsx';
 import LiteToggle from './components/LiteToggle.jsx';
+import Snow, { SnowToggle } from './components/Snow.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import { useNewsUnread } from './news.js';
 import SurveyDock from './components/SurveyDock.jsx';
@@ -342,6 +343,7 @@ export default function App() {
       <TooltipProvider>
       <RefsProvider refs={null}>{/* подсказки по игровым терминам в любом <Rich> на любой странице (guides/globalRefs.js) */}
         <div className="bg-orbs"><span /><span /><span /><i /><i /><i /><i /><i /><i /><i /><i /></div>
+        <Snow />
         <div className="layout">
           <aside className="sidebar">
             <div className="brand">
@@ -361,6 +363,7 @@ export default function App() {
               <DonateButton className="small" />
               <FeedbackButton />
               <LiteToggle />
+              <SnowToggle />
             </div>
           </aside>
           <main>
@@ -420,6 +423,7 @@ export default function App() {
           <Account />
           <div className="more-actions"><DonateButton className="small" /><FeedbackButton /></div>
           <LiteToggle />
+          <SnowToggle />
         </BottomNav>
         {!item && <ToTop />}
         {P.id !== 'news' && !item && <NewsPopup />}
