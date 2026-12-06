@@ -5,6 +5,7 @@ import { Card, Tabs, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { useApp } from '../App.jsx';
 import DATA from './greenhouse-proto.json';
+import BEST from './greenhouse-best.json';
 import './greenhouse.css';
 
 const M = Object.fromEntries(DATA.mutations.map(m => [m.id, m]));
@@ -136,6 +137,8 @@ function Grid({ target, setTarget }) {
   const [open, setOpen] = useState(START);
   const [brush, setBrush] = useState('CHOCONUT');
   const [mode, setMode] = useState('plant');
+  const [fixed, setFixed] = useState(null); // клетки-цели из готового расчёта
+  const loadBest = id => { const b = BEST[id]; if (!b) return; setTarget(id); const c = {}; b.grid.forEach((v, i) => { if (v) c[i] = v; }); setCells(c); setOpen(new Set(Array.from({ length: N * N }, (_, i) => i))); const f = new Set(); const sz = M[id].size || 1; for (const [x, y] of b.targets) for (let dy = 0; dy < sz; dy++) for (let dx = 0; dx < sz; dx++) f.add((y + dy) * N + x + dx); setFixed(f); };
   const around = i => { const x = i % N, y = (i - x) / N, r = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < N && Y < N) r.push(Y * N + X); } return r; };
   // проверка: в какой пустой клетке что может вырасти
   const spawn = useMemo(() => {
@@ -155,11 +158,12 @@ function Grid({ target, setTarget }) {
     return b;
   }, [cells, open, target]);
   const click = i => {
+    setFixed(null);
     if (mode === 'open') return setOpen(o => { const n = new Set(o); n.has(i) ? n.delete(i) : n.add(i); return n; });
     if (!open.has(i)) return;
     setCells(c => { const n = { ...c }; if (n[i] === brush || mode === 'erase') delete n[i]; else n[i] = brush; return n; });
   };
-  const put = () => { const L = t.layout; if (!L.length) return; setCells(c => { const n = { ...c }; L.forEach((r, y) => r.forEach((id, x) => { const i = (3 + y) * N + 3 + x; delete n[i]; if (id && id !== t.id) n[i] = id; })); return n; }); };
+  const put = () => { const L = t.layout; if (!L.length) return; setFixed(null); setCells(c => { const n = { ...c }; L.forEach((r, y) => r.forEach((id, x) => { const i = (3 + y) * N + 3 + x; delete n[i]; if (id && id !== t.id) n[i] = id; })); return n; }); };
   const uniq = new Set(Object.values(cells)).size;
   const used = Object.keys(cells).length;
   return (
@@ -167,9 +171,9 @@ function Grid({ target, setTarget }) {
       <Card title="Сетка Greenhouse" news="grid" right={<div className="tabs gh-modes">{[['plant', 'Сажать'], ['erase', 'Убирать'], ['open', 'Открытые клетки']].map(([k, l]) => <button key={k} className={mode === k ? 'active' : ''} onClick={() => setMode(k)}>{l}</button>)}</div>}>
         <div className="gh-board-wrap"><div className="gh-board">
           {Array.from({ length: N * N }, (_, i) => {
-            const id = cells[i], sp = spawn[i], isT = sp?.some(m => m.id === target);
+            const id = cells[i], sp = fixed ? (fixed.has(i) ? [t] : null) : spawn[i], isT = sp?.some(m => m.id === target);
             return (
-              <button key={i} className={`gb-cell gh-c${open.has(i) ? '' : ' locked'}${id ? ' in' : ''}${sp ? ` out soil-${SOIL[sp[0].surface] || 'farmland'}` : ''}${isT ? ' target' : ''}${best && best.i === i && !isT ? ' hint' : ''}`} onClick={() => click(i)} title={id ? NAME[id] : sp ? `Может вырасти: ${sp.map(m => m.name).join(', ')}` : ''}>
+              <button key={i} className={`gb-cell gh-c${open.has(i) ? '' : ' locked'}${id ? ' in' : ''}${sp ? ` out soil-${SOIL[sp[0].surface] || 'farmland'}` : ''}${isT ? ' target' : ''}${best && !fixed && best.i === i && !isT ? ' hint' : ''}`} onClick={() => click(i)} title={id ? NAME[id] : sp ? `Может вырасти: ${sp.map(m => m.name).join(', ')}` : ''}>
                 {id ? <ItemIcon id={id} size={26} /> : sp ? <span className="gh-ghost"><ItemIcon id={sp[0].id} size={22} /></span> : null}
               </button>
             );
@@ -186,10 +190,13 @@ function Grid({ target, setTarget }) {
         <Card title="Проверка" news="check">
           <div className="gh-gap small muted">Цель</div>
           <div className="gh-row"><select className="gh-sel" value={target} onChange={e => setTarget(e.target.value)}>{DATA.mutations.filter(x => x.layout.length).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select><button className="btn" onClick={put}>Поставить схему</button></div>
-          {Object.values(spawn).some(l => l.some(m => m.id === target))
+          <div className="gh-row"><button className="btn primary" onClick={() => loadBest(target)} disabled={!BEST[target]}>Лучшая расстановка</button></div>
+          {fixed && BEST[target]
+            ? <div className="gh-verdict ok"><Ico id={target} size={28} /><div><b>{t.name}: {BEST[target].count} мест на 100 клеток</b><div className="small muted">Посадить {Object.entries(BEST[target].plants).map(([id, q]) => `${q}× ${NAME[id]}`).join(', ')}.{BEST[target].wiki ? ` Схема вики, повторённая по сетке, даёт ${BEST[target].wiki}.` : ''}{BEST[target].rivals.length ? ` В тех же клетках может вырасти и ${BEST[target].rivals.join(', ')}.` : ''}</div></div></div>
+            : Object.values(spawn).some(l => l.some(m => m.id === target))
             ? <div className="gh-verdict ok"><Ico id={target} size={28} /><div><b>{t.name} вырастет</b><div className="small muted">Клеток, где она появится: {Object.values(spawn).filter(l => l.some(m => m.id === target)).length}. Шанс {t.chance}% за цикл на клетку, почва {t.surface}.</div></div></div>
             : <div className="gh-verdict bad"><Ico id={target} size={28} /><div><b>{t.name} пока не вырастет</b><div className="small muted">{best ? <>В отмеченной клетке не хватает: {best.miss.map(q => `${q.n}× ${NAME[q.id]}`).join(', ')}.</> : 'Нет свободной открытой клетки.'}</div></div></div>}
-          {Object.keys(spawn).length > 0 && <>
+          {!fixed && Object.keys(spawn).length > 0 && <>
             <div className="gh-list-h">Что ещё вырастет на этой расстановке</div>
             <div className="gh-chips">{[...new Set(Object.values(spawn).flat())].map(m => <span key={m.id} className="gh-chip"><ItemIcon id={m.id} size={20} /> {m.name}</span>)}</div>
           </>}
@@ -202,6 +209,17 @@ function Grid({ target, setTarget }) {
             <div><b>{hours(cycleH(5, uniq)).replace(' ч', '')} ч {Math.round((cycleH(5, uniq) % 1) * 60)} мин</b><span className="muted tiny">цикл роста</span></div>
           </div>
           <div className="tiny muted">Клетку открывает 1 Ethereal Vine. Расстановка хранится на сайте и после входа видна на всех устройствах.</div>
+        </Card>
+        <Card title="Лучшая посадка по каждой мутации" news="best" right={<span className="tiny muted">все 100 клеток открыты</span>}>
+          <div className="gh-best">
+            <div className="gh-best-r gh-th"><span>Мутация</span><span>Мест</span><span>Схема вики</span><span>Соседей</span></div>
+            {DATA.mutations.filter(m => BEST[m.id]).map(m => { const b = BEST[m.id]; return (
+              <button key={m.id} className={`gh-best-r${target === m.id && fixed ? ' active' : ''}`} onClick={() => loadBest(m.id)}>
+                <span className="gh-td-n"><ItemIcon id={m.id} size={22} /><b style={{ color: RCOL[m.rarity] }}>{m.name}</b></span>
+                <span><b>{b.count}</b></span><span className="muted">{b.wiki ?? '—'}</span><span className="muted">{b.used} кл.</span>
+              </button>); })}
+          </div>
+          <div className="tiny muted">Мест — сколько клеток одновременно ждут эту мутацию. Нажми на строку, чтобы увидеть расстановку.</div>
         </Card>
       </div>
     </div>
@@ -253,7 +271,7 @@ function Profit({ have }) {
 export default function Greenhouse() {
   const [tab, setTab] = useState(() => new URLSearchParams(location.search).get('gh') || 'path');
   const [have, setHave] = useState(() => new Set(['ASHWREATH', 'CHOCONUT', 'DUSTGRAIN', 'GLOOMGOURD', 'SCOURROOT', 'SHADEVINE', 'VEILSHROOM', 'WITHERBLOOM', 'LONELILY', 'CREAMBLOOM', 'CHOCOBERRY', 'DUSKBLOOM', 'COALROOT']));
-  const [target, setTarget] = useState(() => new URLSearchParams(location.search).get('m') || 'DEVOURER');
+  const [target, setTarget] = useState(() => new URLSearchParams(location.search).get('m') || 'CHOCOBERRY');
   const toggle = id => setHave(h => { const n = new Set(h); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const pick = id => { setTarget(id); setTab('tree'); };
   return (
@@ -266,7 +284,7 @@ export default function Greenhouse() {
       <Tabs tabs={[{ id: 'path', label: 'Развитие' }, { id: 'tree', label: 'Что посадить' }, { id: 'grid', label: 'Сетка' }, { id: 'profit', label: 'Прибыль' }]} value={tab} onChange={setTab} />
       {tab === 'path' && <Path have={have} toggle={toggle} pick={pick} />}
       {tab === 'tree' && <Tree target={target} setTarget={setTarget} have={have} cyc={cycleH(5, 6)} />}
-      {tab === 'grid' && <Grid target={target === 'DEVOURER' ? 'CHOCOBERRY' : target} setTarget={setTarget} />}
+      {tab === 'grid' && <Grid target={target} setTarget={setTarget} />}
       {tab === 'profit' && <Profit have={have} />}
     </div>
   );
