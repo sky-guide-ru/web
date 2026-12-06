@@ -61,3 +61,4 @@
 .wk-chain-p { display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; line-height: 1.2; }
 .wk-chain .wk-best { margin-top: 0; color: var(--green); }
 .wk-chain-sum { font-size: var(--fs-md); font-weight: 700; color: var(--gold); background: #262626; border-radius: var(--r-sm); padding: 8px 12px; }
+.wk-chain-sum > div + div { margin-top: 4px; }

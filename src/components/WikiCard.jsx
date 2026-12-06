@@ -45,13 +45,18 @@ function groupWays(ways) {
 /** «Как получить» одним блоком: способы строками, открыт только первый (лучший); способы справочника — такими же строками */
 export function HowCard({ id, p, ways, guided, obtain, open, skip, extra }) {
   const rows = groupWays(ways || []);
-  const wayRows = rows.map(({ w, line }, i) => <details key={`w${i}`} className="ob-method wc-way" open={!guided && i === 0}>
-    <summary><span className="ob-title"><Rich text={line.title} /></span>{line.hit && <span className="ob-total">{line.hit}</span>}</summary>
+  // книга чар: собрать на Anvil дешевле, чем купить, — плашка «выгоднее всего» уходит со способа покупки на Anvil
+  const assemble = guided && !p?.noMarket && !!p?.chainDeal?.assemble;
+  const isTop = w => assemble && w.kind === 'anvil';
+  const row = ({ w, line }, i) => <details key={`w${i}`} className={`ob-method wc-way${isTop(w) ? ' ob-best' : ''}`} open={isTop(w) || (!guided && i === 0)}>
+    <summary><span className="ob-title"><Rich text={line.title} /></span>{isTop(w) && <span className="ob-badge-best">выгоднее всего</span>}{line.hit && <span className="ob-total">{line.hit}</span>}</summary>
     <div className="wc-way-b"><WayBody w={w} p={p} open={open} /></div>
-  </details>);
+  </details>;
+  const first = rows.filter(r => isTop(r.w)).map(row), wayRows = rows.filter(r => !isTop(r.w)).map(row);
+  const guide = assemble && obtain?.data ? { ...obtain, data: { ...obtain.data, methods: obtain.data.methods.map(m => ({ ...m, best: false })) } } : obtain;
   return <div className="wk-card wc-how" data-news="wiki-ways">
     <h4 className="sub-h">Как получить</h4>
-    {guided ? <ObtainGuide id={id} open={open} guide={obtain} skip={skip} extra={extra} bare after={wayRows} />
+    {guided ? <ObtainGuide id={id} open={open} guide={guide} skip={skip} extra={extra} bare before={first.length ? first : null} after={wayRows} />
       : wayRows.length ? wayRows : <div className="muted small">Способ получения в справочнике пока не указан.</div>}
   </div>;
 }

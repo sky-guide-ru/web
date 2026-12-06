@@ -5,7 +5,7 @@ import { ItemIcon } from './ItemIcon.jsx';
 import { Rich } from '../guides/Rich.jsx';
 import { coins, num, RARITY_COLOR } from '../api.js';
 import { EN } from '../i18n.js';
-import { useQuotes, priceCoins } from './PriceDuo.jsx';
+import { priceCoins } from './PriceDuo.jsx';
 import { withMe } from './WikiMe.jsx';
 import './WikiItem.css';
 
@@ -242,40 +242,42 @@ export function WikiUpgrade({ p, open }) {
   </div>;
 }
 
-/** Книга чар (внутри способа «Anvil» в «Как получить»): вся цепочка на Anvil от I уровня, сколько каждого нужно и что дешевле — купить сразу или собрать */
+/** Книга чар (внутри способа «Anvil» в «Как получить»): вся цепочка на Anvil от I уровня и одно сравнение «купить или собрать» (p.chainDeal считает сервер) */
 export function WikiChain({ p, open }) {
   const chain = p.chain;
-  // Ironman, Stranded, Bingo (p.noMarket): книги не купить — цепочка без цен и без «купить сразу»
-  const q0 = useQuotes(chain && !p.noMarket ? chain.map(x => x.id) : []);
-  const q = p.noMarket ? null : q0;
   if (!chain) return null;
+  // Ironman, Stranded, Bingo (p.noMarket): книги не купить — цепочка без цен и без сравнения
+  const d = p.noMarket ? null : p.chainDeal;
   const top = chain[chain.length - 1];
-  const rows = chain.map(x => { const buy = q?.[x.id]?.buy || 0; return { ...x, buy, total: buy * x.count }; });
-  const priced = rows.filter(r => r.total > 0);
-  const best = priced.length ? priced.reduce((a, b) => (b.total < a.total ? b : a)) : null;
-  const self = rows[rows.length - 1];
-  let sum = null;
-  if (q && best) {
-    if (best.id === top.id) sum = `Выгоднее купить ${top.name} сразу.`;
-    else if (self.total > 0) sum = `Собрать из ${best.count} × ${best.name} на ${priceCoins(self.total - best.total)} дешевле, чем купить ${top.name} сразу.`;
-    else sum = `Дешевле всего собрать из ${best.count} × ${best.name}.`;
-  }
+  const nameOf = id => chain.find(x => x.id === id)?.name || id;
+  const what = s => (s.from === top.id ? top.name : `${s.count} × ${nameOf(s.from)}`);
+  // одна строка на способ оплаты: сразу — с ценой «сразу», заявкой — с ценой заявки
+  const line = (s, now) => {
+    if (!s) return null;
+    const t = priceCoins(s.total);
+    if (s.from === top.id) return now ? `Купить сразу: выгоднее взять ${top.name} за ${t}, чем собирать.` : `Заявкой на покупку: выгоднее взять ${top.name} за ${t}, чем собирать.`;
+    if (s.save > 0) return now ? `Купить сразу: выгоднее собрать из ${what(s)} за ${t} — на ${priceCoins(s.save)} дешевле, чем ${top.name} за ${priceCoins(s.top)}.`
+      : `Заявкой на покупку: выгоднее собрать из ${what(s)} за ${t} — на ${priceCoins(s.save)} дешевле, чем ${top.name} за ${priceCoins(s.top)}.`;
+    return now ? `Купить сразу: ${top.name} не продаётся, дешевле всего собрать из ${what(s)} за ${t}.` : `Заявкой на покупку: ${top.name} не продаётся, дешевле всего собрать из ${what(s)} за ${t}.`;
+  };
+  const sums = d ? [line(d.buy, true), line(d.order, false)].filter(Boolean) : [];
   return <div className="wk-chain-box">
     <b>Собрать с нуля</b>
-    <div className="wk-w">Две книги одного уровня на Anvil дают книгу уровнем выше. Начать можно с любого шага.</div>
+    <div className="wk-w">Две книги одного уровня на Anvil дают книгу уровнем выше. Начать можно с любого шага, уровни опыта на объединение не тратятся.</div>
     <ol className="wk-steps wk-chain">
-      {rows.map(r => { const isBest = best && r.id === best.id, isTop = r.id === top.id;
-        return <li key={r.id} className={isBest ? 'best' : ''}>
-          <span className="wk-n">×{num(r.count)}</span>
+      {chain.map(x => { const r = d?.rows.find(y => y.id === x.id), isFrom = d?.assemble && x.id === d.from, isTop = x.id === top.id;
+        return <li key={x.id} className={isFrom ? 'best' : ''}>
+          <span className="wk-n">×{num(x.count)}</span>
           <div className="wk-chain-r">
-            <div className="wk-chain-l"><Ref it={{ id: r.id, name: r.name, rarity: r.rarity }} open={isTop ? null : open} />
-              {isBest && <span className="wk-hit wk-best">дешевле всего</span>}</div>
-            <div className="wk-chain-p">{p.noMarket ? null : !q ? <span className="muted">…</span> : r.total ? <><b>{priceCoins(r.total)}</b>
-              <small className="muted">{isTop ? 'купить сразу' : `по ${priceCoins(r.buy)}`}</small></> : <small className="muted">не продаётся</small>}</div>
+            <div className="wk-chain-l"><Ref it={{ id: x.id, name: x.name, rarity: x.rarity }} open={isTop ? null : open} />
+              {isFrom && <span className="wk-hit wk-best">начать отсюда</span>}</div>
+            <div className="wk-chain-p">{p.noMarket ? null : !r || !(r.buyTotal || r.orderTotal) ? <small className="muted">не продаётся</small> : <>
+              {r.buyTotal > 0 && <b title={x.count > 1 ? `по ${priceCoins(r.buy)} за штуку` : undefined}>{priceCoins(r.buyTotal)}</b>}
+              {r.orderTotal > 0 && <small className="muted" title={x.count > 1 ? `по ${priceCoins(r.order)} за штуку` : undefined}>заявкой {priceCoins(r.orderTotal)}</small>}</>}</div>
           </div>
         </li>; })}
     </ol>
-    {sum && <div className="wk-chain-sum"><Rich text={sum} /></div>}
+    {sums.length > 0 && <div className="wk-chain-sum">{sums.map((t, i) => <div key={i}><Rich text={t} /></div>)}</div>}
   </div>;
 }
 

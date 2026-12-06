@@ -114,8 +114,8 @@ function Method({ m, id, open, startOpen }) {
 
 /** extra — строки items-ru, которых нет в шагах (например, «Community Shop», «Источник: …» у книг) */
 // guide — уже загруженный ответ /item/:id/obtain (карточка берёт его сама ради блока «Весь сет»); без него грузим здесь
-// bare — внутри общего блока «Как получить» карточки вики: без сводки и кнопки вики, открыт только первый способ, after — строки после способов
-export function ObtainGuide({ id, open, extra = [], fallbackText, guide, skip = [], bare = false, after = null }) {
+// bare — внутри общего блока «Как получить» карточки вики: без сводки и кнопки вики, открыт только первый способ, before и after — строки до и после способов
+export function ObtainGuide({ id, open, extra = [], fallbackText, guide, skip = [], bare = false, before = null, after = null }) {
   const own = useApi(guide === undefined ? `/item/${encodeURIComponent(id)}/obtain` : null, [id]);
   const { data, error } = guide === undefined ? own : guide;
   if (error && !/404/.test(error)) return <div className="muted small">Не удалось загрузить способы получения: {error}</div>;
@@ -128,7 +128,8 @@ export function ObtainGuide({ id, open, extra = [], fallbackText, guide, skip = 
       {!bare && data?.cheapest && methods.length > 1 && (
         <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — {coins(data.cheapest.total)} монет</div>
       )}
-      {methods.map((m, i) => <Method key={`${id}-${i}`} m={m} id={id} open={open} startOpen={bare ? i === 0 : m.best || i === 0 || (methods.length <= 3 && m.kind !== 'trade')} />)}
+      {before}
+      {methods.map((m, i) => <Method key={`${id}-${i}`} m={m} id={id} open={open} startOpen={bare ? i === 0 && !before : m.best || i === 0 || (methods.length <= 3 && m.kind !== 'trade')} />)}
       {after}
       {extra.length > 0 && (
         <ul className="where">
