@@ -1,5 +1,6 @@
 import { LOCALE } from '../i18n.js';
-// Раздел «Новости»: что нового на сайте и что исправили, по дням (журнал изменений).
+// Раздел «Новости»: вкладка «Новости сайта» — что нового на сайте и что исправили, по дням (журнал изменений);
+// вкладка «Новости Hypixel» (#/news/hypixel) — обновления SkyBlock в пересказе (HypixelNews.jsx).
 // Записи живут в server/news/entries.js и приходят с /api/news вместе со словарём подсказок по тексту.
 import { useEffect, useMemo } from 'react';
 import { Card, Empty, Tabs } from '../components/ui.jsx';
@@ -43,7 +44,7 @@ export default function News({ sub }) {
           <Tabs tabs={[{ id: 'site', label: 'Новости сайта' }, { id: 'hypixel', label: 'Новости Hypixel' }]} value={tab} onChange={setTab} />
           <p className="muted">{tab === 'site' ? 'Что появилось нового и что исправили. Самое свежее — сверху.' : 'Обновления SkyBlock в пересказе: что меняется в игре и где это на сайте.'}</p>
         </div>
-        {tab === 'hypixel' && <HypixelNews posts={data.hypixel || []} />}
+        {tab === 'hypixel' && <HypixelNews posts={data.hypixel || []} forum={data.skyblock || []} />}
         {tab === 'site' && days.length === 0 && <Card><Empty>Пока новостей нет.</Empty></Card>}
         {tab === 'site' && days.map(d => (
           <section key={d.date} className="news-day">

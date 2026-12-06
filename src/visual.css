@@ -1544,10 +1544,21 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
 }
 /* Вкладка «Новости Hypixel» (pages/HypixelNews.jsx) */
 .news-head .tabs { margin: 8px 0 8px; }
-.hn.hn-live { --news-c: #62d14b; } .hn.hn-alpha { --news-c: #ffd25a; } .hn.hn-shop { --news-c: #60a5fa; }
+.hn.hn-live { --news-c: #62d14b; } .hn.hn-alpha { --news-c: #ffd25a; } .hn.hn-shop { --news-c: #60a5fa; } .hn.hn-info { --news-c: #c4a7ff; }
 .hn-date { margin-left: auto; }
 .hn-lead { margin: 8px 0 0; line-height: 1.55; }
 .hn-more { margin-top: 10px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
 .hn-more summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .hn-more h5 { margin: 12px 0 0; font-size: 14px; }
 .hn-foot { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin-top: 10px; }
+/* «Владельцу» → «Новости Hypixel» (pages/HypixelNewsAdmin.jsx) */
+.hna-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hna-bar .tabs { margin: 0; }
+.hna-post .hn { margin-top: 10px; }
+.hna-text { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.25); color: var(--text); font: inherit; font-size: 13.5px; line-height: 1.5; resize: vertical; }
+.hna-warn { color: #ff9f5a; }
+.hna-warns { margin: 8px 0; padding: 8px 12px; border-radius: var(--r-sm); border: 1px solid rgba(255,159,90,.35); background: rgba(255,159,90,.08); font-size: 13px; }
+.hna-warns summary { cursor: pointer; font-weight: 600; color: #ff9f5a; }
+.hna-warns ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
+.hna-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.hna-btns .btn { margin: 0; }
