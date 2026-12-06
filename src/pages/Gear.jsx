@@ -22,7 +22,7 @@ function ItemList({ items, openItem }) {
           <ItemIcon item={it} size={40} slot />
           <div className="grow">
             <div style={{ color: RARITY_COLOR[it.rarity] || '#fff', fontWeight: 600 }}>{it.name}</div>
-            <div className="muted tiny">{[it.where, it.reforge && `перековка: ${reforgeName(it.reforge)}`, it.stars ? (it.stars > 5 ? `5★+${it.stars - 5}` : `${it.stars}★`) : null, it.recomb && 'рекомб', it.hpb ? `книги: ${it.hpb}` : null].filter(Boolean).join(' · ')}</div>
+            <div className="muted tiny">{[it.where, it.reforge && `Reforge: ${reforgeName(it.reforge)}`, it.stars ? (it.stars > 5 ? `5★+${it.stars - 5}` : `${it.stars}★`) : null, it.recomb && 'рекомб', it.hpb ? `книги: ${it.hpb}` : null].filter(Boolean).join(' · ')}</div>
           </div>
           {it.value !== undefined && <div className="price" title={it.value > 0 ? '' : 'Цена неизвестна: нет на Bazaar/AH или аукцион ещё сканируется'}>{itemValue(it.value)}</div>}
         </div>
