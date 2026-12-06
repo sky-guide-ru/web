@@ -1542,3 +1542,12 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
   .dc-now { grid-column: 1 / -1; }
   .dc-grid { grid-template-columns: 1fr; }
 }
+/* Вкладка «Новости Hypixel» (pages/HypixelNews.jsx) */
+.news-head .tabs { margin: 8px 0 8px; }
+.hn.hn-live { --news-c: #62d14b; } .hn.hn-alpha { --news-c: #ffd25a; } .hn.hn-shop { --news-c: #60a5fa; }
+.hn-date { margin-left: auto; }
+.hn-lead { margin: 8px 0 0; line-height: 1.55; }
+.hn-more { margin-top: 10px; border-top: 1px solid rgba(255,255,255,.08); padding-top: 8px; }
+.hn-more summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+.hn-more h5 { margin: 12px 0 0; font-size: 14px; }
+.hn-foot { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; margin-top: 10px; }
