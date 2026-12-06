@@ -1562,3 +1562,26 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
 .hna-warns ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
 .hna-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .hna-btns .btn { margin: 0; }
+
+/* Рейтинг: группы категорий, «мои места», «показать ещё» */
+.lb-mine { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r-md); background: rgba(var(--acc-rgb), .08); border: 1px solid rgba(var(--acc-rgb), .22); }
+.lb-mine .chip b { color: var(--gold); margin-right: 2px; }
+.lb-cats { margin: -4px 0 12px; }
+.lb-cats:not(.row-gap) { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.lb-cats select { background: rgba(255,255,255,.06); color: inherit; border: 1px solid var(--card-b); border-radius: var(--r-md); padding: 5px 8px; font: inherit; font-size: 13px; }
+.lb-cats select option { background: #181818; }
+.lb-here { margin-left: 8px; padding: 1px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #1a1405; background: var(--gold); }
+.lb-more { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 12px; }
+.lb-cats .seg { display: inline-flex; border: 1px solid var(--card-b); border-radius: var(--r-md); overflow: hidden; margin-left: auto; }
+.lb-cats .seg button { background: none; border: 0; color: var(--muted); padding: 5px 12px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.lb-cats .seg button.active { background: #2a2a2a; color: var(--text); }
+
+.lb-pick { display: none; }
+@media (max-width: 640px) {
+  .lb-groups, .lb-mine, .lb-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .lb-groups button, .lb-mine > *, .lb-scroll .chip { flex: none; white-space: nowrap; }
+  .lb-cats .lb-chips:not(.lb-scroll) { display: none; }
+  .lb-cats .lb-scroll { display: flex; max-width: 100%; }
+  .lb-pick { display: block; width: 100%; }
+  .lb-cats .seg { margin-left: 0; }
+}
