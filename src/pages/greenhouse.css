@@ -1,4 +1,4 @@
-/* МАКЕТ раздела Greenhouse */
+/* Раздел Greenhouse */
 .gh { display: flex; flex-direction: column; gap: 12px; }
 .gh .tabs { margin-bottom: 0; }
 .gh-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -82,3 +82,11 @@
 .gh-best-r { display: grid; grid-template-columns: minmax(150px, 1.6fr) 60px 90px 80px; gap: 8px; align-items: center; padding: 5px 8px; border-radius: var(--r-sm); background: rgba(255, 255, 255, .04); border: 1px solid transparent; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .gh-best-r.gh-th { background: none; cursor: default; color: var(--muted); font-size: 11px; text-transform: uppercase; }
 .gh-best-r.active { border-color: var(--gold); }
+
+.gh-top { margin-top: 10px; margin-bottom: 0; }
+.gh-demo { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 8px; border-radius: var(--r-sm); border: 1px solid rgba(255, 196, 64, .4); background: rgba(255, 196, 64, .06); max-width: 446px; }
+.gh-plan { padding: 8px 10px; margin-bottom: 10px; border-radius: var(--r-sm); background: rgba(255, 255, 255, .04); }
+.gh-chip-x { border: 0; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.gh-ctl4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gh-row { align-items: center; }
+@media (max-width: 860px) { .gh-ctl4 { grid-template-columns: 1fr 1fr; } }
