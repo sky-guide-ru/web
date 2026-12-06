@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, Stat, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, RARITY_COLOR, RARITY_RU, friendlyError, usePart } from '../api.js';
+import { coins, num, RARITY_COLOR, RARITY_RU, friendlyError, usePart, useApi } from '../api.js';
+import { Section } from '../guides/parts.jsx';
 import { useApp } from '../App.jsx';
 import { Rich } from '../guides/Rich.jsx';
 
@@ -96,6 +97,31 @@ function MoneyField({ label, value, onChange, placeholder }) {
       onFocus={() => { setFocus(true); setText(value && value !== Infinity ? coins(value).replace(/ /g, ' ') : ''); }}
       onBlur={() => setFocus(false)} onKeyDown={e => { if (e.key === 'Enter') e.target.blur(); }}
       onChange={e => { setText(e.target.value); const n = parseCoins(e.target.value); if (!Number.isNaN(n)) onChange(n); }} /></label>
+  );
+}
+
+// Механика под планом: Powers и Tuning у Maxwell, слоты Accessory Bag, правила Accessory Power (блоки собирает сервер)
+const MECH = [
+  ['powers', 'Powers', s => s.news === 'powers' || s.title === 'Стартовые Powers'],
+  ['tuning', 'Tuning Points', s => s.news === 'tuning'],
+  ['slots', 'Слоты сумки', s => s.news === 'slots'],
+  ['rules', 'Как считается Accessory Power', s => s.news === 'ap' || s.title === 'Правила Accessory Power' || s.title === 'Что даёт рост Accessory Power'],
+];
+function AccMechanics() {
+  const { data: g } = useApi('/guides/accessories', []);
+  const [tab, setTab] = useState('powers');
+  if (!g?.sections) return null;
+  const cur = MECH.find(t => t[0] === tab);
+  const list = g.sections.filter(cur[2]);
+  return (
+    <section className="card span-12 acc-mech" data-news="maxwell">
+      <header className="card-head">
+        <div className="tabs acc-tabs">
+          {MECH.map(([k, l]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        </div>
+      </header>
+      {list.map((s, i) => <Section key={tab + i} s={list.length > 1 ? s : { ...s, title: undefined }} />)}
+    </section>
   );
 }
 
@@ -453,9 +479,7 @@ export default function Accessories({ state, sub }) {
         </div>
       </section>
 
-      <Card className="span-12" title="Maxwell" news="maxwell">
-        <div className="muted small"><Rich text="Раздел про силы Maxwell и Stats Tuning появится позже." /></div>
-      </Card>
+      <AccMechanics />
     </div>
   );
 }
