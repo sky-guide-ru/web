@@ -52,12 +52,24 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
   });
   const rel = e => { const r = box.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 
-  // колёсико: в большом окне всегда, в строке — с Ctrl или когда схема уже приближена (иначе страница перестала бы листаться)
+  // Колёсико и тачпад. Щипок на тачпаде приходит колёсиком с Ctrl (в Safari — событиями gesture*), прокрутка двумя пальцами —
+  // колёсиком с мелким шагом и сдвигом вбок: она двигает схему. В строке без Ctrl нетронутая схема страницу листать не мешает.
   useEffect(() => {
     const el = box.current; if (!el) return undefined;
-    const onWheel = e => { if (!big && !e.ctrlKey && viewRef.current.k === 1) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1.25 : 0.8, rel(e)); };
+    const pan = (dx, dy) => setView(v => { const r = el.getBoundingClientRect(), half = 0.5 / v.k; return { ...v, cx: clamp(v.cx + dx / r.width / v.k, half, 1 - half), cy: clamp(v.cy + dy / r.height / v.k, half, 1 - half) }; });
+    const onWheel = e => {
+      if (e.ctrlKey) { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY, -30, 30) * 0.012), rel(e)); return; }
+      if (!big && viewRef.current.k === 1) return;
+      e.preventDefault();
+      const pad = e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40); // тачпад: мелкий шаг или сдвиг вбок
+      if (pad) pan(e.deltaX, e.deltaY); else zoom(e.deltaY < 0 ? 1.25 : 0.8, rel(e));
+    };
+    let k0 = 1;
+    const onGestureStart = e => { e.preventDefault(); k0 = viewRef.current.k; };
+    const onGesture = e => { e.preventDefault(); if (e.scale > 0) zoom((k0 * e.scale) / viewRef.current.k, rel(e)); };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    el.addEventListener('gesturestart', onGestureStart); el.addEventListener('gesturechange', onGesture); el.addEventListener('gestureend', onGesture);
+    return () => { el.removeEventListener('wheel', onWheel); el.removeEventListener('gesturestart', onGestureStart); el.removeEventListener('gesturechange', onGesture); el.removeEventListener('gestureend', onGesture); };
   }, [big, !!m]);
 
   if (!m) return null;
