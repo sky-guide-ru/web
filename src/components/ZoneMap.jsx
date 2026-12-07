@@ -23,6 +23,10 @@ function useMapData(path) {
 
 const dots = pts => { let s = ''; for (let i = 0; i < pts.length; i += 2) s += `M${pts[i]} ${pts[i + 1]}h0`; return s; };
 const xyz = c => [c.x, c.y, c.z].map(n => String(n).replace('-', '−')).join(' ');
+// Снимок острова сверху под схемой: box — [minX, minZ, maxX, maxZ] в блоках игры. Рендеры мода SkyGuide (DeDiamondPro), CC BY-NC-SA 4.0
+const BACKDROP = {
+  crimson_isle: { src: '/maps/crimson_isle.webp', box: [-772, -1180, 51, -357], credit: 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', href: 'https://github.com/DeDiamondPro/SkyGuide' },
+};
 const BIG = 150; // зоны крупнее подписываются всегда
 const MAXK = 8;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -74,6 +78,7 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
   }, [big, !!m]);
 
   if (!m) return null;
+  const bg = BACKDROP[island] || null;
   const pad = 44, [x0, z0, x1, z1] = m.box;
   const w = x1 - x0 + pad * 2, h = z1 - z0 + pad * 2 + 40; // снизу запас под подпись warp
   const vw = w / view.k, vh = h / view.k, vx = x0 - pad + view.cx * w - vw / 2, vz = z0 - pad + view.cy * h - vh / 2;
@@ -116,11 +121,12 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
   };
 
   return (
-    <figure className={`zm${big ? ' big' : ''}`}>
+    <figure className={`zm${big ? ' big' : ''}${bg ? ' photo' : ''}`}>
       <div ref={box} className={`zm-box${view.k > 1 ? ' zoomed' : ''}`} style={{ aspectRatio: `${w} / ${h}`, ...(big ? { width: `min(100%, ${(72 * w / h).toFixed(1)}vh)` } : {}) }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }}>
         <svg viewBox={`${vx} ${vz} ${vw} ${vh}`} aria-hidden="true">
-          {m.zones.filter(z => !hot.has(z.name)).map(z => <path key={z.name || '-'} className="zm-dots" d={dots(z.pts)} />)}
+          {bg && <image href={bg.src} x={bg.box[0]} y={bg.box[1]} width={bg.box[2] - bg.box[0]} height={bg.box[3] - bg.box[1]} preserveAspectRatio="none" />}
+          {!bg && m.zones.filter(z => !hot.has(z.name)).map(z => <path key={z.name || '-'} className="zm-dots" d={dots(z.pts)} />)}
           {m.zones.filter(z => hot.has(z.name)).map(z => <path key={z.name} className="zm-dots hot" d={dots(z.pts)} />)}
           {route?.pts?.length > 1 && <polyline className="zm-route" points={route.pts.map(p => p.join(',')).join(' ')} />}
         </svg>
@@ -155,7 +161,8 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
         </div>
       )}
       <figcaption className="muted tiny">
-        <span className="zm-key hot" /> зона ловли{coords.length > 0 && <> · <span className="zm-key pin" /> {coords[0].kind === 'geyser' ? 'точки гейзера' : 'точка ловли'}</>}{route && <> · <span className="zm-key way" /> путь</>} · север сверху. Точки на схеме — тропы острова, а не рельеф: путь показывает направление, в игре он не проверялся.
+        <span className="zm-key hot" /> зона ловли{coords.length > 0 && <> · <span className="zm-key pin" /> {coords[0].kind === 'geyser' ? 'точки гейзера' : 'точка ловли'}</>}{route && <> · <span className="zm-key way" /> путь</>} · север сверху. {bg ? 'Золотые точки — тропы зоны ловли' : 'Точки на схеме — тропы острова, а не рельеф'}: путь показывает направление, в игре он не проверялся.
+        {bg && <> Снимок острова: <a className="link" href={bg.href} target="_blank" rel="noreferrer">{bg.credit}</a>.</>}
       </figcaption>
       {wide && createPortal(<div className="modal-bg" onClick={e => { e.stopPropagation(); setWide(false); }}>
         <div className="modal card zm-modal" role="dialog" aria-modal="true" aria-label={title || 'Схема острова'} onClick={e => e.stopPropagation()}>

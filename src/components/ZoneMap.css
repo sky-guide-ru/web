@@ -39,3 +39,9 @@
 .zm-pin.on { background: var(--green); box-shadow: 0 0 0 3px rgba(0, 0, 0, .8), 0 0 0 5px var(--green); z-index: 3; }
 .zm-pin.sm.on { box-shadow: 0 0 0 2px rgba(0, 0, 0, .8), 0 0 0 4px var(--green); }
 .zm-pin.sm b { top: 14px; }
+/* со снимком острова под схемой */
+.zm.photo .zm-box { background: #050505; }
+.zm.photo .zm-box svg image { opacity: .82; image-rendering: auto; }
+.zm.photo .zm-dots.hot { stroke-width: 3.5; opacity: .85; }
+.zm.photo .zm-label { color: #e6e6e6; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 0 6px #000; }
+.zm.photo .zm-route { stroke-width: 4; filter: drop-shadow(0 0 2px #000); }
