@@ -215,10 +215,15 @@ export function useLiveState() {
   const [offline, setOffline] = useState(false);
   const quick = useRef({});
   const startTries = useRef(0);
+  // «Нет связи» пишем только после подтверждённого сбоя: один неудачный запрос (сервер перезапускается, моргнула сеть)
+  // перепроверяем через 3 с, а до ответа шапка остаётся в «Загрузка…» или с прежними данными
+  const fails = useRef(0), busy = useRef(false), again = useRef(null);
   const load = useCallback(() => {
     const asked = viewKey(getView());
+    busy.current = true;
     return api('/state')
       .then(async s => {
+        fails.current = 0;
         if (asked !== viewKey(getView())) return; // пока грузилось, переключились на другого игрока
         if (s.errorCode === 'PASSIVE') return; // вкладка в фоне, профиль ещё не загружен: спросим, когда её откроют
         if (s.member?.profileId) await prepareAccount(s, asked);
@@ -240,8 +245,14 @@ export function useLiveState() {
           if ((quick.current[asked] || 0) < 2) { quick.current[asked] = (quick.current[asked] || 0) + 1; setTimeout(() => { if (viewKey(getView()) === asked) load(); }, 5000); }
         } else quick.current[asked] = 0;
       })
-      .catch(() => setOffline(true));
+      .catch(() => {
+        if (++fails.current >= 2) return setOffline(true);
+        clearTimeout(again.current);
+        again.current = setTimeout(() => load(), 3000);
+      })
+      .finally(() => { busy.current = false; });
   }, []);
+  useEffect(() => () => clearTimeout(again.current), []);
   // Переключили игрока: сразу убираем старый профиль, чтобы не показать чужие данные под новым ником
   const first = useRef(true);
   useEffect(() => {
@@ -260,7 +271,8 @@ export function useLiveState() {
       // Новая сборка сайта на сервере → загрузится при переходе в другой раздел (update.js)
       es.addEventListener('hello', e => { try { onBuild(JSON.parse(e.data).build); } catch { /* старый сервер */ } });
       es.onerror = () => {
-        setOffline(true);
+        // Обрыв потока — ещё не «нет связи»: спрашиваем /api/state, и только его сбой включает плашку
+        if (!busy.current && !fails.current) load();
         // Пока сервер перезапускается, прокси отвечает ошибкой (502), и браузер закрывает поток насовсем:
         // ни живых событий, ни «Подключаюсь…» → «Live» до перезагрузки вкладки. Открываем поток заново сами
         if (es.readyState === 2 && !retry) retry = setTimeout(() => { retry = null; connect(); }, Math.min(30_000, 2000 * 2 ** tries++));
