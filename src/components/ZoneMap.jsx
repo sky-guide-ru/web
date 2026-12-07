@@ -59,7 +59,8 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
     const pan = (dx, dy) => setView(v => { const r = el.getBoundingClientRect(), half = 0.5 / v.k; return { ...v, cx: clamp(v.cx + dx / r.width / v.k, half, 1 - half), cy: clamp(v.cy + dy / r.height / v.k, half, 1 - half) }; });
     const onWheel = e => {
       if (e.ctrlKey) { e.preventDefault(); zoom(Math.exp(-clamp(e.deltaY, -30, 30) * 0.012), rel(e)); return; }
-      if (!big && viewRef.current.k === 1) return;
+      // жест вбок над схемой браузеру не отдаём: иначе Mac листает историю «назад/вперёд»
+      if (!big && viewRef.current.k === 1) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault(); return; }
       e.preventDefault();
       const pad = e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40); // тачпад: мелкий шаг или сдвиг вбок
       if (pad) pan(e.deltaX, e.deltaY); else zoom(e.deltaY < 0 ? 1.25 : 0.8, rel(e));

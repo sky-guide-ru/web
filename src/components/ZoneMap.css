@@ -1,6 +1,6 @@
 /* Схема острова сверху (ZoneMap.jsx) */
 .zm { margin: 10px 0 0; }
-.zm-box { position: relative; width: 100%; background: #0e0e0e; border: 1px solid var(--card-b); border-radius: var(--r-md); overflow: hidden; touch-action: pan-y; user-select: none; cursor: crosshair; }
+.zm-box { position: relative; width: 100%; background: #0e0e0e; border: 1px solid var(--card-b); border-radius: var(--r-md); overflow: hidden; touch-action: pan-y; overscroll-behavior: contain; user-select: none; cursor: crosshair; }
 .zm-box.zoomed, .zm.big .zm-box { touch-action: none; }
 .zm-box.zoomed { cursor: grab; }
 .zm-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
