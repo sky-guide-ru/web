@@ -6,6 +6,13 @@ import { EN } from '../i18n.js';
 import { num } from '../api.js';
 import crimsonLow from '../assets/maps/crimson_isle-low.webp';
 import crimsonHigh from '../assets/maps/crimson_isle.webp';
+import hubLow from '../assets/maps/hub-low.webp';
+import hubHigh from '../assets/maps/hub.webp';
+import spidersMap from '../assets/maps/combat_1.webp';
+import farmingMap from '../assets/maps/farming_1.webp';
+import dwarvenLow from '../assets/maps/mining_3-low.webp';
+import dwarvenHigh from '../assets/maps/mining_3.webp';
+import winterMap from '../assets/maps/winter.webp';
 import './ZoneMap.css';
 
 const cache = new Map();
@@ -27,8 +34,15 @@ function useMapData(path) {
 const dots = pts => { let s = ''; for (let i = 0; i < pts.length; i += 2) s += `M${pts[i]} ${pts[i + 1]}h0`; return s; };
 const xyz = c => [c.x, c.y, c.z].map(n => String(n).replace('-', '−')).join(' ');
 // Снимок острова сверху под схемой: box — [minX, minZ, maxX, maxZ] в блоках игры. Рендеры мода SkyGuide (DeDiamondPro), CC BY-NC-SA 4.0
+const CREDIT = 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', HREF = 'https://github.com/DeDiamondPro/SkyGuide';
+// Острова — id как в NEU. Ставим только снимки, сверенные с нынешними тропами (The Park и Rift в моде устарели — их нет).
 const BACKDROP = {
-  crimson_isle: { src: crimsonLow, hi: crimsonHigh, box: [-772, -1180, 51, -357], credit: 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', href: 'https://github.com/DeDiamondPro/SkyGuide' },
+  hub: { src: hubLow, hi: hubHigh, box: [-298, -258, 201, 241], credit: CREDIT, href: HREF },
+  combat_1: { src: spidersMap, box: [-408, -408, -106, -106], credit: CREDIT, href: HREF },
+  farming_1: { src: farmingMap, box: [82, -618, 400, -194], credit: CREDIT, href: HREF },
+  mining_3: { src: dwarvenLow, hi: dwarvenHigh, box: [-250, -186, 249, 313], credit: CREDIT, href: HREF },
+  winter: { src: winterMap, box: [-140, -114, 125, 132], credit: CREDIT, href: HREF },
+  crimson_isle: { src: crimsonLow, hi: crimsonHigh, box: [-772, -1180, 51, -357], credit: CREDIT, href: HREF },
 };
 const BIG = 150; // зоны крупнее подписываются всегда
 const MAXK = 8;
@@ -38,7 +52,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * Схема: zones — названия зон ловли, coords — [{ x, y, z, kind }]. Пока схема не пришла (или её нет) — ничего.
  * Старт маршрута: warp, откуда ближе (по умолчанию), другой warp или нажатие на схему. big — схема в большом окне.
  */
-export function ZoneMap({ island, zones = [], coords = [], big = false, title = '', init = null }) {
+// words — подписи под схемой: pin (что за метка), pick (заголовок выбора точки), zone (что подсвечено) — по умолчанию про ловлю.
+// marks — много мелких меток без маршрута: [{ x, z, name, href?, dim? }] (NPC острова, Fairy Souls).
+export const NPC_WORDS = { pin: 'NPC', pick: 'Где стоит', zone: '' };
+/** Есть ли у острова снимок: карту вне вики показываем только там, где он есть */
+export const hasBackdrop = island => !!BACKDROP[island];
+const FISH = { pin: 'точка ловли', pick: 'Где ловить', zone: 'зона ловли' };
+export function ZoneMap({ island, zones = [], coords = [], marks = [], words = FISH, big = false, title = '', init = null, onMark = null }) {
   const m = useMapData(island);
   const [start, setStart] = useState(init?.start || null); // null — ближайший warp; { name, x, y, z } — warp; { x, z } — точка на схеме
   const [view, setView] = useState({ k: 1, cx: 0.5, cy: 0.5 }); // масштаб и середина окна в долях схемы
@@ -94,8 +114,9 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
 
   if (!m) return null;
   const bg = BACKDROP[island] || null;
-  const pad = 44, [x0, z0, x1, z1] = m.box;
-  const w = x1 - x0 + pad * 2, h = z1 - z0 + pad * 2 + 40; // снизу запас под подпись warp
+  // рамка — тропы и снимок целиком: снимок шире троп, обрезать его нельзя
+  const pad = bg ? 12 : 44, [x0, z0, x1, z1] = bg ? [Math.min(m.box[0], bg.box[0]), Math.min(m.box[1], bg.box[1]), Math.max(m.box[2], bg.box[2]), Math.max(m.box[3], bg.box[3])] : m.box;
+  const w = x1 - x0 + pad * 2, h = z1 - z0 + pad * 2 + (bg ? 0 : 40); // снизу запас под подпись warp
   const vw = w / view.k, vh = h / view.k, vx = x0 - pad + view.cx * w - vw / 2, vz = z0 - pad + view.cy * h - vh / 2;
   const left = x => `${((x - vx) / vw) * 100}%`, top = z => `${((z - vz) / vh) * 100}%`;
   const hot = new Set(zones);
@@ -155,6 +176,9 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
           <button type="button" key={i} className={`zm-pin${coords.length > 2 ? ' sm' : ''}${coords.length > 1 && c === to ? ' on' : ''}`} style={{ left: left(c.x), top: top(c.z) }}
             title={xyz(c)} aria-label={xyz(c)} onClick={() => setDest(i)}>{(coords.length <= 2 || c === to) && <b>{xyz(c)}</b>}</button>
         ))}
+        {marks.map((k, i) => (k.href
+          ? <a key={i} className={`zm-mark${k.dim ? ' dim' : ''}`} style={{ left: left(k.x), top: top(k.z) }} href={k.href} title={k.name} aria-label={k.name}>{view.k >= 2.5 && k.label && <b>{k.label}</b>}</a>
+          : <button type="button" key={i} className={`zm-mark${k.dim ? ' dim' : ''}`} style={{ left: left(k.x), top: top(k.z) }} title={k.name} aria-label={k.name} onClick={() => onMark?.(k)}>{view.k >= 2.5 && k.label && <b>{k.label}</b>}</button>))}
         <div className="zm-tools">
           <button type="button" onClick={() => zoom(1.6)} disabled={view.k >= MAXK} aria-label="Приблизить" title="Приблизить">+</button>
           <button type="button" onClick={() => zoom(1 / 1.6)} disabled={view.k <= 1} aria-label="Отдалить" title="Отдалить">−</button>
@@ -163,7 +187,7 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
       </div>
       {coords.length > 1 && coords.length <= 4 && (
         <div className="zm-from">
-          <span className="muted small">Где ловить</span>
+          <span className="muted small">{words.pick}</span>
           {coords.map((c, i) => <button type="button" key={i} className={`zm-chip${c === to ? ' on' : ''}`} onClick={() => setDest(i)}>{c.zone && coords.some(o => o.zone !== c.zone) ? c.zone : xyz(c)}</button>)}
         </div>
       )}
@@ -177,14 +201,14 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
         </div>
       )}
       <figcaption className="muted tiny">
-        <span className="zm-key hot" /> зона ловли{coords.length > 0 && <> · <span className="zm-key pin" /> {coords[0].kind === 'geyser' ? 'точки гейзера' : 'точка ловли'}</>}{route && <> · <span className="zm-key way" /> путь</>} · север сверху. {bg ? 'Зелёная линия идёт по тропам острова' : 'Точки на схеме — тропы острова, а не рельеф'}: путь показывает направление, в игре он не проверялся.
+        {zones.length > 0 && <><span className="zm-key hot" /> {words.zone} · </>}{coords.length > 0 && <><span className="zm-key pin" /> {coords[0].kind === 'geyser' ? 'точки гейзера' : words.pin} · </>}{marks.length > 0 && words.mark && <><span className="zm-key mark" /> {words.mark} · </>}{route && <><span className="zm-key way" /> путь · </>}север сверху. {(route || !bg) && <>{bg ? 'Зелёная линия идёт по тропам острова' : 'Точки на схеме — тропы острова, а не рельеф'}: путь показывает направление, в игре он не проверялся.</>}
         {bg && <> Снимок острова: <a className="link" href={bg.href} target="_blank" rel="noreferrer">{bg.credit}</a>.</>}
       </figcaption>
       {wide && createPortal(<div className="modal-bg" onClick={e => { e.stopPropagation(); setWide(false); }}>
         <div className="modal card zm-modal" role="dialog" aria-modal="true" aria-label={title || 'Схема острова'} onClick={e => e.stopPropagation()}>
           <button className="x-btn modal-x" onClick={() => setWide(false)} aria-label="Закрыть">×</button>
           <h3 className="zm-h">{title || 'Схема острова'}</h3>
-          <ZoneMap island={island} zones={zones} coords={coords} big init={{ start, dest }} />
+          <ZoneMap island={island} zones={zones} coords={coords} marks={marks} words={words} onMark={onMark} big init={{ start, dest }} />
         </div>
       </div>, document.body)}
     </figure>
