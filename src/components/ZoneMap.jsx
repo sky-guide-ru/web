@@ -4,9 +4,19 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EN } from '../i18n.js';
 import { num } from '../api.js';
+import crimsonLow from '../assets/maps/crimson_isle-low.webp';
+import crimsonHigh from '../assets/maps/crimson_isle.webp';
+import hubLow from '../assets/maps/hub-low.webp';
+import hubHigh from '../assets/maps/hub.webp';
+import spidersMap from '../assets/maps/combat_1.webp';
+import farmingMap from '../assets/maps/farming_1.webp';
+import dwarvenLow from '../assets/maps/mining_3-low.webp';
+import dwarvenHigh from '../assets/maps/mining_3.webp';
+import winterMap from '../assets/maps/winter.webp';
 import './ZoneMap.css';
 
 const cache = new Map();
+const sharp = new Set(); // чёткие снимки, которые браузер уже загрузил
 /** GET /v1/wiki/maps/… с кэшем на сессию; path null — ничего не грузим */
 function useMapData(path) {
   const [st, setSt] = useState(() => ({ path, data: cache.get(path) || null }));
@@ -24,9 +34,15 @@ function useMapData(path) {
 const dots = pts => { let s = ''; for (let i = 0; i < pts.length; i += 2) s += `M${pts[i]} ${pts[i + 1]}h0`; return s; };
 const xyz = c => [c.x, c.y, c.z].map(n => String(n).replace('-', '−')).join(' ');
 // Снимок острова сверху под схемой: box — [minX, minZ, maxX, maxZ] в блоках игры. Рендеры мода SkyGuide (DeDiamondPro), CC BY-NC-SA 4.0
+const CREDIT = 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', HREF = 'https://github.com/DeDiamondPro/SkyGuide';
+// Острова — id как в NEU. Ставим только снимки, сверенные с нынешними тропами (The Park и Rift в моде устарели — их нет).
 const BACKDROP = {
-  hub: { src: '/maps/hub.webp', box: [-298, -258, 201, 241], credit: 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', href: 'https://github.com/DeDiamondPro/SkyGuide' },
-  crimson_isle: { src: '/maps/crimson_isle.webp', box: [-772, -1180, 51, -357], credit: 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', href: 'https://github.com/DeDiamondPro/SkyGuide' },
+  hub: { src: hubLow, hi: hubHigh, box: [-298, -258, 201, 241], credit: CREDIT, href: HREF },
+  combat_1: { src: spidersMap, box: [-408, -408, -106, -106], credit: CREDIT, href: HREF },
+  farming_1: { src: farmingMap, box: [82, -618, 400, -194], credit: CREDIT, href: HREF },
+  mining_3: { src: dwarvenLow, hi: dwarvenHigh, box: [-250, -186, 249, 313], credit: CREDIT, href: HREF },
+  winter: { src: winterMap, box: [-140, -114, 125, 132], credit: CREDIT, href: HREF },
+  crimson_isle: { src: crimsonLow, hi: crimsonHigh, box: [-772, -1180, 51, -357], credit: CREDIT, href: HREF },
 };
 const BIG = 150; // зоны крупнее подписываются всегда
 const MAXK = 8;
@@ -38,6 +54,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  */
 // words — подписи под схемой: pin (что за метка), pick (заголовок выбора точки), zone (что подсвечено) — по умолчанию про ловлю.
 // marks — много мелких меток без маршрута: [{ x, z, name, href?, dim? }] (NPC острова, Fairy Souls).
+export const NPC_WORDS = { pin: 'NPC', pick: 'Где стоит', zone: '' };
+/** Есть ли у острова снимок: карту вне вики показываем только там, где он есть */
+export const hasBackdrop = island => !!BACKDROP[island];
 const FISH = { pin: 'точка ловли', pick: 'Где ловить', zone: 'зона ловли' };
 export function ZoneMap({ island, zones = [], coords = [], marks = [], words = FISH, big = false, title = '', init = null, onMark = null }) {
   const m = useMapData(island);
@@ -45,6 +64,16 @@ export function ZoneMap({ island, zones = [], coords = [], marks = [], words = F
   const [view, setView] = useState({ k: 1, cx: 0.5, cy: 0.5 }); // масштаб и середина окна в долях схемы
   const [wide, setWide] = useState(false);
   const [dest, setDest] = useState(init?.dest || 0); // какая из точек ловли — цель маршрута
+  // Чёткий снимок тяжёлый: сразу грузим лёгкий, чёткий — только при приближении или в большом окне, и кладём поверх, когда он готов
+  const hiSrc = BACKDROP[island]?.hi, needHi = !!hiSrc && (big || view.k > 1.4);
+  const [hi, setHi] = useState(() => !!hiSrc && sharp.has(hiSrc));
+  useEffect(() => {
+    if (!needHi || sharp.has(hiSrc)) return undefined;
+    let on = true; const im = new Image();
+    im.onload = () => { sharp.add(hiSrc); if (on) setHi(true); };
+    im.src = hiSrc;
+    return () => { on = false; };
+  }, [needHi, hiSrc]);
   const box = useRef(null), drag = useRef(null), viewRef = useRef(view);
   viewRef.current = view;
   const to = coords[dest] || coords[0] || null;
@@ -61,7 +90,7 @@ export function ZoneMap({ island, zones = [], coords = [], marks = [], words = F
   const rel = e => { const r = box.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 
   // Колёсико и тачпад. Щипок на тачпаде приходит колёсиком с Ctrl (в Safari — событиями gesture*), прокрутка двумя пальцами —
-  // колёсиком с мелким шагом и сдвигом вбок: она двигает схему. В строке без Ctrl нетронутая схема страницу листать не мешает.
+  // колёсиком с мелким шагом: вверх-вниз приближает, как колёсико мыши, вбок двигает схему. В строке без Ctrl нетронутая схема страницу листать не мешает.
   useEffect(() => {
     const el = box.current; if (!el) return undefined;
     const pan = (dx, dy) => setView(v => { const r = el.getBoundingClientRect(), half = 0.5 / v.k; return { ...v, cx: clamp(v.cx + dx / r.width / v.k, half, 1 - half), cy: clamp(v.cy + dy / r.height / v.k, half, 1 - half) }; });
@@ -70,8 +99,10 @@ export function ZoneMap({ island, zones = [], coords = [], marks = [], words = F
       // жест вбок над схемой браузеру не отдаём: иначе Mac листает историю «назад/вперёд»
       if (!big && viewRef.current.k === 1) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault(); return; }
       e.preventDefault();
-      const pad = e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40); // тачпад: мелкий шаг или сдвиг вбок
-      if (pad) pan(e.deltaX, e.deltaY); else zoom(e.deltaY < 0 ? 1.25 : 0.8, rel(e));
+      // вертикальная прокрутка всегда приближает (мышь и тачпад неразличимы: мышь на Mac тоже шлёт мелкий шаг); вбок — двигает
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { pan(e.deltaX, 0); return; }
+      const dy = e.deltaMode === 0 ? e.deltaY : e.deltaY * 33;
+      zoom(Math.exp(-clamp(dy, -60, 60) * 0.004), rel(e));
     };
     let k0 = 1;
     const onGestureStart = e => { e.preventDefault(); k0 = viewRef.current.k; };
@@ -83,8 +114,9 @@ export function ZoneMap({ island, zones = [], coords = [], marks = [], words = F
 
   if (!m) return null;
   const bg = BACKDROP[island] || null;
-  const pad = 44, [x0, z0, x1, z1] = m.box;
-  const w = x1 - x0 + pad * 2, h = z1 - z0 + pad * 2 + 40; // снизу запас под подпись warp
+  // рамка — тропы и снимок целиком: снимок шире троп, обрезать его нельзя
+  const pad = bg ? 12 : 44, [x0, z0, x1, z1] = bg ? [Math.min(m.box[0], bg.box[0]), Math.min(m.box[1], bg.box[1]), Math.max(m.box[2], bg.box[2]), Math.max(m.box[3], bg.box[3])] : m.box;
+  const w = x1 - x0 + pad * 2, h = z1 - z0 + pad * 2 + (bg ? 0 : 40); // снизу запас под подпись warp
   const vw = w / view.k, vh = h / view.k, vx = x0 - pad + view.cx * w - vw / 2, vz = z0 - pad + view.cy * h - vh / 2;
   const left = x => `${((x - vx) / vw) * 100}%`, top = z => `${((z - vz) / vh) * 100}%`;
   const hot = new Set(zones);
@@ -130,6 +162,7 @@ export function ZoneMap({ island, zones = [], coords = [], marks = [], words = F
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }}>
         <svg viewBox={`${vx} ${vz} ${vw} ${vh}`} aria-hidden="true">
           {bg && <image href={bg.src} x={bg.box[0]} y={bg.box[1]} width={bg.box[2] - bg.box[0]} height={bg.box[3] - bg.box[1]} preserveAspectRatio="none" />}
+          {bg && hi && <image href={bg.hi} x={bg.box[0]} y={bg.box[1]} width={bg.box[2] - bg.box[0]} height={bg.box[3] - bg.box[1]} preserveAspectRatio="none" />}
           {!bg && m.zones.filter(z => !hot.has(z.name)).map(z => <path key={z.name || '-'} className="zm-dots" d={dots(z.pts)} />)}
           {!bg && m.zones.filter(z => hot.has(z.name)).map(z => <path key={z.name} className="zm-dots hot" d={dots(z.pts)} />)}
           {route?.pts?.length > 1 && <polyline className="zm-route" points={route.pts.map(p => p.join(',')).join(' ')} />}

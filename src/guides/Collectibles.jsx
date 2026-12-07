@@ -1,5 +1,3 @@
-import { ZoneMap } from '../components/ZoneMap.jsx';
-const SOUL_WORDS = { mark: 'душа', zone: '' };
 import { fairyWithMarks } from '../manualMarks.js';
 import { AccountNotice } from '../components/AccountNotice.jsx';
 // Гайд «Души и коллекции»: Fairy Souls по островам с маршрутом и отметками, контакты Abiphone,
@@ -9,6 +7,7 @@ import { useProfileStore, me } from '../api.js';
 import { Card, Progress } from '../components/ui.jsx';
 import { GuideHero, NextSteps, Section } from './parts.jsx';
 import { Rich } from './Rich.jsx';
+import { ZoneMap, hasBackdrop } from '../components/ZoneMap.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { Ico, Px } from '../components/Icons.jsx';
 
@@ -90,8 +89,8 @@ function Fairy({ f, onMark, busy, readOnly }) {
               <button className="chip" disabled={busy} onClick={() => onMark(leftHere, true)} title="Если на этом острове ты собрал всё">Отметить весь остров</button>
             )}
           </div>
-          <ZoneMap island={isl.id} words={SOUL_WORDS} title={`Fairy Souls: ${isl.name}`}
-            marks={list.map(s => ({ x: s.x, z: s.z, name: `Душа №${s.n}: ${s.x} ${s.y} ${s.z}`, label: `№${s.n}`, dim: s.status === 'found' }))} />
+          {hasBackdrop(isl.id) && list.length > 0 && <ZoneMap island={isl.id} words={SOUL_WORDS} title={`Fairy Souls: ${isl.name}`}
+            marks={list.map(s => ({ x: s.x, z: s.z, name: `Душа №${s.n}: ${s.x} ${s.y} ${s.z}`, label: `№${s.n}`, dim: s.status === 'found' }))} />}
           {list.length ? (
             <div className="rift-soul-grid">
               {list.map(s => (
@@ -166,6 +165,7 @@ function PhoneGrid({ list: all }) {
 }
 
 /** Контакты Abiphone. compact — для карточки телефона: сетка голов, подробности по нажатию. */
+const SOUL_WORDS = { mark: 'душа', zone: '' };
 export function AbiphoneContacts({ a, compact = false }) {
   const [show, setShow] = useState(compact ? 'all' : 'left');
   const list = (a.contacts || []).filter(c => show === 'all' || (show === 'left' ? c.status !== 'have' : c.status === 'have'));
