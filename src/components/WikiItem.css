@@ -62,3 +62,4 @@
 .wk-chain .wk-best { margin-top: 0; color: var(--green); }
 .wk-chain-sum { font-size: var(--fs-md); font-weight: 700; color: var(--gold); background: #262626; border-radius: var(--r-sm); padding: 8px 12px; }
 .wk-chain-sum > div + div { margin-top: 4px; }
+.wk-guide { display: inline-block; margin-top: 8px; }
