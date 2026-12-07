@@ -8,6 +8,7 @@ import { EN } from '../i18n.js';
 import { priceCoins } from './PriceDuo.jsx';
 import { withMe } from './WikiMe.jsx';
 import { openNewsLink } from '../newsLinks.jsx';
+import { ZoneMap } from './ZoneMap.jsx';
 import './WikiItem.css';
 
 const cache = new Map();
@@ -228,6 +229,7 @@ function Way({ w, open, bare = false }) {
     {w.coords?.length > 0 && <div className="wk-up wk-coords"><span className="muted small">{w.coords[0].kind === 'geyser' ? 'Гейзер, x y z' : 'Координаты, x y z'}</span>
       {w.coords.map((c, i) => <span className="wk-xyz" key={i} title={c.zone || undefined}>{[c.x, c.y, c.z].map(n => String(n).replace('-', '−')).join(' ')}
         {c.kind === 'zone' ? <small> метка зоны</small> : w.zones?.length > 1 && c.zone && <small> {c.zone}</small>}</span>)}</div>}
+    {w.map && <ZoneMap island={w.map} zones={w.zones} coords={w.coords} />}
     {w.bait && <div className="wk-up"><span className="muted small">Наживка</span><Inputs list={[w.bait]} open={open} /></div>}
     {w.inputs?.length > 0 && <Inputs list={w.inputs} open={open} />}{(w.chance != null || w.chanceText) && <Chance w={w} unit={w.kind === 'fishing' ? 'за улов' : undefined} />}
     {w.guide && <a className="link small wk-guide" href={`#/${w.guide.path}`} onClick={e => { e.preventDefault(); goGuide(w.guide); }}><Rich text={`${w.guide.label} →`} /></a>}</div>;

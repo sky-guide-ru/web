@@ -1,0 +1,41 @@
+/* Схема острова сверху (ZoneMap.jsx) */
+.zm { margin: 10px 0 0; }
+.zm-box { position: relative; width: 100%; background: #0e0e0e; border: 1px solid var(--card-b); border-radius: var(--r-md); overflow: hidden; touch-action: pan-y; user-select: none; cursor: crosshair; }
+.zm-box.zoomed, .zm.big .zm-box { touch-action: none; }
+.zm-box.zoomed { cursor: grab; }
+.zm-box svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.zm-dots { fill: none; stroke: #3a3a3a; stroke-width: 4.5; stroke-linecap: round; }
+.zm-dots.hot { stroke: var(--gold); stroke-width: 5.5; opacity: .9; }
+.zm-route { fill: none; stroke: var(--green); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.zm-label, .zm-warp, .zm-pin { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; }
+.zm-label { font-size: var(--fs-xs); color: var(--muted); text-shadow: 0 0 4px #0e0e0e, 0 0 4px #0e0e0e; }
+.zm-label.hot { font-size: var(--fs-md); font-weight: 700; color: #fff; text-shadow: 0 0 5px #000, 0 0 5px #000, 0 0 5px #000; z-index: 1; }
+.zm-warp { font-size: var(--fs-2xs); color: var(--muted); transform: translate(-50%, -4px); text-shadow: 0 0 4px #0e0e0e, 0 0 4px #0e0e0e; }
+.zm-warp::before { content: ''; display: block; width: 7px; height: 7px; margin: 0 auto 2px; background: var(--muted); border-radius: 1px; }
+.zm-warp.on { color: var(--green); font-weight: 700; font-size: var(--fs-xs); z-index: 2; }
+.zm-warp.on::before { background: var(--green); box-shadow: 0 0 0 2px #000; }
+.zm-pin { width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(0, 0, 0, .75), 0 0 0 5px #fff; z-index: 2; }
+.zm-pin b { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; color: #fff; background: rgba(0, 0, 0, .8); border-radius: var(--r-xs); padding: 1px 6px; }
+.zm-pin.sm { width: 7px; height: 7px; box-shadow: 0 0 0 2px rgba(0, 0, 0, .8), 0 0 0 3px #fff; }
+.zm-tools { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
+.zm-tools button { width: 32px; height: 32px; border-radius: var(--r-sm); border: 1px solid var(--line2); background: rgba(20, 20, 20, .92); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
+.zm-tools button:hover:not(:disabled) { background: #262626; }
+.zm-tools button:disabled { opacity: .35; cursor: default; }
+.zm-from { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.zm-chip { font: inherit; font-size: var(--fs-md); font-weight: 600; color: var(--text); background: #262626; border: 0; border-radius: var(--r-sm); padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+.zm-chip.on { background: var(--green); color: var(--on-accent); }
+.zm-len { margin-left: auto; font-size: var(--fs-md); white-space: nowrap; }
+.zm figcaption { margin-top: 6px; }
+.zm-key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: baseline; }
+.zm-key.hot { background: var(--gold); }
+.zm-key.pin { background: #fff; box-shadow: 0 0 0 1px #000, 0 0 0 2px #fff; margin: 0 2px; }
+.zm-key.way { width: 14px; height: 3px; border-radius: 2px; background: var(--green); vertical-align: middle; }
+.zm-btn { margin-top: 8px; }
+.zm-modal { width: min(980px, 96vw); }
+.zm-modal .zm-box { margin: 0 auto; }
+.zm-h { margin: 0 0 4px; }
+.wk-way1 .zm { max-width: 560px; }
+.zm-pin { padding: 0; border: 0; pointer-events: auto; cursor: pointer; }
+.zm-pin.on { background: var(--green); box-shadow: 0 0 0 3px rgba(0, 0, 0, .8), 0 0 0 5px var(--green); z-index: 3; }
+.zm-pin.sm.on { box-shadow: 0 0 0 2px rgba(0, 0, 0, .8), 0 0 0 4px var(--green); }
+.zm-pin.sm b { top: 14px; }
