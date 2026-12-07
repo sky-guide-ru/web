@@ -7,6 +7,7 @@ import { coins, num, RARITY_COLOR } from '../api.js';
 import { EN } from '../i18n.js';
 import { priceCoins } from './PriceDuo.jsx';
 import { withMe } from './WikiMe.jsx';
+import { openNewsLink } from '../newsLinks.jsx';
 import './WikiItem.css';
 
 const cache = new Map();
@@ -150,9 +151,23 @@ function Inputs({ list, open }) {
   return <div className="wk-in">{list.map((i, k) => <Ref key={k} it={i} open={open} />)}</div>;
 }
 
+/** Место способа словами: зона и остров («Royal Mines, Dwarven Mines»); сырой ключ справочника игроку не показываем */
+function wayPlace(w) {
+  const place = w.place ?? (w.where ? cap(String(w.where).replace(/^(event|floor|kuudra|island):/, '')) : null);
+  return [...new Set([w.zone, place].filter(Boolean))].join(', ');
+}
+/** «Рыбалка в лаве: Mystic Marsh или Scarleton (Crimson Isle)» */
+function fishingHead(w) {
+  if (w.kind !== 'fishing') return 'Рыбалка';
+  const zones = w.zones?.length ? w.zones.join(' или ') : null;
+  const spot = zones ? `${zones}${w.place ? ` (${w.place})` : ''}` : w.place || null;
+  const head = w.liquid === 'lava' ? 'Рыбалка в лаве' : w.liquid === 'water' ? 'Рыбалка в воде' : 'Рыбалка';
+  return spot ? `${head}: ${spot}` : head;
+}
+
 const WAY_HEAD = w => ({
     craft: w.station === 'furnace' ? 'Переплавить в печи' : 'Скрафтить', forge: 'Forge', npc_shop: w.npc ? `Купить у ${w.npc.name}${w.npc.island ? ` (${w.npc.island.name})` : ''}` : 'Купить у NPC',
-    trade: w.npc ? `Обмен у ${w.npc.name}` : 'Обмен', kat: 'Kat улучшает питомца', anvil: w.inputs?.length === 1 && w.inputs[0].count === 2 ? 'Объединить две книги на Anvil' : 'Объединить на Anvil', lore: 'Где найти', event: 'Событие', found: 'Где найти', fishing: 'Рыбалка',
+    trade: w.npc ? `Обмен у ${w.npc.name}` : 'Обмен', kat: 'Kat улучшает питомца', anvil: w.inputs?.length === 1 && w.inputs[0].count === 2 ? 'Объединить две книги на Anvil' : 'Объединить на Anvil', lore: 'Где найти', event: 'Событие', found: 'Где найти', fishing: fishingHead(w),
     dungeon_chest: 'Сундук Catacombs', kuudra_chest: 'Сундук Kuudra', prestige: 'Prestige у Kuudra', obtainment: 'Где взять',
   }[w.kind] || cap(w.kind));
 
@@ -188,6 +203,12 @@ export function WayBody({ w, p, open }) {
   return <><Way w={w} open={open} bare />{w.kind === 'anvil' && p?.chain && <WikiChain p={p} open={open} />}</>;
 }
 
+/** Ссылка из карточки в блок гайда: карточка закрывается, гайд открывается на нужном блоке */
+function goGuide(g) {
+  const go = () => openNewsLink(g.path, g.block);
+  if (history.state?.item) { addEventListener('popstate', go, { once: true }); history.back(); } else go();
+}
+
 /** Способ без шагов: крафт, Forge, NPC, обмен, Kat, прочее — одна строка с пояснением */
 function Way({ w, open, bare = false }) {
   if (w.steps) return <ol className="wk-steps">{w.steps.map((s, i) => <li key={i}><span className="wk-n">{i + 1}</span><div><Step s={s} open={open} /></div></li>)}</ol>;
@@ -197,13 +218,19 @@ function Way({ w, open, bare = false }) {
     w.kind === 'forge' && w.duration > 0 && `${hours(w.duration)} в Forge`,
     (w.kind === 'npc_shop' || w.kind === 'kat' || w.kind === 'forge') && w.coins > 0 && `${coins(w.coins)} монет`,
     w.kind === 'kat' && w.duration > 0 && hours(w.duration),
-    w.where && String(w.where).replace(/^(event|floor|kuudra):/, ''),
+    w.kind !== 'fishing' && wayPlace(w),
     w.count > 1 && `выходит ${w.count} шт.`,
     w.kind === 'prestige' && w.note,
     w.kind === 'prestige' && w.essence?.length > 0 && w.essence.map(e => `${num(e.amount)} ${cap(e.type.toLowerCase())} Essence`).join(', '),
   ].filter(Boolean).join(' · ');
   return <div className="wk-way1">{!bare && <b><Rich text={head} /></b>}{note && <div className="wk-w"><Rich text={note} /></div>}{w.text && <div className="wk-w"><Rich text={w.text} /></div>}
-    {w.inputs?.length > 0 && <Inputs list={w.inputs} open={open} />}{w.chance != null && <Chance w={w} />}</div>;
+    {w.notes?.map((t, i) => <div className="wk-w" key={i}><Rich text={t} /></div>)}
+    {w.coords?.length > 0 && <div className="wk-up wk-coords"><span className="muted small">{w.coords[0].kind === 'geyser' ? 'Гейзер, x y z' : 'Координаты, x y z'}</span>
+      {w.coords.map((c, i) => <span className="wk-xyz" key={i} title={c.zone || undefined}>{[c.x, c.y, c.z].map(n => String(n).replace('-', '−')).join(' ')}
+        {c.kind === 'zone' ? <small> метка зоны</small> : w.zones?.length > 1 && c.zone && <small> {c.zone}</small>}</span>)}</div>}
+    {w.bait && <div className="wk-up"><span className="muted small">Наживка</span><Inputs list={[w.bait]} open={open} /></div>}
+    {w.inputs?.length > 0 && <Inputs list={w.inputs} open={open} />}{(w.chance != null || w.chanceText) && <Chance w={w} unit={w.kind === 'fishing' ? 'за улов' : undefined} />}
+    {w.guide && <a className="link small wk-guide" href={`#/${w.guide.path}`} onClick={e => { e.preventDefault(); goGuide(w.guide); }}><Rich text={`${w.guide.label} →`} /></a>}</div>;
 }
 
 /** Как получить: главный способ шагами, остальные — строками под ним; покупка — в шапке карточки (PriceDuo) */
