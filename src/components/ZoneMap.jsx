@@ -57,7 +57,7 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
   const rel = e => { const r = box.current.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 
   // Колёсико и тачпад. Щипок на тачпаде приходит колёсиком с Ctrl (в Safari — событиями gesture*), прокрутка двумя пальцами —
-  // колёсиком с мелким шагом и сдвигом вбок: она двигает схему. В строке без Ctrl нетронутая схема страницу листать не мешает.
+  // колёсиком с мелким шагом: вверх-вниз приближает, как колёсико мыши, вбок двигает схему. В строке без Ctrl нетронутая схема страницу листать не мешает.
   useEffect(() => {
     const el = box.current; if (!el) return undefined;
     const pan = (dx, dy) => setView(v => { const r = el.getBoundingClientRect(), half = 0.5 / v.k; return { ...v, cx: clamp(v.cx + dx / r.width / v.k, half, 1 - half), cy: clamp(v.cy + dy / r.height / v.k, half, 1 - half) }; });
@@ -66,8 +66,10 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
       // жест вбок над схемой браузеру не отдаём: иначе Mac листает историю «назад/вперёд»
       if (!big && viewRef.current.k === 1) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault(); return; }
       e.preventDefault();
-      const pad = e.deltaMode === 0 && (e.deltaX !== 0 || Math.abs(e.deltaY) < 40); // тачпад: мелкий шаг или сдвиг вбок
-      if (pad) pan(e.deltaX, e.deltaY); else zoom(e.deltaY < 0 ? 1.25 : 0.8, rel(e));
+      // вертикальная прокрутка всегда приближает (мышь и тачпад неразличимы: мышь на Mac тоже шлёт мелкий шаг); вбок — двигает
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { pan(e.deltaX, 0); return; }
+      const dy = e.deltaMode === 0 ? e.deltaY : e.deltaY * 33;
+      zoom(Math.exp(-clamp(dy, -60, 60) * 0.004), rel(e));
     };
     let k0 = 1;
     const onGestureStart = e => { e.preventDefault(); k0 = viewRef.current.k; };
