@@ -380,7 +380,8 @@ export default function App() {
                 {state?.demo && <span className="badge warn demo-badge" title="Демо-данные: добавь API-ключ в .env"><span className="demo-long">Демо-данные: добавь API-ключ в .env</span><span className="demo-short">Демо</span></span>}
                 <LoadDot />
                 {/* Гость ещё не ввёл ник: обновлять нечего — без вечной «Загрузки…» и лишней кнопки */}
-                {state?.status !== 'empty' && <>
+                {/* То же, пока ответ сервера не пришёл или не дошёл: без профиля статус связи в шапке не нужен */}
+                {!(me.guest && !view) && state?.status !== 'empty' && <>
                   <LiveDot state={state} offline={offline} />
                   <button className="btn" onClick={refresh} disabled={refreshing}>{refreshing ? 'Обновляю…' : refreshMsg || 'Обновить'}</button>
                 </>}
