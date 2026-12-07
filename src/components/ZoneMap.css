@@ -45,3 +45,10 @@
 .zm.photo .zm-dots.hot { stroke-width: 3.5; opacity: .85; }
 .zm.photo .zm-label { color: #e6e6e6; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 0 6px #000; }
 .zm.photo .zm-route { stroke-width: 4; filter: drop-shadow(0 0 2px #000); }
+
+.zm-mark { position: absolute; transform: translate(-50%, -50%); width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px rgba(0, 0, 0, .8); cursor: pointer; z-index: 2; }
+.zm-mark:hover { box-shadow: 0 0 0 2px rgba(0, 0, 0, .8), 0 0 0 4px var(--gold); z-index: 4; }
+.zm-mark.dim { background: var(--muted); opacity: .55; width: 7px; height: 7px; }
+.zm-mark b { position: absolute; left: 50%; top: 11px; transform: translateX(-50%); white-space: nowrap; font-size: var(--fs-2xs); font-weight: 600; color: #fff; background: rgba(0, 0, 0, .8); border-radius: var(--r-xs); padding: 0 5px; pointer-events: none; }
+.zm-key.mark { background: var(--gold); box-shadow: 0 0 0 1px #000; margin: 0 2px; }
+.zm:not(.big) .zm-box { max-width: 640px; }

@@ -1,3 +1,5 @@
+import { ZoneMap } from '../components/ZoneMap.jsx';
+const SOUL_WORDS = { mark: 'душа', zone: '' };
 import { fairyWithMarks } from '../manualMarks.js';
 import { AccountNotice } from '../components/AccountNotice.jsx';
 // Гайд «Души и коллекции»: Fairy Souls по островам с маршрутом и отметками, контакты Abiphone,
@@ -88,6 +90,8 @@ function Fairy({ f, onMark, busy, readOnly }) {
               <button className="chip" disabled={busy} onClick={() => onMark(leftHere, true)} title="Если на этом острове ты собрал всё">Отметить весь остров</button>
             )}
           </div>
+          <ZoneMap island={isl.id} words={SOUL_WORDS} title={`Fairy Souls: ${isl.name}`}
+            marks={list.map(s => ({ x: s.x, z: s.z, name: `Душа №${s.n}: ${s.x} ${s.y} ${s.z}`, label: `№${s.n}`, dim: s.status === 'found' }))} />
           {list.length ? (
             <div className="rift-soul-grid">
               {list.map(s => (

@@ -25,6 +25,7 @@ const dots = pts => { let s = ''; for (let i = 0; i < pts.length; i += 2) s += `
 const xyz = c => [c.x, c.y, c.z].map(n => String(n).replace('-', '−')).join(' ');
 // Снимок острова сверху под схемой: box — [minX, minZ, maxX, maxZ] в блоках игры. Рендеры мода SkyGuide (DeDiamondPro), CC BY-NC-SA 4.0
 const BACKDROP = {
+  hub: { src: '/maps/hub.webp', box: [-298, -258, 201, 241], credit: 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', href: 'https://github.com/DeDiamondPro/SkyGuide' },
   crimson_isle: { src: '/maps/crimson_isle.webp', box: [-772, -1180, 51, -357], credit: 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', href: 'https://github.com/DeDiamondPro/SkyGuide' },
 };
 const BIG = 150; // зоны крупнее подписываются всегда
@@ -35,7 +36,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * Схема: zones — названия зон ловли, coords — [{ x, y, z, kind }]. Пока схема не пришла (или её нет) — ничего.
  * Старт маршрута: warp, откуда ближе (по умолчанию), другой warp или нажатие на схему. big — схема в большом окне.
  */
-export function ZoneMap({ island, zones = [], coords = [], big = false, title = '', init = null }) {
+// words — подписи под схемой: pin (что за метка), pick (заголовок выбора точки), zone (что подсвечено) — по умолчанию про ловлю.
+// marks — много мелких меток без маршрута: [{ x, z, name, href?, dim? }] (NPC острова, Fairy Souls).
+const FISH = { pin: 'точка ловли', pick: 'Где ловить', zone: 'зона ловли' };
+export function ZoneMap({ island, zones = [], coords = [], marks = [], words = FISH, big = false, title = '', init = null, onMark = null }) {
   const m = useMapData(island);
   const [start, setStart] = useState(init?.start || null); // null — ближайший warp; { name, x, y, z } — warp; { x, z } — точка на схеме
   const [view, setView] = useState({ k: 1, cx: 0.5, cy: 0.5 }); // масштаб и середина окна в долях схемы
@@ -139,6 +143,9 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
           <button type="button" key={i} className={`zm-pin${coords.length > 2 ? ' sm' : ''}${coords.length > 1 && c === to ? ' on' : ''}`} style={{ left: left(c.x), top: top(c.z) }}
             title={xyz(c)} aria-label={xyz(c)} onClick={() => setDest(i)}>{(coords.length <= 2 || c === to) && <b>{xyz(c)}</b>}</button>
         ))}
+        {marks.map((k, i) => (k.href
+          ? <a key={i} className={`zm-mark${k.dim ? ' dim' : ''}`} style={{ left: left(k.x), top: top(k.z) }} href={k.href} title={k.name} aria-label={k.name}>{view.k >= 2.5 && k.label && <b>{k.label}</b>}</a>
+          : <button type="button" key={i} className={`zm-mark${k.dim ? ' dim' : ''}`} style={{ left: left(k.x), top: top(k.z) }} title={k.name} aria-label={k.name} onClick={() => onMark?.(k)}>{view.k >= 2.5 && k.label && <b>{k.label}</b>}</button>))}
         <div className="zm-tools">
           <button type="button" onClick={() => zoom(1.6)} disabled={view.k >= MAXK} aria-label="Приблизить" title="Приблизить">+</button>
           <button type="button" onClick={() => zoom(1 / 1.6)} disabled={view.k <= 1} aria-label="Отдалить" title="Отдалить">−</button>
@@ -147,7 +154,7 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
       </div>
       {coords.length > 1 && coords.length <= 4 && (
         <div className="zm-from">
-          <span className="muted small">Где ловить</span>
+          <span className="muted small">{words.pick}</span>
           {coords.map((c, i) => <button type="button" key={i} className={`zm-chip${c === to ? ' on' : ''}`} onClick={() => setDest(i)}>{c.zone && coords.some(o => o.zone !== c.zone) ? c.zone : xyz(c)}</button>)}
         </div>
       )}
@@ -161,14 +168,14 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
         </div>
       )}
       <figcaption className="muted tiny">
-        <span className="zm-key hot" /> зона ловли{coords.length > 0 && <> · <span className="zm-key pin" /> {coords[0].kind === 'geyser' ? 'точки гейзера' : 'точка ловли'}</>}{route && <> · <span className="zm-key way" /> путь</>} · север сверху. {bg ? 'Зелёная линия идёт по тропам острова' : 'Точки на схеме — тропы острова, а не рельеф'}: путь показывает направление, в игре он не проверялся.
+        {zones.length > 0 && <><span className="zm-key hot" /> {words.zone} · </>}{coords.length > 0 && <><span className="zm-key pin" /> {coords[0].kind === 'geyser' ? 'точки гейзера' : words.pin} · </>}{marks.length > 0 && words.mark && <><span className="zm-key mark" /> {words.mark} · </>}{route && <><span className="zm-key way" /> путь · </>}север сверху. {(route || !bg) && <>{bg ? 'Зелёная линия идёт по тропам острова' : 'Точки на схеме — тропы острова, а не рельеф'}: путь показывает направление, в игре он не проверялся.</>}
         {bg && <> Снимок острова: <a className="link" href={bg.href} target="_blank" rel="noreferrer">{bg.credit}</a>.</>}
       </figcaption>
       {wide && createPortal(<div className="modal-bg" onClick={e => { e.stopPropagation(); setWide(false); }}>
         <div className="modal card zm-modal" role="dialog" aria-modal="true" aria-label={title || 'Схема острова'} onClick={e => e.stopPropagation()}>
           <button className="x-btn modal-x" onClick={() => setWide(false)} aria-label="Закрыть">×</button>
           <h3 className="zm-h">{title || 'Схема острова'}</h3>
-          <ZoneMap island={island} zones={zones} coords={coords} big init={{ start, dest }} />
+          <ZoneMap island={island} zones={zones} coords={coords} marks={marks} words={words} onMark={onMark} big init={{ start, dest }} />
         </div>
       </div>, document.body)}
     </figure>
