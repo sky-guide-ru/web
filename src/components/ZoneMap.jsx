@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { EN } from '../i18n.js';
 import { num } from '../api.js';
+import crimsonLow from '../assets/maps/crimson_isle-low.webp';
+import crimsonHigh from '../assets/maps/crimson_isle.webp';
 import './ZoneMap.css';
 
 const cache = new Map();
+const sharp = new Set(); // чёткие снимки, которые браузер уже загрузил
 /** GET /v1/wiki/maps/… с кэшем на сессию; path null — ничего не грузим */
 function useMapData(path) {
   const [st, setSt] = useState(() => ({ path, data: cache.get(path) || null }));
@@ -25,7 +28,7 @@ const dots = pts => { let s = ''; for (let i = 0; i < pts.length; i += 2) s += `
 const xyz = c => [c.x, c.y, c.z].map(n => String(n).replace('-', '−')).join(' ');
 // Снимок острова сверху под схемой: box — [minX, minZ, maxX, maxZ] в блоках игры. Рендеры мода SkyGuide (DeDiamondPro), CC BY-NC-SA 4.0
 const BACKDROP = {
-  crimson_isle: { src: '/maps/crimson_isle.webp', box: [-772, -1180, 51, -357], credit: 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', href: 'https://github.com/DeDiamondPro/SkyGuide' },
+  crimson_isle: { src: crimsonLow, hi: crimsonHigh, box: [-772, -1180, 51, -357], credit: 'SkyGuide · DeDiamondPro · CC BY-NC-SA 4.0', href: 'https://github.com/DeDiamondPro/SkyGuide' },
 };
 const BIG = 150; // зоны крупнее подписываются всегда
 const MAXK = 8;
@@ -41,6 +44,16 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
   const [view, setView] = useState({ k: 1, cx: 0.5, cy: 0.5 }); // масштаб и середина окна в долях схемы
   const [wide, setWide] = useState(false);
   const [dest, setDest] = useState(init?.dest || 0); // какая из точек ловли — цель маршрута
+  // Чёткий снимок тяжёлый: сразу грузим лёгкий, чёткий — только при приближении или в большом окне, и кладём поверх, когда он готов
+  const hiSrc = BACKDROP[island]?.hi, needHi = !!hiSrc && (big || view.k > 1.4);
+  const [hi, setHi] = useState(() => !!hiSrc && sharp.has(hiSrc));
+  useEffect(() => {
+    if (!needHi || sharp.has(hiSrc)) return undefined;
+    let on = true; const im = new Image();
+    im.onload = () => { sharp.add(hiSrc); if (on) setHi(true); };
+    im.src = hiSrc;
+    return () => { on = false; };
+  }, [needHi, hiSrc]);
   const box = useRef(null), drag = useRef(null), viewRef = useRef(view);
   viewRef.current = view;
   const to = coords[dest] || coords[0] || null;
@@ -128,6 +141,7 @@ export function ZoneMap({ island, zones = [], coords = [], big = false, title = 
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; }}>
         <svg viewBox={`${vx} ${vz} ${vw} ${vh}`} aria-hidden="true">
           {bg && <image href={bg.src} x={bg.box[0]} y={bg.box[1]} width={bg.box[2] - bg.box[0]} height={bg.box[3] - bg.box[1]} preserveAspectRatio="none" />}
+          {bg && hi && <image href={bg.hi} x={bg.box[0]} y={bg.box[1]} width={bg.box[2] - bg.box[0]} height={bg.box[3] - bg.box[1]} preserveAspectRatio="none" />}
           {!bg && m.zones.filter(z => !hot.has(z.name)).map(z => <path key={z.name || '-'} className="zm-dots" d={dots(z.pts)} />)}
           {!bg && m.zones.filter(z => hot.has(z.name)).map(z => <path key={z.name} className="zm-dots hot" d={dots(z.pts)} />)}
           {route?.pts?.length > 1 && <polyline className="zm-route" points={route.pts.map(p => p.join(',')).join(' ')} />}
