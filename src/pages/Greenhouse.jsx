@@ -23,7 +23,7 @@ function Ico({ id, size = 26 }) { const { openItem } = useApp(); return <ItemIco
 const Rar = ({ r }) => <Badge color={RCOL[r]}>{RNAME[r] || r}</Badge>;
 
 // ---------- Развитие ----------
-function Path({ D, M, name, have, toggle, pick }) {
+function Path({ D, M, name, have, game, toggle, pick }) {
   const tiers = useMemo(() => { const t = {}; for (const m of D.mutations) (t[m.tier] ||= []).push(m); return Object.entries(t).sort((a, b) => a[0] - b[0]); }, [D]);
   const ready = D.mutations.filter(m => !have.has(m.id) && needOf(m).length && needOf(m).every(i => !M[i.id] || have.has(i.id))).sort((a, b) => a.tier - b.tier || RAR.indexOf(a.rarity) - RAR.indexOf(b.rarity));
   const next = ready[0];
@@ -42,7 +42,7 @@ function Path({ D, M, name, have, toggle, pick }) {
         ) : <div className="muted">Все доступные мутации изучены.</div>}
         {ready.length > 1 && <div className="gh-also small muted">Тоже можно прямо сейчас: {ready.slice(1, 7).map(m => <button key={m.id} className="chip" onClick={() => pick(m.id)}><ItemIcon id={m.id} size={16} /> {m.name}</button>)}</div>}
       </Card>
-      <Card title="Путь по мутациям" news="path" right={<span className="tiny muted">отмечай изученные, как в Crop Analyzer</span>}>
+      <Card title="Путь по мутациям" news="path" right={<span className="tiny muted">{D.fromGame?.known ? 'изученные взяты из Crop Analyzer' : 'отмечай изученные, как в Crop Analyzer'}</span>}>
         {tiers.map(([d, list]) => {
           const done = list.filter(m => have.has(m.id)).length;
           return (
@@ -50,7 +50,7 @@ function Path({ D, M, name, have, toggle, pick }) {
               <div className="gh-tier-head"><b>Ступень {d}</b><span className="muted small">{d === '1' ? 'из обычных культур и особых условий' : `нужны мутации ступени ${d - 1}`}</span><span className={`gh-tier-n${done === list.length ? ' ok' : ''}`}>{done}/{list.length}</span></div>
               <div className="gh-tier-list">
                 {list.map(m => (
-                  <button key={m.id} className={`gh-mut${have.has(m.id) ? ' done' : ready.includes(m) ? ' next' : ' off'}`} onClick={() => toggle(m.id)} title={have.has(m.id) ? 'Изучена. Нажми, чтобы снять отметку' : 'Отметить изученной'}>
+                  <button key={m.id} className={`gh-mut${have.has(m.id) ? ' done' : ready.includes(m) ? ' next' : ' off'}`} onClick={() => toggle(m.id)} title={game.has(m.id) ? 'Изучена в игре' : have.has(m.id) ? 'Изучена. Нажми, чтобы снять отметку' : 'Отметить изученной'}>
                     <ItemIcon id={m.id} size={28} />
                     <span className="gh-mut-n" style={{ color: RCOL[m.rarity] }}>{m.name}</span>
                     {have.has(m.id) ? <span className="gb-ok">✓</span> : ready.includes(m) ? <span className="gh-dot" /> : null}
@@ -60,7 +60,7 @@ function Path({ D, M, name, have, toggle, pick }) {
             </div>
           );
         })}
-        <div className="tiny muted">Hypixel не отдаёт список изученных мутаций, поэтому отметки ставятся руками. Мутации, которые лежат в Sacks, отмечены сами.</div>
+        <div className="tiny muted">{D.fromGame?.known ? 'Изученные мутации берутся из игры сами. Остальные можно отметить руками, если уже растишь их.' : 'Отметь мутации, которые уже изучены в Crop Analyzer. Те, что лежат в Sacks, отмечены сами.'}</div>
       </Card>
     </>
   );
@@ -196,7 +196,7 @@ function Grid({ D, M, name, target, setTarget, st, patch }) {
   const extra = D.mutations.filter(x => x.inputs.length && x.id !== target && !more.includes(x.id));
   return (
     <div className="gh-two gh-two-grid">
-      <Card title="Сетка Greenhouse" news="grid" right={<div className="tabs gh-modes">{[['plant', 'Сажать'], ['erase', 'Убирать'], ['open', 'Открытые клетки']].map(([k, l]) => <button key={k} className={mode === k ? 'active' : ''} disabled={!!demo} onClick={() => setMode(k)}>{l}</button>)}</div>}>
+      <Card title="Сетка Greenhouse" news="grid" right={<div className="tabs gh-modes">{[['plant', 'Сажать'], ['erase', 'Убирать'], ...(D.fromGame?.open ? [] : [['open', 'Открытые клетки']])].map(([k, l]) => <button key={k} className={mode === k ? 'active' : ''} disabled={!!demo} onClick={() => setMode(k)}>{l}</button>)}</div>}>
         {demo && <div className="gh-demo small"><span>Пример на всех 100 клетках: {M[demo.id].name}, мест: {M[demo.id].best.spots}. Твоя расстановка не тронута.</span><button className="btn" onClick={() => setDemo(null)}>Вернуться к своей</button></div>}
         <div className="gh-board-wrap"><div className="gh-board">
           {ALL.map(i => {
@@ -252,7 +252,7 @@ function Grid({ D, M, name, target, setTarget, st, patch }) {
             <div><b>{uniq}/10</b><span className="muted tiny">Unique Crops</span></div>
             <div><b>{hours(cyc)}</b><span className="muted tiny">цикл роста</span></div>
           </div>
-          <div className="tiny muted">Клетку открывает 1 Ethereal Vine. {D.canSave ? 'Отметки и расстановка сохраняются в профиле и видны на всех устройствах.' : 'Отметки и расстановка хранятся в этом браузере.'}</div>
+          <div className="tiny muted">Клетку открывает 1 Ethereal Vine. {D.fromGame?.open ? 'Открытые клетки взяты из игры. ' : ''}{D.canSave ? 'Расстановка сохраняется в профиле и видна на всех устройствах.' : 'Расстановка хранится в этом браузере.'} Что посажено в клетках, игра не отдаёт: расстановку ставь сам.</div>
         </Card>
         <Card title="Лучшая посадка по каждой мутации" news="best" right={<span className="tiny muted">все 100 клеток открыты</span>}>
           <div className="gh-best">
@@ -326,7 +326,10 @@ export default function Greenhouse() {
   if (!D) return <div className="gh"><Card>{error ? <Empty>Раздел не загрузился. <button className="btn" onClick={reload}>Попробовать ещё раз</button></Empty> : <Empty>{loading ? 'Загрузка…' : 'Нет данных'}</Empty>}</Card></div>;
   const name = id => names[id] || id;
   // свои отметки: у владельца профиля — на сервере, у остальных — в браузере
-  const st = D.canSave ? (mine || D.state) : { ...D.state, ...(local || {}) };
+  const own = D.canSave ? (mine || D.state) : { ...D.state, ...(local || {}) };
+  // открытые клетки и изученные мутации из игры важнее своих отметок
+  const game = new Set(D.personal.analyzed || []);
+  const st = { ...own, open: D.fromGame?.open ? D.state.open : own.open, known: [...new Set([...own.known, ...game])] };
   const patch = p => {
     const next = { ...st, ...p };
     if (!D.canSave) return setLocal({ known: next.known, open: next.open, cells: next.cells });
@@ -336,7 +339,7 @@ export default function Greenhouse() {
     timer.current = setTimeout(() => { const body = pending.current; pending.current = {}; post('/greenhouse/state', body).catch(() => {}); }, 700);
   };
   const have = new Set(st.known);
-  const toggle = id => { const n = new Set(have); if (n.has(id)) n.delete(id); else n.add(id); patch({ known: [...n] }); };
+  const toggle = id => { if (game.has(id)) return; const n = new Set(have); if (n.has(id)) n.delete(id); else n.add(id); patch({ known: [...n] }); };
   const firstTarget = D.mutations.find(m => !have.has(m.id) && m.inputs.length && m.inputs.every(i => !M[i.id] || have.has(i.id)))?.id || D.mutations.find(m => m.inputs.length)?.id;
   const tgt = M[target] ? target : firstTarget;
   const gridTarget = M[tgt]?.inputs.length ? tgt : D.mutations.find(m => m.inputs.length)?.id;
@@ -355,7 +358,7 @@ export default function Greenhouse() {
         </div>
       </Card>
       <Tabs tabs={[{ id: 'path', label: 'Развитие' }, { id: 'tree', label: 'Что посадить' }, { id: 'grid', label: 'Сетка' }, { id: 'profit', label: 'Прибыль' }]} value={tab} onChange={setTab} />
-      {tab === 'path' && <Path D={D} M={M} name={name} have={have} toggle={toggle} pick={pick} />}
+      {tab === 'path' && <Path D={D} M={M} name={name} have={have} game={game} toggle={toggle} pick={pick} />}
       {tab === 'tree' && <Tree D={D} M={M} name={name} target={tgt} setTarget={setTarget} have={have} toGrid={id => { setTarget(id); setTab('grid'); }} />}
       {tab === 'grid' && <Grid D={D} M={M} name={name} target={gridTarget} setTarget={setTarget} st={st} patch={patch} />}
       {tab === 'profit' && <Profit D={D} have={have} />}
