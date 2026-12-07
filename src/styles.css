@@ -76,7 +76,8 @@ main { padding: 18px 26px 40px; min-width: 0; }
 
 /* backwards, а не both: после анимации у блока не остаётся transform, иначе окна с position: fixed внутри
    (карточка для Discord) считались от раздела и уезжали за край экрана */
-.page { animation: fadeUp .35s ease backwards; }
+.page { animation: fadeUp .35s ease backwards; min-height: calc(100vh - 80px); }
+/* ↑ Раздел занимает экран целиком, даже пока грузится: иначе подвал сначала встаёт под шапку, а потом уезжает вниз (скачок вёрстки) */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* minmax(0, 1fr): длинная строка внутри карточки не раздвигает сетку шире окна */
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
