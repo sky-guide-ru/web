@@ -207,7 +207,7 @@ function Crops() {
               <tr key={n.kind + n.crop}>
                 <td><div className="cr-name"><ItemIcon id={n.kind === 'tool' ? n.to : n.crop} size={24} /><span>{n.kind === 'tool' ? `${n.name}: инструмент Mk. III` : `Crop Upgrade: ${n.name} ${n.from} → ${n.to}`}</span></div></td>
                 <td className="num">{n.approx ? '~' : ''}+{fmtFF(n.fortune)}</td>
-                <td className="num">{n.kind === 'upgrade' ? 'Copper' : n.cost ? `~${coins(n.cost)}` : '—'}</td>
+                <td className="num">{n.kind === 'upgrade' ? 'Brass' : n.cost ? `~${coins(n.cost)}` : '—'}</td>
                 <td className="num green">+{coins(n.gain)}</td>
                 <td className="num hide-sm">{n.payback ? (n.payback < 48 ? `${num(Math.ceil(n.payback))} ч` : `${num(Math.ceil(n.payback / 24))} дн.`) : '—'}</td>
               </tr>
