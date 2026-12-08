@@ -170,7 +170,7 @@ export default function Skills({ state, sub }) {
           <span>Faction</span><b>{m.crimson.faction === 'barbarians' ? 'Barbarians' : m.crimson.faction === 'mages' ? 'Mages' : '—'} ({num(Math.max(m.crimson.barbarianRep, m.crimson.mageRep))} реп.)</b>
           <span>Kuudra</span><b className="kuudra-tiers">{['basic', 'hot', 'burning', 'fiery', 'infernal'].map(t => <span key={t} className={`kt kt-${t} ${m.crimson.kuudra[t] ? '' : 'zero'}`} title={`Kuudra ${t[0].toUpperCase() + t.slice(1)}: ${m.crimson.kuudra[t]} ${plural(m.crimson.kuudra[t] || 0, 'заход', 'захода', 'заходов')}`}>{t[0].toUpperCase() + t.slice(1)} <i>{m.crimson.kuudra[t]}</i></span>)}</b>
           <span>Dojo</span><b>{(() => { const pts = Object.entries(m.crimson.dojo || {}).filter(([k]) => k.startsWith('dojo_points_')).map(([, v]) => v || 0); return pts.length ? <>{num(pts.reduce((a, b) => a + b, 0))} очк. · S {pts.filter(v => v >= 1000).length}/7 <a href="#/guides/crimson" className="link small">гайд →</a></> : <a href="#/guides/crimson" className="link small">не пройдено · гайд →</a>; })()}</b>
-          <span>Garden: Copper</span><b>{num(m.garden.copper)}</b>
+          <span>Garden: Brass</span><b>{num(m.garden.copper)}</b>
           <span>Rift: Enigma Souls</span><b>{m.rift.enigmaSouls}/52</b>
           <span>Fairy Souls</span><b>{m.fairySouls.collected}{m.fairySouls.total ? ` / ${m.fairySouls.total}` : ''} {m.fairySouls.unspent ? <Badge color="#f59e0b">{m.fairySouls.unspent} не сдано</Badge> : null}</b>
         </div>
