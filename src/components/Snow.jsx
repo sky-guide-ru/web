@@ -25,7 +25,7 @@ export default function Snow() {
 // «горящих» лампочек: каждая лампочка живёт в одном из слоёв, а слои мигают каждый в своём ритме — выходит вразнобой.
 export function Garland() {
   const { garland } = useXmas();
-  return garland ? <div className="garland" aria-hidden="true"><i /><i /><i /><i /><i /></div> : null;
+  return garland ? <div className="garland" aria-hidden="true"><div className="garland-in"><i /><i /><i /><i /><i /></div></div> : null;
 }
 
 // Переключатели снега и гирлянды: видны только в сезон (декабрь — середина января). Остальная тема в сезон включена всегда.
