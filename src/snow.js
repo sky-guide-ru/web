@@ -64,3 +64,9 @@ export function makeFlakes(n, rnd = Math.random) {
     return { id: i, big, gold: !big && rnd() < .1, path: 'abc'[Math.floor(rnd() * 3) % 3], left: r(0, 100), size, opacity: big ? r(.35, .6) : r(.3, .7), fall, delay: -r(0, fall) };
   });
 }
+
+// Сколько дней до Нового года (для строки в «Сейчас в игре»); null — уже наступил или не сезон
+export function daysToNewYear(now = new Date()) {
+  if (now.getMonth() !== 11) return null;
+  return Math.ceil((new Date(now.getFullYear() + 1, 0, 1) - now) / 86400000);
+}

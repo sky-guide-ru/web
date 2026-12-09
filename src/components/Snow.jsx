@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useSnow, flakeCount, makeFlakes } from '../snow.js';
 import { useLite } from '../lite.js';
 import { Ico } from './Icons.jsx';
@@ -7,6 +7,8 @@ import { Ico } from './Icons.jsx';
 export default function Snow() {
   const { on } = useSnow();
   const lite = useLite();
+  // Остальные украшения темы (гирлянда, снег на логотипе, зимний остров) включаются классом html.xmas — см. конец lite.css
+  useEffect(() => { document.documentElement.classList.toggle('xmas', on); return () => document.documentElement.classList.remove('xmas'); }, [on]);
   const flakes = useMemo(() => (on ? makeFlakes(flakeCount(window.innerWidth, window.innerHeight, lite)) : []), [on, lite]);
   if (!on) return null;
   return (
@@ -19,16 +21,22 @@ export default function Snow() {
   );
 }
 
+// Гирлянда над шапкой страницы: нить с огоньками цветов сайта. Три слоя-картинки, мигание — два слоя меняют прозрачность.
+export function Garland() {
+  const { on } = useSnow();
+  return on ? <div className="garland" aria-hidden="true"><i /><i /></div> : null;
+}
+
 // Переключатель снега: виден только в сезон (декабрь — середина января)
 export function SnowToggle() {
   const { season, on, set } = useSnow();
   if (season == null) return null;
   return (
     <button type="button" className={`lite-toggle snow-toggle ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set(!on)}
-      title={on ? 'Новогодняя тема: идёт снег. Нажми, чтобы выключить' : 'Новогодняя тема выключена. Нажми, чтобы пошёл снег'}>
+      title={on ? 'Снег, гирлянда и зимний остров включены. Нажми, чтобы выключить' : 'Новогодняя тема выключена. Нажми, чтобы включить снег и гирлянду'}>
       <Ico name="snow" size={14} />
-      <span>Снег</span>
-      <span className="snow-state">{on ? 'включён' : 'выключен'}</span>
+      <span>Новогодняя тема</span>
+      <span className="snow-state">{on ? 'включена' : 'выключена'}</span>
     </button>
   );
 }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Sky Guide">
+  <!-- Знак сайта под снегом (новогодняя тема). Свой рисунок. -->
+  <path d="M8 21 32 34v7L8 28z" fill="#3fa437"/>
+  <path d="M56 21 32 34v7l24-13z" fill="#2e8a2a"/>
+  <path d="M8 28 32 41 56 28 46 44 38 50 32 60 26 50 18 44z" fill="#8b5a34"/>
+  <path d="M32 41 56 28 46 44 38 50 32 60z" fill="#6a4226"/>
+  <path d="M32 6 58 20.5 32 35 6 20.5z" fill="#f4f8fb"/>
+  <path d="M32 6 45 13.2 32 20.5 19 13.2z" fill="#ffffff"/>
+  <path d="M6 20.5 32 35v4.5l-5-2.2v2.6l-6-3.2v-2.7l-6-3.2v3.2L6 24.6z" fill="#d5e0e8"/>
+  <path d="M58 20.5 32 35v4.5l6-3v3.4l6-3.4v-3.2l7-3.6v3l7-4.2z" fill="#b9c8d3"/>
+</svg>
