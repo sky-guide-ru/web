@@ -25,7 +25,7 @@
     "@fontsource/pixelify-sans": "^5.3.0",
     "@fontsource/unbounded": "^5.3.0",
     "@playwright/test": "1.65.1",
-    "@sky-guide/core": "github:sky-guide-ru/core#v0.5.25",
+    "@sky-guide/core": "github:sky-guide-ru/core#v0.5.26",
     "@vitejs/plugin-react": "^6.3.0",
     "lightweight-charts": "^5.3.0",
     "react": "^19.3.1",
