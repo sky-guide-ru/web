@@ -28,7 +28,7 @@ import SurveyDock from './components/SurveyDock.jsx';
 import SurveyInvite from './components/SurveyInvite.jsx';
 import NewsPopup, { NewsBadge, UpdateBar } from './components/NewsPopup.jsx';
 import { ElectionPopup } from './components/Election.jsx';
-import { useSnow } from './snow.js';
+import { useXmas } from './snow.js';
 import { LangSwitch } from './components/LangSwitch.jsx';
 import { DiscordButton } from './components/Discord.jsx';
 
@@ -261,7 +261,7 @@ function Account() {
 
 // Знак сайта; в новогодней теме остров-блок под снегом
 function BrandMark() {
-  const { on } = useSnow();
+  const { theme: on } = useXmas();
   return <img src={on ? '/favicon-snow.svg' : '/favicon.svg?v=2'} width={34} height={34} alt="" className="brand-mark" />;
 }
 

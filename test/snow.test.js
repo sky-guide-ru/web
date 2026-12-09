@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { snowSeason, snowPref, snowOn, flakeCount, makeFlakes, SNOW_KEY } from '../src/snow.js';
+import { snowSeason, snowPref, snowOn, garlandOn, flakeCount, makeFlakes, SNOW_KEY, GARLAND_KEY } from '../src/snow.js';
 import { writeLocalRaw } from '../src/storage.js';
 
 const d = (y, m, day) => new Date(y, m - 1, day, 12);
@@ -25,6 +25,16 @@ test('выбор человека действует только в своём 
   assert.equal(snowOn(d(2027, 3, 1)), false); // вне сезона снега нет даже у включившего
   writeLocalRaw(SNOW_KEY, null);
   assert.equal(snowOn(d(2026, 12, 20)), true);
+});
+
+test('гирлянда выключается отдельно от снега и только на свой сезон', () => {
+  writeLocalRaw(SNOW_KEY, 'off:2026');
+  assert.equal(garlandOn(d(2026, 12, 20)), true); // снег выключен, гирлянда горит
+  writeLocalRaw(GARLAND_KEY, 'off:2026');
+  assert.equal(garlandOn(d(2026, 12, 20)), false);
+  assert.equal(garlandOn(d(2027, 12, 20)), true);
+  assert.equal(garlandOn(d(2027, 6, 1)), false);
+  writeLocalRaw(SNOW_KEY, null); writeLocalRaw(GARLAND_KEY, null);
 });
 
 test('снежинок в меру, в облегчённом режиме — заметно меньше', () => {

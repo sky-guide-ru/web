@@ -2,10 +2,12 @@ import { readLocal, saveLocal } from './storage.js';
 import { useSyncExternalStore } from 'react';
 import { slowMarked } from './lite.js';
 
-// Новогодняя тема: падающий снег поверх фона. Сезон — с 1 декабря по 14 января, вне сезона тема и её переключатель
-// исчезают сами. Выбор человека (включить/выключить) хранится в localStorage под ключом sb-snow вместе с годом сезона:
-// на следующую зиму снег снова включится сам, даже если этой зимой его выключили.
+// Новогодняя тема. Сезон — с 1 декабря по 14 января: в сезон тема включена всегда (зимний остров на «Обзоре», снег на знаке
+// сайта, отсчёт до Нового года), вне сезона всё исчезает само. Отдельно включаются и выключаются только две вещи, которые
+// двигаются: снег (ключ sb-snow) и гирлянда (sb-garland). Выбор хранится в localStorage вместе с годом сезона:
+// на следующую зиму всё снова включится само, даже если этой зимой что-то выключили.
 export const SNOW_KEY = 'sb-snow';
+export const GARLAND_KEY = 'sb-garland';
 
 // Год сезона (год его декабря) или null, если сейчас не сезон
 export function snowSeason(now = new Date()) {
@@ -16,10 +18,11 @@ export function snowSeason(now = new Date()) {
 }
 
 // 'on' | 'off' — человек выбрал сам в этом сезоне; 'auto' — не выбирал
-export function snowPref(season = snowSeason()) {
-  const [v, y] = String(readLocal(SNOW_KEY) || '').split(':');
+function pref(key, season) {
+  const [v, y] = String(readLocal(key) || '').split(':');
   return (v === 'on' || v === 'off') && Number(y) === season ? v : 'auto';
 }
+export const snowPref = (season = snowSeason()) => pref(SNOW_KEY, season);
 
 // Сам снег включается, только если он никому не мешает: человек не просил «меньше движения» и браузер рисует быстро
 function autoSnow(w = typeof window === 'undefined' ? null : window) {
@@ -29,23 +32,32 @@ function autoSnow(w = typeof window === 'undefined' ? null : window) {
 export function snowOn(now = new Date()) {
   const season = snowSeason(now);
   if (season == null) return false;
-  const pref = snowPref(season);
-  return pref === 'on' || (pref === 'auto' && autoSnow());
+  const p = snowPref(season);
+  return p === 'on' || (p === 'auto' && autoSnow());
+}
+// Гирлянда горит, пока её не выключили: при «меньше движения» и в облегчённом режиме она просто не мигает (см. lite.css)
+export function garlandOn(now = new Date()) {
+  const season = snowSeason(now);
+  return season != null && pref(GARLAND_KEY, season) !== 'off';
 }
 
 const subs = new Set();
 const subscribe = f => { subs.add(f); return () => subs.delete(f); };
 let version = 0;
-export function setSnow(on) {
+function save(key, on) {
   const season = snowSeason();
   if (season == null) return;
-  saveLocal(SNOW_KEY, `${on ? 'on' : 'off'}:${season}`);
+  saveLocal(key, `${on ? 'on' : 'off'}:${season}`);
   version++;
   subs.forEach(f => f());
 }
-export function useSnow() {
+export const setSnow = on => save(SNOW_KEY, on);
+export const setGarland = on => save(GARLAND_KEY, on);
+// theme — идёт ли сезон (тогда включены неподвижные украшения); snow и garland — включены ли снег и гирлянда
+export function useXmas() {
   useSyncExternalStore(subscribe, () => version, () => 0);
-  return { season: snowSeason(), on: snowOn(), set: setSnow };
+  const season = snowSeason();
+  return { season, theme: season != null, snow: snowOn(), garland: garlandOn(), setSnow, setGarland };
 }
 
 // Сколько снежинок на экран: одна на ~14 000 px² (1440×900 — 93 штуки, не больше 120), в облегчённом режиме — 18–28

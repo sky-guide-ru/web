@@ -9,7 +9,7 @@ import { Rich } from '../guides/Rich.jsx';
 import { pricesLoaded } from './Gear.jsx';
 import PlayerModel from '../components/PlayerModel.jsx';
 import HeroScene from '../components/HeroScene.jsx';
-import { useSnow } from '../snow.js';
+import { useXmas } from '../snow.js';
 import BgPicker from '../components/BgPicker.jsx';
 import { useHeroBg } from '../heroBg.js';
 import { Ico } from '../components/Icons.jsx';
@@ -111,7 +111,7 @@ export default function Overview({ state }) {
   // Скрытые шаги: у вошедшего владельца — на сервере, у гостя — в этом браузере, в чужом плане скрывать нельзя
   const hs = useHiddenSteps(state);
   const heroBg = useHeroBg(state);
-  const xmas = useSnow().on; // новогодняя тема: зимний остров с ёлкой и подарками
+  const xmas = useXmas().theme; // новогодняя тема: зимний остров с ёлкой и подарками
   const { interests } = useInterests(); // «Нравится / Не хочу» из плана
   const [undo, setUndo] = useState(null); // только что скрытый шаг: «Отменить» несколько секунд
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 8000); return () => clearTimeout(t); }, [undo]);

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Card, Empty, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { useApi } from '../api.js';
-import { useSnow, daysToNewYear } from '../snow.js';
+import { useXmas, daysToNewYear } from '../snow.js';
 import { Ico } from '../components/Icons.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { ElectionCard, NextMayorsCard } from '../components/Election.jsx';
@@ -212,7 +212,7 @@ export default function Events() {
 
 /** Полоска «Сейчас в игре» для «Обзора»: мэр, что идёт, что ближайшее. */
 export function EventsStrip({ className = '' }) {
-  const xmas = useSnow().on;
+  const xmas = useXmas().theme;
   const now = useNow(30_000);
   const { data: cal } = useApi('/calendar', [Math.floor(now / 300_000)], { keep: true });
   if (!cal) return null;
