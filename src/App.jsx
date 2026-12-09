@@ -21,13 +21,14 @@ import SiteFooter from './components/SiteFooter.jsx';
 import { installMetrikaHits } from './ads.js';
 import { FeedbackButton } from './components/Feedback.jsx';
 import LiteToggle from './components/LiteToggle.jsx';
-import Snow, { SnowToggle } from './components/Snow.jsx';
+import Snow, { SnowToggle, Garland } from './components/Snow.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import { useNewsUnread } from './news.js';
 import SurveyDock from './components/SurveyDock.jsx';
 import SurveyInvite from './components/SurveyInvite.jsx';
 import NewsPopup, { NewsBadge, UpdateBar } from './components/NewsPopup.jsx';
 import { ElectionPopup } from './components/Election.jsx';
+import { useXmas } from './snow.js';
 import { LangSwitch } from './components/LangSwitch.jsx';
 import { DiscordButton } from './components/Discord.jsx';
 
@@ -258,6 +259,12 @@ function Account() {
   return null;
 }
 
+// Знак сайта; в новогодней теме остров-блок под снегом
+function BrandMark() {
+  const { theme: on } = useXmas();
+  return <img src={on ? '/favicon-snow.svg' : '/favicon.svg?v=2'} width={34} height={34} alt="" className="brand-mark" />;
+}
+
 export default function App() {
   const { state, reload, pulse, offline, view } = useLiveState();
   const [page, sub] = useHash();
@@ -351,7 +358,7 @@ export default function App() {
         <div className="layout">
           <aside className="sidebar">
             <div className="brand">
-              <img src="/favicon.svg?v=2" width={34} height={34} alt="" className="brand-mark" />
+              <BrandMark />
               <div><b>Sky Guide</b><small>гид по SkyBlock</small></div>
             </div>
             <nav>
@@ -371,6 +378,7 @@ export default function App() {
             </div>
           </aside>
           <main>
+            <Garland />
             <header className="topbar">
               <PlayerSwitcher state={state} view={view} />
               <GlobalSearch onOpen={openItem} />

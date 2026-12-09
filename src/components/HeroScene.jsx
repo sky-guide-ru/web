@@ -3,7 +3,26 @@
 // Двигаются только маленькие слои (transform/opacity) — см. .hs-* в theme.css; в облегчённом режиме анимации один раз.
 import { useId } from 'react';
 
-export default function HeroScene({ bg, preset = 'night', className = 'hero-scene' }) {
+// Подарок-кубик в изометрии: cx, cy — центр верхней грани, s — полуширина, h — высота
+function Gift({ cx, cy, s, h, c, ribbon }) {
+  const t = s / 2;
+  return (
+    <g>
+      <path d={`M${cx - s} ${cy} ${cx} ${cy + t}v${h}l${-s} ${-t}z`} fill={c[1]} />
+      <path d={`M${cx + s} ${cy} ${cx} ${cy + t}v${h}l${s} ${-t}z`} fill={c[2]} />
+      <path d={`M${cx - s} ${cy} ${cx} ${cy - t} ${cx + s} ${cy} ${cx} ${cy + t}z`} fill={c[0]} />
+      <path d={`M${cx - s / 2} ${cy - t / 2}l${s} ${t}v${h}M${cx + s / 2} ${cy - t / 2}l${-s} ${t}v${h}`} stroke={ribbon} strokeWidth={Math.max(1.6, s / 5)} fill="none" />
+    </g>
+  );
+}
+const GIFTS = [
+  { cx: 872, cy: 189, s: 11, h: 11, c: ['#62d14b', '#3fa437', '#2e8a2a'], ribbon: '#ffd25a' },
+  { cx: 908, cy: 202, s: 16, h: 16, c: ['#e2574c', '#c23f36', '#9f2f28'], ribbon: '#ffd25a' },
+  { cx: 948, cy: 216, s: 12, h: 12, c: ['#ffffff', '#dfe9ef', '#bccbd6'], ribbon: '#e2574c' },
+];
+const LIGHTS = [[951, 103, '#ffd25a'], [963, 118, '#ff6b5e'], [948, 113, '#fff3c4'], [984, 117, '#ffd25a'], [996, 103, '#ff6b5e'], [989, 127, '#fff3c4'], [966, 97, '#ff6b5e'], [980, 99, '#ffd25a'], [957, 124, '#ffd25a'], [998, 116, '#fff3c4']];
+
+export default function HeroScene({ bg, preset = 'night', className = 'hero-scene', festive = false }) {
   const u = useId().replace(/:/g, '');
   if (bg) return <div className={`${className} hero-shot`} style={{ backgroundImage: `url(${JSON.stringify(bg)})` }} aria-hidden="true" />;
   return (
@@ -38,6 +57,13 @@ export default function HeroScene({ bg, preset = 'night', className = 'hero-scen
           <path className="hs-beam" d="M893 0h18v160h-18z" fill={`url(#hs-beam${u})`} />
           <path d="M888 150 902 144 916 150 902 156z" fill="#fff3c4" /><path d="M888 150 902 156v14l-14-6z" fill="#ffd25a" /><path d="M916 150 902 156v14l14-6z" fill="#d9a92c" />
           <path d="M1018 182v-26" stroke="#6a4226" strokeWidth="4" /><path d="M1004 150h28v12h-28z" fill="#c99a5b" />
+          {festive && <g className="hs-festive">
+            {/* ёлка: зелёная крона под снегом, огоньки (мигают двумя группами); подарки — на переднем краю острова */}
+            <path d="M943 92 973 106v26l-30-14z" fill="#2f8f3a" /><path d="M1003 92 973 106v26l30-14z" fill="#226e2c" />
+            <path d="M973 76 1005 91 973 106 941 91z" fill="#f4f8fb" /><path d="M941 91 973 106v6l-8-1-6-6-8 1-4-6-6-2z" fill="#dfe9ef" /><path d="M1005 91 973 106v6l9-2 5-5 8 0 4-6 6-3z" fill="#c4d3dd" />
+            {LIGHTS.map(([x, y, c], i) => <circle key={i} className={i % 2 ? 'hs-tw-a' : 'hs-tw-b'} cx={x} cy={y} r="3" fill={c} />)}
+            {GIFTS.map((g, i) => <Gift key={i} {...g} />)}
+          </g>}
         </g>
       </g>
     </svg>
