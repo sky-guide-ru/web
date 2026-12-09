@@ -27,12 +27,14 @@ test('выбор человека действует только в своём 
   assert.equal(snowOn(d(2026, 12, 20)), true);
 });
 
-test('снежинок немного, в облегчённом режиме — ещё меньше', () => {
-  assert.equal(flakeCount(1440, 900, false), 43);
-  assert.equal(flakeCount(3840, 2160, false), 60);
-  assert.equal(flakeCount(390, 844, true), 10);
-  assert.ok(flakeCount(1920, 1080, true) <= 16);
-  const f = makeFlakes(40);
-  assert.equal(f.length, 40);
-  assert.ok(f.every(x => x.fall >= 14 && 'abc'.includes(x.path) && x.delay <= 0 && x.left >= 0 && x.left <= 100));
+test('снежинок в меру, в облегчённом режиме — заметно меньше', () => {
+  assert.equal(flakeCount(1440, 900, false), 93);
+  assert.equal(flakeCount(3840, 2160, false), 120);
+  assert.equal(flakeCount(390, 844, true), 24);
+  assert.ok(flakeCount(1920, 1080, true) <= 28);
+  const f = makeFlakes(400);
+  assert.equal(f.length, 400);
+  assert.ok(f.every(x => x.fall >= 11 && x.delay <= 0 && x.left <= 100 && 'abc'.includes(x.path) && [1, 2, 3].includes(x.shape) && x.size >= 7));
+  for (const layer of ['far', 'mid', 'near']) assert.ok(f.some(x => x.layer === layer), layer);
+  assert.ok(f.filter(x => x.layer === 'near').every(x => x.size >= 22));
 });

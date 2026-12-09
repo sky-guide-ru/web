@@ -3,7 +3,7 @@ import { useSnow, flakeCount, makeFlakes } from '../snow.js';
 import { useLite } from '../lite.js';
 import { Ico } from './Icons.jsx';
 
-// Падающий снег (новогодняя тема, см. snow.js): несколько десятков маленьких элементов, каждый двигает одна CSS-анимация. Клики проходят сквозь них.
+// Падающий снег (новогодняя тема, см. snow.js): до сотни маленьких элементов в три слоя глубины, каждый двигает одна CSS-анимация. Клики проходят сквозь них.
 export default function Snow() {
   const { on } = useSnow();
   const lite = useLite();
@@ -14,8 +14,8 @@ export default function Snow() {
   return (
     <div className="snow" aria-hidden="true">
       {flakes.map(f => (
-        <i key={f.id} className={`${f.big ? 'big' : f.gold ? 'gold' : ''} p-${f.path}`}
-          style={{ left: `${f.left}%`, width: f.size, height: f.size, opacity: f.opacity, animationDuration: `${f.fall}s`, animationDelay: `${f.delay}s` }} />
+        <i key={f.id} className={`s${f.shape} p-${f.path}${f.gold ? ' gold' : ''}`}
+          style={{ left: `${f.left}%`, width: f.size, height: f.size, fontSize: f.sway, opacity: f.opacity, animationDuration: `${f.fall}s`, animationDelay: `${f.delay}s` }} />
       ))}
     </div>
   );
