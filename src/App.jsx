@@ -146,6 +146,11 @@ function pathRoute() {
   if (PATH_PAGES.has(p0)) { try { return p1 ? [p0, decodeURIComponent(p1)] : [p0]; } catch { return [p0]; } }
   return null;
 }
+// /mob/ID, /npc/ID, /island/ID — обычные адреса страниц мира вики (для поисковиков); внутри сайта это #/wiki/mob/ID
+(() => {
+  const m = /^\/(mob|npc|island)\/([^/]+)$/.exec(stripLang(location.pathname));
+  if (m && location.hash.length <= 2) history.replaceState(history.state, '', `${BASE}${location.search}#/wiki/${m[1]}/${m[2]}`);
+})();
 function pathItem() {
   const m = /^\/item\/([^/]+)$/.exec(stripLang(location.pathname));
   try { return m ? decodeURIComponent(m[1]) : null; } catch { return null; }
