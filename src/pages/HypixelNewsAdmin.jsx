@@ -5,9 +5,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Tabs } from '../components/ui.jsx';
 import { RefsProvider } from '../guides/Rich.jsx';
 import { HypixelPost, STAGE } from './HypixelNews.jsx';
+import { PostTouched } from './HypixelWatch.jsx';
 
 const when = t => (t ? new Date(t).toLocaleString() : '—');
 const STATUS = { new: 'Без черновика', draft: 'Черновик', published: 'На сайте', skipped: 'Пропущен' };
+const statusOf = p => (p.status === 'published' && p.autoPublished ? 'Вышел сам: замечаний нет' : STATUS[p.status]);
 const FILTERS = [{ id: 'todo', label: 'Ждут решения' }, { id: 'published', label: 'На сайте' }, { id: 'skipped', label: 'Пропущены' }];
 const send = (method, path, body) => fetch(`/api/admin/hypixel-news${path}`, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
   .then(r => r.json()).then(j => { if (j.error) throw new Error(j.error); return j; });
@@ -24,7 +26,7 @@ function PostCard({ p, ai, onChange }) {
   const body = lang === 'en' ? p.en : p.ru;
 
   return (
-    <Card className={`hna-post hna-${p.status}`} title={p.srcTitle} right={<span className={`badge${p.status === 'published' ? '' : ' warn'}`}>{STATUS[p.status]}</span>}>
+    <Card className={`hna-post hna-${p.status}`} title={p.srcTitle} right={<span className={`badge${p.status === 'published' ? ' ok' : ' warn'}`}>{statusOf(p)}</span>}>
       <p className="muted small">
         {p.date} · <a className="link" href={p.source} target="_blank" rel="noopener noreferrer">оригинал на форуме</a> · оригинал {Math.round(p.chars / 1000)} тыс. знаков
         {p.draftedAt ? ` · черновик ${when(p.draftedAt)}` : ''}{p.publishedAt ? ` · опубликован ${when(p.publishedAt)}` : ''}
@@ -55,6 +57,7 @@ function PostCard({ p, ai, onChange }) {
           ) : body && <HypixelPost p={{ ...body, id: p.id, date: p.date, stage, source: p.source }} open />}
         </>
       )}
+      {!edit && <PostTouched t={p.touched} review={p.review} onDecide={(rid, act) => run('review', () => send('POST', `/${p.id}/review/${rid}/${act}`))} />}
       {err && <p className="small hna-warn">{err}</p>}
       <div className="hna-btns">
         {edit ? (
@@ -96,8 +99,11 @@ export default function HypixelNewsAdmin() {
     <RefsProvider refs={null}>
       <Card title="Новости Hypixel" icon="📰" right={<button type="button" className="btn" disabled={checking || d.running} onClick={check}>{checking || d.running ? 'Проверяю, до пары минут…' : 'Проверить сейчас'}</button>}>
         <p className="muted small">
-          Сервер раз в 3 часа ищет новые посты Hypixel о SkyBlock и пишет черновик пересказа. На сайт пост попадает только после кнопки «Опубликовать».
-          Последняя проверка: {when(d.checkedAt)}.
+          {d.autoPublish
+            ? 'Сервер раз в 3 часа ищет новые посты Hypixel о SkyBlock и пишет пересказ. Если проверка чисел прошла без замечаний, пересказ выходит на сайт сам; посты с замечаниями ждут кнопки «Опубликовать».'
+            : 'Сервер раз в 3 часа ищет новые посты Hypixel о SkyBlock и пишет черновик пересказа. На сайт пост попадает только после кнопки «Опубликовать».'}
+          {' '}Последняя проверка: {when(d.checkedAt)}.
+          {d.reviewedAt ? <> Claude сверил посты со справочником: {when(d.reviewedAt)}.</> : null}
         </p>
         {!d.ai && <p className="small hna-warn">На сервере нет ключа Claude: посты находятся, но черновики писать некому.</p>}
         {(err || d.error) && <p className="small hna-warn">Проверка не удалась: {err || d.error.message}</p>}

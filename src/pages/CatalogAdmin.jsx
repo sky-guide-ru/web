@@ -2,6 +2,7 @@
 // Сервер сам пересобирает его раз в сутки из Hypixel, NEU-REPO и SkyHanni-REPO; здесь видно, что заполнено, чего не хватает и что изменилось.
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Stat } from '../components/ui.jsx';
+import { CatalogWatch } from './HypixelWatch.jsx';
 
 const FIELD_NAMES = {
   name: 'Название', rarity: 'Редкость', category: 'Тип', stats: 'Статы', tieredStats: 'Статы по редкости', requires: 'Требования',
@@ -140,7 +141,8 @@ export default function CatalogAdmin() {
         <button type="button" className="btn" disabled={busy} onClick={rebuild}>{busy ? 'Собираю…' : 'Пересобрать сейчас'}</button>
       }>
         {!d.version ? <Empty>Справочник ещё не собран. Первая сборка идёт через несколько минут после запуска сервера, или нажмите «Пересобрать сейчас».</Empty> : (
-          <p className="muted small">Версия <b>{d.version}</b> · собран {when(d.builtAt)} · следующая сборка {when(d.nextAt)}</p>
+          <p className="muted small">Версия <b>{d.version}</b> · собран {when(d.builtAt)} · следующая сборка {when(d.nextAt)}
+            {d.hypixel?.updatedAt ? <><br />Данные Hypixel обновлены {when(d.hypixel.updatedAt)}: справочник пересобирается сразу. Hypixel проверяется каждые {d.hypixel.everyMin} мин.</> : null}</p>
         )}
         {d.lastError ? <p className="small" style={{ color: 'var(--bad, #e66)' }}>Последняя сборка не удалась ({when(d.lastError.at)}): {d.lastError.message}. Сайт работает на прошлой версии.</p> : null}
         {r ? (
@@ -153,6 +155,8 @@ export default function CatalogAdmin() {
           </div>
         ) : null}
       </Card>
+
+      {d.watch ? <CatalogWatch w={d.watch} onDecide={(id, act) => fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}/${act}`, { method: 'POST' }).then(load)} /> : null}
 
       {r ? (
         <>
@@ -199,7 +203,7 @@ export default function CatalogAdmin() {
 
           {r.labels ? <LabelsCard l={r.labels} /> : null}
 
-          {r.diff ? (
+          {r.diff && !d.watch ? (
             <Card title={`Что изменилось с ${r.diff.from}`} icon="🔄">
               <p className="small">Новых вещей: <b>{num(r.diff.addedCount)}</b> · пропало: <b>{num(r.diff.removedCount)}</b> · изменилось: <b>{num(r.diff.changedCount)}</b></p>
               {r.diff.added?.length ? <p className="muted small">Новые: {r.diff.added.slice(0, 60).join(', ')}</p> : null}
