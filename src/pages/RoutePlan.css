@@ -19,3 +19,5 @@
 .rp-opens { margin-top: var(--sp-2); display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .rp-chip { padding: 2px var(--sp-3); font-size: var(--fs-sm); background: var(--bg2); border: 1px solid var(--card-b); border-radius: var(--r-pill); }
 @media (max-width: 520px) { .rp-step { padding: var(--sp-3); } }
+.rp-stage { font-size: var(--fs-xs); color: var(--gold); }
+.rp-links { display: flex; gap: var(--sp-4); flex-wrap: wrap; margin-top: var(--sp-2); }
