@@ -15,6 +15,9 @@ export default function SurveyDock() {
   const box = useRef(null);
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(() => !!read(DONE));
+  // Владелец может выключить опрос («Сервер» → «Опросы»): тогда кнопки нет. Не ответил сервер — кнопка остаётся
+  const [off, setOff] = useState(false);
+  useEffect(() => { fetch('/api/survey?brief=1').then(r => r.json()).then(j => setOff(!!j.off)).catch(() => {}); }, []);
   // Кнопка висит поверх текста: при прокрутке вниз прячется, при прокрутке вверх и у верха страницы — снова видна
   const [away, setAway] = useState(false);
   useEffect(() => {
@@ -60,6 +63,7 @@ export default function SurveyDock() {
     document.documentElement.classList.add('survey-open');
     return () => { removeEventListener('keydown', k); document.documentElement.classList.remove('survey-open'); };
   }, [open]);
+  if (off && !open) return null;
   if (!open) {
     return (
       <button type="button" className={`survey-fab${done ? ' mini' : ''}${away ? ' away' : ''}`} onClick={() => setOpen(true)} title={done ? 'Опрос: посмотреть или поменять ответы' : 'Каким быть советчику? Короткий опрос'} aria-label="Открыть опрос">
