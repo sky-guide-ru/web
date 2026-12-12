@@ -16,7 +16,7 @@ const DECIDE = new Set(['ready', 'checked', 'unchecked']);
 
 function State({ s }) {
   const [text, cls] = KIND[s] || [s, ''];
-  return cls ? <span className={cls}>{text}</span> : <span className="muted small">{text}</span>;
+  return cls ? <span className={cls} style={{ whiteSpace: 'nowrap' }}>{text}</span> : <span className="muted small">{text}</span>;
 }
 
 /** Таблица правок: что, откуда, состояние и «Принять/Отклонить» */

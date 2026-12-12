@@ -8,6 +8,7 @@ import { RefsProvider } from '../guides/Rich.jsx';
 import { HypixelPost, STAGE } from './HypixelNews.jsx';
 import { PostTouched } from './HypixelWatch.jsx';
 
+const day = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const when = t => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const STATUS = { new: 'Ждёт Claude', draft: 'Черновик', published: 'На сайте', skipped: 'Пропущен' };
 const statusOf = p => (p.status !== 'published' ? STATUS[p.status] : pendingReview(p) ? `На сайте · правок на проверке: ${pendingReview(p)}` : p.autoPublished ? 'Вышел сам: замечаний нет' : STATUS.published);
@@ -36,7 +37,7 @@ function PostCard({ p, ai, onChange, folded }) {
   if (!open) return (
     <Card className={`hna-post hna-${p.status}`} title={p.srcTitle} right={<span className={`badge${p.status === 'published' && !pendingReview(p) ? '' : ' warn'}`}>{statusOf(p)}</span>}>
       <p className="muted small">
-        {p.date}{p.publishedAt ? ` · опубликован ${when(p.publishedAt)}` : ''}{reviewed ? ` · правок разобрано: ${reviewed}` : ''}
+        {day(p.date)}{p.publishedAt ? ` · опубликован ${when(p.publishedAt)}` : ''}{reviewed ? ` · правок разобрано: ${reviewed}` : ''}
       </p>
       <div className="hna-btns"><button type="button" className="btn ghost small" onClick={() => setOpen(true)}>Открыть</button></div>
     </Card>
@@ -45,7 +46,7 @@ function PostCard({ p, ai, onChange, folded }) {
   return (
     <Card className={`hna-post hna-${p.status}`} title={p.srcTitle} right={<span className={`badge${p.status === 'published' && !pendingReview(p) ? '' : ' warn'}`}>{statusOf(p)}</span>}>
       <p className="muted small">
-        {p.date} · <a className="link" href={p.source} target="_blank" rel="noopener noreferrer">оригинал на форуме</a> · оригинал {Math.round(p.chars / 1000)} тыс. знаков
+        {day(p.date)} · <a className="link" href={p.source} target="_blank" rel="noopener noreferrer">оригинал на форуме</a> · оригинал {Math.round(p.chars / 1000)} тыс. знаков
         {p.draftedAt ? ` · черновик ${when(p.draftedAt)}` : ''}{p.publishedAt ? ` · опубликован ${when(p.publishedAt)}` : ''}
       </p>
       {!p.skyblock && <p className="small hna-warn">Похоже, пост не про SkyBlock.</p>}
