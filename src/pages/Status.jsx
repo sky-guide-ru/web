@@ -57,7 +57,7 @@ export function useServerStatus(path = '/api/status', every = 30_000) {
 
 const kb = b => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', DEC)} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
 
-export default function Status() {
+export default function Status({ children }) {
   const { s, down } = useServerStatus('/api/admin/status', 5000);
   if (!(me.admin || me.serverView) || me.guest) return <div className="card warn-card"><h3>Это страница владельца сайта</h3><p>Здесь видно состояние сервера. Игрокам она не нужна: нагрузку показывает лампочка вверху.</p></div>;
   if (!s) return <div className="card">{down ? 'Сервер не отвечает' : <><div className="spinner" /> Загружаю…</>}</div>;
@@ -73,8 +73,11 @@ export default function Status() {
         </div>
         <span className={`st-chip ${loadCls}`} title={s.why}>Нагрузка: {loadLabel}</span>
       </div>
+      {children}
 
-      <div className="card span-6">
+      {/* Две колонки карточек друг под другом: карточки разной высоты не оставляют пустот в ряду */}
+      <div className="span-6 st-col">
+      <div className="card">
         <h3>Нагрузка</h3>
         <p className="muted small">{s.why[0].toUpperCase() + s.why.slice(1)}. Обновляется раз в 5 секунд.</p>
         <Meter label="Запросы к Hypixel за 5 минут" value={s.hypixel.used5m} max={s.hypixel.limit5m} hint="Лимит ключа — 300 запросов за 5 минут. Ближе к пределу чужие профили обновляются реже" />
@@ -87,14 +90,15 @@ export default function Status() {
         </div>
       </div>
 
-      {s.stalls && <StallsCard st={s.stalls} />}
       {s.perf && <PerfCard p={s.perf} />}
-      <MemoryCard m={s.memory} disk={s.disk} />
       <ApiCard api={s.api} />
-      <KeyUsageCard h={s.hypixel} />
-      {s.apiKeys && <ApiKeysCard keys={s.apiKeys} total={s.hypixel?.usage?.today?.total || 0} />}
+      </div>
 
-      <div className="card span-6">
+      <div className="span-6 st-col">
+      {s.stalls && <StallsCard st={s.stalls} />}
+      <MemoryCard m={s.memory} disk={s.disk} />
+      <KeyUsageCard h={s.hypixel} />
+      <div className="card">
         <h3>Данные</h3>
         <div className="st-kv">
           <span>Свой профиль</span><b className={s.profile.status === 'ok' ? 'pos' : 'neg'}>{({ ok: 'обновляется', error: 'ошибка', loading: 'загружается', starting: 'запускается' })[s.profile.status] || s.profile.status || '—'}{s.profile.updatedAt ? ` · ${ago(s.profile.updatedAt)}` : ''}</b>
@@ -120,7 +124,9 @@ export default function Status() {
           </ul>
         ) : <p className="muted small">Пока не было: журнал ведёт контейнер автообновления (updater).</p>}
       </div>
+      </div>
 
+      {s.apiKeys && <ApiKeysCard keys={s.apiKeys} total={s.hypixel?.usage?.today?.total || 0} />}
       <StatusMonitor />
     </div>
   );
