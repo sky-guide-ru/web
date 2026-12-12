@@ -43,6 +43,7 @@ function Step({ s, first }) {
         {(L?.cost > 0 || payoff) && <div className="cost-line">{L.cost > 0 && <Badge color="#ffd25a">~{coins(L.cost)}</Badge>}{payoff && <span className="muted small"> → <Rich text={payoff} /></span>}</div>}
         {s.note && !L && <p className="rp-why small muted"><Rich text={s.note} /></p>}
         {L?.how?.length > 0 && <ul className="how">{L.how.map((h, j) => <li key={j}><Rich text={h} /></li>)}</ul>}
+        {s.howSteps?.length > 0 && <ol className="how">{s.howSteps.map((h, j) => <li key={j}><b>{h.title}.</b> <Rich text={h.text} /></li>)}</ol>}
         {s.acquire?.length > 0 && <p className="rp-where small muted">Откуда: {s.acquire.map(a => title(a.title)).join(' · ')}</p>}
         {L?.items?.length > 0 && <div className="item-row">{L.items.map(id => <ItemIcon key={id} id={id} size={36} slot onClick={() => openItem(id)} title={L.itemNames?.[id] || id} />)}</div>}
         <div className="rp-links">
@@ -71,18 +72,6 @@ export default function RoutePlan() {
         </div>
         <ol className="rp-list">{data.now.map((s, i) => <Step key={s.id} s={s} first={i === 0} />)}</ol>
       </Card>
-      {data.extra?.length > 0 && (
-        <Card className="span-12" title="Ещё из плана" right={<span className="muted small">быстрые победы, снаряжение, питомцы, прокачка</span>}>
-          <ul className="rp-next">
-            {data.extra.map(e => (
-              <li key={e.id} className="rp-gate">
-                <div className="rp-gate-head"><span className="rp-branch">{e.cat}</span><b><Rich text={e.title} /></b></div>
-                {e.why && <p className="rp-why small muted"><Rich text={e.why} /></p>}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
       {data.next.length > 0 && (
         <Card className="span-12" title="Следующие этапы" right={<span className="muted small">сделай шаг слева — откроется то, что справа</span>}>
           <ul className="rp-next">
