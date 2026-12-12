@@ -100,7 +100,7 @@ export default function HypixelNewsAdmin() {
       <Card title="Новости Hypixel" icon="📰" right={<button type="button" className="btn" disabled={checking || d.running} onClick={check}>{checking || d.running ? 'Проверяю, до пары минут…' : 'Проверить сейчас'}</button>}>
         <p className="muted small">
           {d.autoPublish
-            ? 'Сервер раз в 3 часа ищет новые посты Hypixel о SkyBlock и пишет пересказ. Если проверка чисел прошла без замечаний, пересказ выходит на сайт сам; посты с замечаниями ждут кнопки «Опубликовать».'
+            ? 'Раз в 15 минут сайт проверяет данные Hypixel и новые посты о SkyBlock: при обновлении пересобирает справочник и пишет пересказ. Пересказ без замечаний выходит на сайт сам, посты с замечаниями ждут кнопки «Опубликовать».'
             : 'Сервер раз в 3 часа ищет новые посты Hypixel о SkyBlock и пишет черновик пересказа. На сайт пост попадает только после кнопки «Опубликовать».'}
           {' '}Последняя проверка: {when(d.checkedAt)}.
           {d.reviewedAt ? <> Claude сверил посты со справочником: {when(d.reviewedAt)}.</> : null}

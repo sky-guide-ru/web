@@ -142,7 +142,7 @@ export default function CatalogAdmin() {
       }>
         {!d.version ? <Empty>Справочник ещё не собран. Первая сборка идёт через несколько минут после запуска сервера, или нажмите «Пересобрать сейчас».</Empty> : (
           <p className="muted small">Версия <b>{d.version}</b> · собран {when(d.builtAt)} · следующая сборка {when(d.nextAt)}
-            {d.hypixel?.updatedAt ? <><br />Данные Hypixel обновлены {when(d.hypixel.updatedAt)}: справочник пересобирается сразу. Hypixel проверяется каждые {d.hypixel.everyMin} мин.</> : null}</p>
+            {d.hypixel?.updatedAt ? <><br />Данные Hypixel обновлены {when(d.hypixel.updatedAt)}. Раз в {d.hypixel.everyMin} мин сайт проверяет данные и посты Hypixel и при обновлении сразу пересобирает справочник.</> : null}</p>
         )}
         {d.lastError ? <p className="small" style={{ color: 'var(--bad, #e66)' }}>Последняя сборка не удалась ({when(d.lastError.at)}): {d.lastError.message}. Сайт работает на прошлой версии.</p> : null}
         {r ? (
