@@ -545,15 +545,15 @@ function render() {
     const isX = map.get(pid).branch !== n.branch;
     const dim = (filter.size || q) && !(match(n) || match(map.get(pid)));
     const ek = (n.ek || {})[pid] || 'requires', dd = `M${x1} ${y1}C${x1} ${y1 + dy} ${x2} ${y2 - dy} ${x2} ${y2}`;
-    svg += `<path class="edge ek-${ek}${isX ? ' x' : ''}${xOnly && !isX ? ' xdim' : ''}${hl ? ' hl' : ''}${dim ? ' dim' : ''}${REVIEW.test(n.by[pid] || '') ? ' rv' : ''}" d="${dd}"/><path class="eh" data-e="${esc(pid)}>${esc(n.id)}" d="${dd}"><title>${EK[ek]}: ${esc(map.get(pid).ru)} → ${esc(n.ru)}</title></path>`;
+    svg += `<path class="edge ek-${esc(ek)}${isX ? ' x' : ''}${xOnly && !isX ? ' xdim' : ''}${hl ? ' hl' : ''}${dim ? ' dim' : ''}${REVIEW.test(n.by[pid] || '') ? ' rv' : ''}" d="${dd}"/><path class="eh" data-e="${esc(pid)}>${esc(n.id)}" d="${dd}"><title>${esc(EK[ek])}: ${esc(map.get(pid).ru)} → ${esc(n.ru)}</title></path>`;
   }
-  let html = (L.bands || []).map(b => `<div class="lane${filter.size && !filter.has(b.branch) ? ' off' : ''}" style="left:${b.x0 - 14}px;width:${b.x1 - b.x0 + 28}px;height:${L.h}px;--c:${BR[b.branch][1]}"><span>${BR[b.branch][0]}</span></div>`).join('') + `<svg width="${L.w}" height="${L.h}" aria-hidden="true">${svg}</svg>`;
+  let html = (L.bands || []).map(b => `<div class="lane${filter.size && !filter.has(b.branch) ? ' off' : ''}" style="left:${b.x0 - 14}px;width:${b.x1 - b.x0 + 28}px;height:${L.h}px;--c:${BR[b.branch][1]}"><span>${esc(BR[b.branch][0])}</span></div>`).join('') + `<svg width="${L.w}" height="${L.h}" aria-hidden="true">${svg}</svg>`;
   for (const n of nodes) {
     const ps = L.pos.get(n.id), kids = children(n.id), o = origin(n.id), mine = !o || !same(o, n);
     const chips = n.conds.map(k => `<span>${esc(label(k))}</span>`).join('');
     html += `<div class="node ${n.tracked ? '' : ' untracked'}${n.id === sel ? ' sel' : ''}${msel.has(n.id) ? ' msel' : ''}${(filter.size || q) && !match(n) ? ' dim' : ''}${mine ? ' mine' : ''}" data-id="${esc(n.id)}" role="button" tabindex="0" style="left:${ps.x}px;top:${ps.y}px;--c:${BR[n.branch][1]}" aria-label="${esc(n.ru)}">
       <i class="hdl" data-h="${esc(n.id)}" title="Потяни к другой цели, чтобы связать"></i><img class="n-ico" src="${ico(n)}" alt=""><span class="n-t">${esc(n.ru)}</span><span class="n-e">${esc(n.en)}</span>
-      <span class="n-m">${BR[n.branch][0]} · ${ST[n.stage] || ''}</span>
+      <span class="n-m">${esc(BR[n.branch][0])} · ${esc(ST[n.stage] || '')}</span>
       <span class="n-c">${chips}</span>
       <span class="n-flags">${needsReview(n) ? '<span class="rev" title="Связь на согласование: просмотри и подтверди">?!</span>' : ''}${n.verified === false ? '<span class="unv" title="Не сверено с вики">не сверено</span>' : ''}${n.tracked ? '' : '<span class="sample" title="Стоит в дереве, но в маршрут пока не попадает">не в маршруте</span>'}${mine ? '<span class="own" title="Есть правка владельца">✎</span>' : ''}</span>
       ${false ? `<button class="fold" data-fold="${esc(n.id)}" aria-expanded="${!folded.has(n.id)}" aria-label="${folded.has(n.id) ? 'Развернуть' : 'Свернуть'} ветку: ${kids.length}">${CH}<span>${kids.length}</span></button>` : ''}
