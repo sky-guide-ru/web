@@ -3,7 +3,7 @@
 // «Этапы прогресса» — /#/progress-survey, ответы со снимком профиля; «Каким быть советчику» — кнопка «Опрос» внизу слева.
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Card, Empty } from '../components/ui.jsx';
-import { me } from '../api.js';
+import { me, can } from '../api.js';
 import { chunk } from '../update.js';
 
 const AdvisorResults = lazy(chunk(() => import('./Survey.jsx').then(m => ({ default: m.Results }))));
@@ -28,11 +28,11 @@ function ProgressResults() {
             <span className="chip">RU: <b>{d.byLang.ru}</b></span>
             <span className="chip">EN: <b>{d.byLang.en}</b></span>
           </div>
-          <div className="pv-admin-actions">
+          {can('surveys.export') && <><div className="pv-admin-actions">
             <a className="btn" href="/api/progress-survey/results.csv" download>⬇ Скачать CSV</a>
             <a className="btn ghost" href="/api/progress-survey/results.json" download>⬇ Скачать JSON</a>
           </div>
-          <p className="muted small">CSV открывается в Excel и Google Таблицах: строка — игрок, сначала его цифры из профиля, потом ответы. Ступень считается по SkyBlock Level: до 100, 100–239, 240–329, 330+.</p>
+          <p className="muted small">CSV открывается в Excel и Google Таблицах: строка — игрок, сначала его цифры из профиля, потом ответы. Ступень считается по SkyBlock Level: до 100, 100–239, 240–329, 330+.</p></>}
         </>
       )}
       <div className="pv-admin-link">
@@ -50,7 +50,7 @@ export default function SurveyAdmin() {
   const [open, setOpen] = useState('progress');
   const [busy, setBusy] = useState('');
   useEffect(() => { send().then(setD).catch(e => setErr(e.message)); }, []);
-  const manage = me.admin || (me.perms || []).includes('surveys.toggle');
+  const manage = can('surveys.toggle');
   const toggle = (id, on) => { setBusy(id); setErr(''); send({ id, on }).then(setD).catch(e => setErr(e.message)).finally(() => setBusy('')); };
   if (!d) return <Card title="Опросы" icon="📝">{err ? <Empty>{err}</Empty> : <p className="muted">Загружаю…</p>}</Card>;
   const cur = d.surveys.find(s => s.id === open) || d.surveys[0];

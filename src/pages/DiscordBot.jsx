@@ -3,13 +3,14 @@ import DiscordLoginSettings from '../components/DiscordLoginSettings.jsx';
 // Списки каналов и ролей бот берёт с сервера Discord сам; каждая правка сохраняется и действует сразу.
 // Секреты (токен и ключи) сюда не приходят: сервер отдаёт только «задан / не задан».
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { can, me } from '../api.js';
 
 const send = (method, url, body) => fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
   .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `Ошибка ${r.status}`); return j; });
 const STATUS = { ok: ['ok', 'работает'], bad: ['bad', 'нужна правка'], off: ['off', 'выключено'], unknown: ['off', 'не проверено'] };
 
 function Switch({ on, onChange, label, busy }) {
-  return <button type="button" className="db-sw" role="switch" aria-checked={!!on} aria-label={label} disabled={busy} onClick={e => { e.stopPropagation(); onChange(!on); }} />;
+  return <button type="button" className="db-sw" role="switch" aria-checked={!!on} aria-label={label} disabled={busy || !can('discord.features')} onClick={e => { e.stopPropagation(); onChange(!on); }} />;
 }
 
 function ChannelSelect({ value, channels, onChange, id, auto }) {
@@ -44,12 +45,12 @@ function Field({ f, feat, d, save, act }) {
   if (f.type === 'channel') {
     ctl = <>
       <ChannelSelect id={id} value={f.value} channels={d.channels} auto={f.auto} onChange={v => save({ values: { [f.k]: v } })} />
-      {f.create && <button type="button" onClick={() => act(`/api/admin/discord/feature/${feat.id}/channel`, { k: f.k }, 'Создаю канал…')}>Создать канал</button>}
+      {f.create && can('discord.create') && <button type="button" onClick={() => act(`/api/admin/discord/feature/${feat.id}/channel`, { k: f.k }, 'Создаю канал…')}>Создать канал</button>}
     </>;
   } else if (f.type === 'role') {
     ctl = <>
       <RoleSelect id={id} value={f.value} roles={d.roles} onChange={v => save({ values: { [f.k]: v } })} />
-      {f.create && !d.roles.some(r => r.id === f.value) && <button type="button" onClick={() => act(`/api/admin/discord/feature/${feat.id}/roles`, {}, 'Создаю роль…')}>Создать роль {f.create}</button>}
+      {f.create && can('discord.create') && !d.roles.some(r => r.id === f.value) && <button type="button" onClick={() => act(`/api/admin/discord/feature/${feat.id}/roles`, {}, 'Создаю роль…')}>Создать роль {f.create}</button>}
     </>;
   } else if (f.type === 'choice') {
     ctl = <select id={id} value={f.value} onChange={e => save({ values: { [f.k]: e.target.value } })}>{f.opts.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select>;
@@ -65,7 +66,7 @@ function Field({ f, feat, d, save, act }) {
           </label>
         ))}
       </div>
-      <button type="button" onClick={() => act(`/api/admin/discord/feature/${feat.id}/roles`, {}, 'Создаю роли…')}>Создать недостающие роли</button>
+      {can('discord.create') && <button type="button" onClick={() => act(`/api/admin/discord/feature/${feat.id}/roles`, {}, 'Создаю роли…')}>Создать недостающие роли</button>}
     </>;
   } else if (f.type === 'cmds') {
     const off = new Set(f.value || []);
@@ -97,7 +98,8 @@ function FeatureCard({ feat, d, open, setOpen, save, act }) {
       </div>
       {open && (
         <div className="db-body">
-          {shown.map(f => <Field key={f.k} f={f} feat={feat} d={d} save={save} act={act} />)}
+          {/* Без права «Менять каналы и роли» настройки видно, но поменять нельзя */}
+          <fieldset className="db-fs" disabled={!can('discord.features')}>{shown.map(f => <Field key={f.k} f={f} feat={feat} d={d} save={save} act={act} />)}</fieldset>
           {feat.notes?.map(n => <div key={n} className="db-check note">{n}</div>)}
           {feat.on && feat.status === 'ok' && <div className="db-check ok">Проверено: бот может писать туда, куда нужно.</div>}
           {feat.on && feat.problems?.map(p => (
@@ -140,12 +142,12 @@ export default function DiscordBot() {
     return bad.length ? `Не ушло — ${bad.join('; ')}` : `Пробное сообщение ушло во все места (${r.length}). Бот удалит их через 20 секунд`;
   });
 
-  if (err) return <><DiscordLoginSettings /><div className="card warn-card">{err}</div></>;
-  if (!d) return <><DiscordLoginSettings /><div className="muted small"><div className="spinner" /> Читаю настройки бота…</div></>;
+  if (err) return <>{me.admin && <DiscordLoginSettings />}<div className="card warn-card">{err}</div></>;
+  if (!d) return <>{me.admin && <DiscordLoginSettings />}<div className="muted small"><div className="spinner" /> Читаю настройки бота…</div></>;
 
   return (
     <div className="db-page">
-      <DiscordLoginSettings />
+      {me.admin && <DiscordLoginSettings />}
       <p className="muted db-sub">Каналы, роли и включение функций. Списки бот берёт со своего сервера Discord, изменения применяются сразу, без перезапуска и без консоли.</p>
 
       <section className="card db-bot">
@@ -156,7 +158,7 @@ export default function DiscordBot() {
           <div className="muted small">{d.bot.ok ? (d.guild ? `${d.channels.length} каналов и ${d.roles.length} ролей` : 'Бот не добавлен ни на один сервер') : d.bot.error}</div>
         </div>
         <div className="db-ctl db-srv">
-          {d.guilds.length > 1
+          {me.admin && d.guilds.length > 1
             ? <select aria-label="Сервер Discord" value={d.guild?.id || ''} onChange={e => run(send('PUT', '/api/admin/discord/guild', { id: e.target.value }), 'Переключаю сервер…', () => 'Сервер выбран')}>
                 {d.guilds.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
               </select>
@@ -169,15 +171,15 @@ export default function DiscordBot() {
         <FeatureCard key={f.id} feat={f} d={d} open={!!open[f.id]} setOpen={v => setOpen(o => ({ ...o, [f.id]: v }))} save={saveFeature(f)} act={act} />
       ))}
 
-      <section className="db-env">
+      {me.admin && <section className="db-env">
         <h3>Остаётся в файле сервера</h3>
         <div className="muted small">Секреты на страницу не попадают: видно только, задан ключ или нет. Их вписывают один раз при установке.</div>
         <ul>{d.secrets.filter(s => s.k !== 'clientSecret').map(s => <li key={s.k}><span>{s.label}</span><span className={`db-pill ${s.set ? 'ok' : 'bad'}`}>{s.set ? 'задан' : 'не задан'}</span></li>)}</ul>
-      </section>
+      </section>}
 
       <div className="db-save" role="status" aria-live="polite">
         <span>{msg}</span>
-        <button type="button" className="db-pri" disabled={busy} onClick={test}>Проверить всё</button>
+        {can('discord.test') && <button type="button" className="db-pri" disabled={busy} onClick={test}>Проверить всё</button>}
       </div>
     </div>
   );

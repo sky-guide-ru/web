@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Tabs } from '../components/ui.jsx';
 import { RefsProvider } from '../guides/Rich.jsx';
 import { HypixelPost, STAGE } from './HypixelNews.jsx';
+import { can } from '../api.js';
 
 const when = t => (t ? new Date(t).toLocaleString() : '—');
 const STATUS = { new: 'Без черновика', draft: 'Черновик', published: 'На сайте', skipped: 'Пропущен' };
@@ -42,7 +43,7 @@ function PostCard({ p, ai, onChange }) {
           <div className="hna-bar">
             <Tabs tabs={[{ id: 'ru', label: 'Русский' }, { id: 'en', label: 'English' }]} value={lang} onChange={setLang} />
             <label className="small muted">Ярлык{' '}
-              <select value={stage} onChange={e => { setStage(e.target.value); run('stage', () => send('PUT', `/${p.id}`, { stage: e.target.value })); }}>
+              <select value={stage} disabled={!can('hnews.edit')} onChange={e => { setStage(e.target.value); run('stage', () => send('PUT', `/${p.id}`, { stage: e.target.value })); }}>
                 {Object.entries(STAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
@@ -64,13 +65,13 @@ function PostCard({ p, ai, onChange }) {
           </>
         ) : (
           <>
-            {p.ru && p.status !== 'published' && <button type="button" className="btn" disabled={!!busy} onClick={() => run('publish', () => send('POST', `/${p.id}/publish`))}>{busy === 'publish' ? 'Публикую…' : 'Опубликовать'}</button>}
-            {p.status === 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('unpublish', () => send('POST', `/${p.id}/unpublish`))}>Снять с сайта</button>}
-            {p.ru && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setEdit(true)}>Править текст</button>}
-            <button type="button" className="btn ghost" disabled={!!busy || !ai} title={ai ? '' : 'Нет ключа Claude на сервере'} onClick={() => run('draft', () => send('POST', `/${p.id}/draft`))}>
+            {can('hnews.publish') && p.ru && p.status !== 'published' && <button type="button" className="btn" disabled={!!busy} onClick={() => run('publish', () => send('POST', `/${p.id}/publish`))}>{busy === 'publish' ? 'Публикую…' : 'Опубликовать'}</button>}
+            {can('hnews.publish') && p.status === 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('unpublish', () => send('POST', `/${p.id}/unpublish`))}>Снять с сайта</button>}
+            {can('hnews.edit') && p.ru && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setEdit(true)}>Править текст</button>}
+            {can('hnews.ai') && <button type="button" className="btn ghost" disabled={!!busy || !ai} title={ai ? '' : 'Нет ключа Claude на сервере'} onClick={() => run('draft', () => send('POST', `/${p.id}/draft`))}>
               {busy === 'draft' ? 'Пишу, около минуты…' : p.ru ? 'Написать заново' : 'Написать черновик'}
-            </button>
-            {p.status !== 'skipped' && p.status !== 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('skip', () => send('POST', `/${p.id}/skip`))}>Пропустить</button>}
+            </button>}
+            {can('hnews.publish') && p.status !== 'skipped' && p.status !== 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('skip', () => send('POST', `/${p.id}/skip`))}>Пропустить</button>}
           </>
         )}
       </div>
@@ -94,7 +95,7 @@ export default function HypixelNewsAdmin() {
 
   return (
     <RefsProvider refs={null}>
-      <Card title="Новости Hypixel" icon="📰" right={<button type="button" className="btn" disabled={checking || d.running} onClick={check}>{checking || d.running ? 'Проверяю, до пары минут…' : 'Проверить сейчас'}</button>}>
+      <Card title="Новости Hypixel" icon="📰" right={can('hnews.check') && <button type="button" className="btn" disabled={checking || d.running} onClick={check}>{checking || d.running ? 'Проверяю, до пары минут…' : 'Проверить сейчас'}</button>}>
         <p className="muted small">
           Сервер раз в 3 часа ищет новые посты Hypixel о SkyBlock и пишет черновик пересказа. На сайт пост попадает только после кнопки «Опубликовать».
           Последняя проверка: {when(d.checkedAt)}.
