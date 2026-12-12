@@ -2,7 +2,7 @@ import { LOCALE, DEC } from '../i18n.js';
 // Посещения, ошибки и почта на странице «Сервер» (только владелец). Данные — свой учёт сайта (server/monitor),
 // без внешних счётчиков: IP не хранится, уникальные посетители считаются по хешу с солью, которая меняется каждые сутки.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { ago } from '../api.js';
+import { ago, can } from '../api.js';
 
 const SECTIONS = {
   overview: 'Обзор', roadmap: 'Что делать', skills: 'Прогресс', gear: 'Снаряжение', accessories: 'Аксессуары', pets: 'Питомцы',
@@ -214,17 +214,18 @@ export default function StatusMonitor() {
   if (!m) return <div className="card span-12">{fail ? 'Не удалось загрузить статистику' : <><div className="spinner" /> Загружаю статистику…</>}</div>;
   const one = picked && pickedData?.day === picked ? pickedData : null;
   const s = one ? one.stats : m[period];
-  const devTotal = s.devices.mobile + s.devices.desktop;
+  // Без права «Посещения» сервер их не присылает: остаются только ошибки
+  const devTotal = s ? s.devices.mobile + s.devices.desktop : 0;
   const p = one ? one.prev : m.prev?.[period];
   const prevKey = k => new Date(Date.parse(`${k}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-  const isToday = one ? one.day === m.days.at(-1)?.day : period === 'today';
+  const isToday = one ? one.day === m.days?.at(-1)?.day : period === 'today';
   const vs = isToday ? VS.today : one ? `к предыдущему дню (${weekday(prevKey(one.day)).toLowerCase()}, ${dmy(prevKey(one.day))})` : VS[period];
   // По часам: для одного дня — с днём раньше, для периода — сумма без сравнения
-  const dayAt = back => m.days[m.days.length - 1 - back];
+  const dayAt = back => m.days?.[m.days.length - 1 - back];
   const hrs = one ? { hours: one.hours, prev: one.prevHours, label: `${weekday(one.day)} ${dmy(one.day)}`, prevLabel: dmy(prevKey(one.day)) }
     : period === 'today' ? { hours: dayAt(0)?.hours, prev: dayAt(1)?.hours, label: 'Сегодня', prevLabel: 'Вчера' }
       : period === 'yesterday' ? { hours: dayAt(1)?.hours, prev: dayAt(2)?.hours, label: 'Вчера', prevLabel: 'Позавчера' }
-        : { hours: s.hours, prev: null, label: PERIODS.find(x => x[0] === period)?.[1] || '', prevLabel: '' };
+        : { hours: s?.hours, prev: null, label: PERIODS.find(x => x[0] === period)?.[1] || '', prevLabel: '' };
 
   const resolve = fp => fetch('/api/admin/monitor/resolve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fp }) }).then(load);
   const testMail = () => {
@@ -248,6 +249,7 @@ export default function StatusMonitor() {
 
   return (
     <>
+      {s && <>
       <div className="card span-12">
         <div className="mon-head">
           <h3>Посещения</h3>
@@ -340,10 +342,12 @@ export default function StatusMonitor() {
         </>}
       </div>
 
-      <div className="card span-12">
+      </>}
+
+      {can('server.errors') &&       <div className="card span-12">
         <div className="mon-head">
           <h3>Ошибки</h3>
-          <span className="muted small">за выбранный период: браузер {num(s.errors.client)}, сервер {num(s.errors.server)}, сбои внешних API {num(s.errors.api)}, ответов с ошибкой 5xx {num(s.s5xx)}</span>
+          {s && <span className="muted small">за выбранный период: браузер {num(s.errors.client)}, сервер {num(s.errors.server)}, сбои внешних API {num(s.errors.api)}, ответов с ошибкой 5xx {num(s.s5xx)}</span>}
         </div>
         {m.errors.length ? (
           <ul className="mon-errs">
@@ -361,14 +365,14 @@ export default function StatusMonitor() {
                     {g.sections.length > 0 && <div><span className="muted">Раздел:</span> {g.sections.map(k => SECTIONS[k] || k).join(', ')}</div>}
                     <div className="muted">Впервые {ago(g.first)}{g.mobile ? ` · с телефона ${g.mobile} раз` : ''}{g.build ? ` · сборка ${g.build}` : ''}{g.last10m ? ` · за 10 минут ${g.last10m} раз` : ''}</div>
                     {g.stack && <pre>{g.stack}</pre>}
-                    {!m.viewer && <button className="btn ghost small" onClick={() => resolve(g.fp)}>Исправлено — убрать из списка</button>}
+                    {(m.canResolve ?? !m.viewer) && <button className="btn ghost small" onClick={() => resolve(g.fp)}>Исправлено — убрать из списка</button>}
                   </div>
                 )}
               </li>
             ))}
           </ul>
         ) : <p className="muted small">Ошибок нет. Если появятся, здесь будет текст, место и сколько раз повторилась.</p>}
-      </div>
+      </div>}
 
       {m.mail && <div className="card span-12">
         <h3>Почта, Discord и тревоги</h3>

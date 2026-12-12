@@ -2,6 +2,7 @@
 // Сервер сам пересобирает его раз в сутки из Hypixel, NEU-REPO и SkyHanni-REPO; здесь видно, что заполнено, чего не хватает и что изменилось.
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Stat } from '../components/ui.jsx';
+import { can } from '../api.js';
 
 const FIELD_NAMES = {
   name: 'Название', rarity: 'Редкость', category: 'Тип', stats: 'Статы', tieredStats: 'Статы по редкости', requires: 'Требования',
@@ -137,7 +138,7 @@ export default function CatalogAdmin() {
   return (
     <>
       <Card title="Справочник предметов" icon="📚" right={
-        <button type="button" className="btn" disabled={busy} onClick={rebuild}>{busy ? 'Собираю…' : 'Пересобрать сейчас'}</button>
+        can('catalog.rebuild') && <button type="button" className="btn" disabled={busy} onClick={rebuild}>{busy ? 'Собираю…' : 'Пересобрать сейчас'}</button>
       }>
         {!d.version ? <Empty>Справочник ещё не собран. Первая сборка идёт через несколько минут после запуска сервера, или нажмите «Пересобрать сейчас».</Empty> : (
           <p className="muted small">Версия <b>{d.version}</b> · собран {when(d.builtAt)} · следующая сборка {when(d.nextAt)}</p>
