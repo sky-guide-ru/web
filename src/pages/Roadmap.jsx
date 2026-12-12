@@ -10,6 +10,7 @@ import { Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx';
 import { useInterests, applyInterests, catKey } from '../interests.js';
 import { Ico } from '../components/Icons.jsx';
+import RoutePlan from './RoutePlan.jsx';
 
 const STATUS = { done: 'пройдено', current: 'сейчас', available: 'доступно', locked: 'закрыто' };
 
@@ -136,7 +137,7 @@ const farmGroup = k => (k === 'shop' ? 'npc' : k === 'forge' ? 'craft' : k);
 export const farmSkipKey = id => `f:${String(id).replace(/;/g, '.')}`;
 
 function FarmPlan({ state, data, mode, change, error, onStep, label }) {
-  const { openItem } = useApp();
+  const { openItem } = useApp() || {};
   const [f, setF] = useState('all');
   const rows = data.rows || [];
   const list = rows.filter(r => f === 'all' || farmGroup(r.source?.kind) === f);
@@ -198,7 +199,7 @@ function FarmPlan({ state, data, mode, change, error, onStep, label }) {
 
 function PurchasePlan({ state, onStep }) {
   const { data, mode, change, error, loading } = usePurchaseCart(state);
-  const { openItem } = useApp();
+  const { openItem } = useApp() || {};
   const [budgetText, setBudgetText] = useProfileStore('sb-cart-budget', '');
   if (data?.farm) return <FarmPlan state={state} data={data} mode={mode} change={change} error={error} onStep={onStep} label={state.member?.mode?.label || 'Ironman'} />;
   const plan = state.analysis?.plan;
@@ -292,11 +293,11 @@ function PurchasePlan({ state, onStep }) {
 
 
 export default function Roadmap({ state, sub }) {
-  const [view, setView] = useHashTab('roadmap', sub, ['steps', 'map', 'plan'], 'steps');
+  const [view, setView] = useHashTab('roadmap', sub, ['route', 'steps', 'map', 'plan'], 'route');
   // Карта прогрессии — отдельным куском, только когда открыта её вкладка
   const mapPart = usePart(view === 'map' ? state : null, 'map', state.analysis?.map);
   const map = mapPart.data;
-  const { openItem } = useApp();
+  const { openItem } = useApp() || {};
   // Скрытые шаги: у вошедшего владельца — на сервере, у гостя — в этом браузере, в чужом плане скрывать нельзя
   const { hidden, mode, hide, unhide, error } = useHiddenSteps(state);
   const [cat, setCat] = useState('all');
@@ -321,7 +322,7 @@ export default function Roadmap({ state, sub }) {
   // Переход с главной: #/roadmap/<id шага> — прокрутить к шагу и подсветить его
   // #/roadmap/cat:<категория> — открыть шаги одной категории (ссылки со страницы «Прогресс»)
   useEffect(() => {
-    if (!sub || ['steps', 'map', 'plan'].includes(sub) || !steps.length) return;
+    if (!sub || ['route', 'steps', 'map', 'plan'].includes(sub) || !steps.length) return;
     const v = decodeURIComponent(sub);
     if (v.startsWith('cat:')) { setView('steps'); setCat(steps.some(s => s.cat === v.slice(4)) ? v.slice(4) : 'all'); }
     else goStep(v);
@@ -332,7 +333,7 @@ export default function Roadmap({ state, sub }) {
   const a = state.analysis;
   return (
     <div className="grid">
-      <Card className="span-12" title="Персональный план прогрессии" right={<Tabs value={view} onChange={setView} tabs={[{ id: 'steps', label: 'Шаги' }, { id: 'map', label: 'Карта прогрессии' }, { id: 'plan', label: state.member?.mode?.market === false ? 'План добычи' : 'План покупок' }]} />}>
+      <Card className="span-12" title="Персональный план прогрессии" right={<Tabs value={view} onChange={setView} tabs={[{ id: 'route', label: 'Маршрут' }, { id: 'steps', label: 'Шаги' }, { id: 'map', label: 'Карта прогрессии' }, { id: 'plan', label: state.member?.mode?.market === false ? 'План добычи' : 'План покупок' }]} />}>
         {a?.summary?.headline && <div className="plan-summary"><Ico name="target" size={18} className="plan-summary-ico" /><span><Rich text={a.summary.headline} />{a.summary.quickWins ? ` · быстрых побед: ${a.summary.quickWins}` : ''}</span></div>}
         {view === 'map' && <><PartStatus part={mapPart} />{(map || !state.parts?.map) && <ProgressMap map={map} goStep={goStep} />}</>}
         {view === 'plan' && <PurchasePlan state={state} onStep={goStep} />}
@@ -351,6 +352,7 @@ export default function Roadmap({ state, sub }) {
         )}
         {error && <div className="step-undo small warn" role="alert">{error}</div>}
       </Card>
+      {view === 'route' && <div className="span-12"><RoutePlan /></div>}
       {view === 'steps' && <div className="span-12 roadmap">
         {shown.map((s, i) => (
           <div key={s.id} id={'step-' + s.id} className={`road-step stars-${Math.max(1, Math.round(s.priority / 20))} ${i === 0 ? 'top' : ''} ${flash === s.id ? 'flash' : ''}`} style={{ animationDelay: `${Math.min(i, 12) * 40}ms` }}>
