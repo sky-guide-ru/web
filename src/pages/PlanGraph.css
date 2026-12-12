@@ -1,6 +1,6 @@
 /* Редактор нод «Что делать»: холст слева направо, карточка ноды справа (на телефоне — под холстом). Цвета — токены сайта. */
 .db-page.pg-page { max-width: 1400px; }
-.pg-bar { display: grid; gap: 10px; }
+.pg-bar { display: grid; gap: 6px; padding: 8px 10px; }
 .pg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pg-in { min-height: 40px; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--card-b); background: var(--bg2); color: var(--text); font: inherit; font-size: 14px; flex: 1 1 180px; min-width: 0; }
 .pg-in.wide { flex: 2 1 280px; width: 100%; }
@@ -91,3 +91,13 @@
   .pgx-shell .pg-canvas { height: 62vh; }
   .pgx-shell .pg-side { max-height: none; }
 }
+
+.pg-bar .pg-in, .pg-bar select, .pg-bar button { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+.pgx-shell { padding: 6px 12px 10px; }
+.pgx-top { margin-bottom: 6px; }
+.pgx-top h1 { font-size: 16px; }
+.pgx-top .btn { min-height: 32px; padding: 4px 12px; }
+.pgx-shell .pg-main { margin-top: 6px; }
+.pgx-shell .pg-canvas { height: calc(100vh - 150px); min-height: 360px; padding: 10px; }
+.pgx-shell .pg-side { max-height: calc(100vh - 150px); top: 0; }
+@media (max-width: 900px) { .pgx-shell .pg-canvas { height: 60vh; } }

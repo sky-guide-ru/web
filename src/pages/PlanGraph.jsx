@@ -191,9 +191,8 @@ export default function PlanGraph() {
 
   return (
     <div className="db-page pg-page">
-      <p className="muted db-sub">Здесь видно, что с чем связано в плане «Что делать». Правки лежат отдельным слоем поверх автографа: пересборка справочника и новые версии их не затирают. Сначала проверка и предпросмотр на профиле, потом сохранение.</p>
 
-      <section className="card pg-bar">
+      <section className="card pg-bar" title="Правки лежат отдельным слоем поверх автографа: пересборка справочника и новые версии их не затирают. Сначала проверка и предпросмотр на профиле, потом сохранение. Пунктир — решение о маршруте («зачем»), сплошная линия — требование игры.">
         <div className="pg-row">
           <select value={branch} onChange={e => setBranch(e.target.value)} aria-label="Ветка">
             <option value="">Все ветки</option>
