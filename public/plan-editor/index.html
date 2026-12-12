@@ -298,23 +298,22 @@ async function loadIcons() {
 }
 const iconKey = n => (n.iconWiki ? 'wiki:' + n.iconWiki : n.icon);
 const ico = n => esc(iconSrc(iconKey(n)));
-const START = 'ms:start';
+const START = 'island:hub';
 let CROSS = 0;
 const REVIEW = /на согласование/;
 const clone = o => JSON.parse(JSON.stringify(o));
 /* Состояние редактора: BASE — автограф core (без правок владельца), saved — то, что сохранено на сервере, graph — черновик на экране.
    Сервер хранит не граф, а слой правок поверх автографа: buildOverlay() сравнивает graph с BASE и собирает список правок. */
 let BASE = [], BASEMAP = new Map(), saved = { rev: 0, graph: [], history: [], log: [] }, graph = [], undo = [], redo = [], ver = 0, serverErr = [], OVERLAY = [];
-const flatNeeds = needs => (needs || []).filter(x => typeof x === 'string');
 function toState(tree) {
   const into = new Map(); tree.edges.forEach(e => (into.get(e.to) || into.set(e.to, []).get(e.to)).push(e));
   return Object.values(tree.nodes).map(n => {
-    const direct = new Set(flatNeeds(n.needs)), parents = [], why = {}, by = {}, ek = {}, ro = {};
+    const parents = [], why = {}, by = {}, ek = {}, ro = {};
     for (const e of into.get(n.id) || []) {
       if (parents.includes(e.from)) continue;
       parents.push(e.from); why[e.from] = e.why || ''; by[e.from] = e.by || ''; ek[e.from] = e.kind;
-      // связь «источник» и связь, выведенная из условия цели, правятся не связью: первая приходит из справочника, вторая — из условия
-      if (e.kind === 'source' || (e.kind === 'requires' && !direct.has(e.from))) ro[e.from] = true;
+      // редактор правит только связи «открывает» (решения о маршруте); «нужно сначала» и «источник» — факты справочника, только чтение
+      if (e.kind !== 'opens') ro[e.from] = true;
     }
     return {
       id: n.id, ru: n.title.ru, en: n.title.en, branch: n.branch || 'combat', stage: n.stage || 'mid', parents, why, by, ek, ro,
@@ -331,7 +330,6 @@ function initState(sn) {
   graph = clone(cur); undo = []; redo = []; ver++; serverErr = sn.errors || [];
   for (const n of cur) if (!BR[n.branch]) BR[n.branch] = [n.branch, '#9a9aa5'];
   const m = new Map(cur.map(n => [n.id, n])); CROSS = 0; cur.forEach(n => n.parents.forEach(p => { if (m.has(p) && m.get(p).branch !== n.branch) CROSS++; }));
-  COLLS = [...new Set(cur.flatMap(n => n.conds.map(c => c.id)).filter(i => i.startsWith('coll:')).map(i => i.split(':').slice(1, -1).join(':')))].sort();
   $('xonly').textContent = 'Межветочные связи: ' + CROSS;
   $('branches').innerHTML = Object.entries(BR).map(([k, v]) => `<button class="bchip" data-b="${k}" style="--c:${v[1]}" aria-pressed="${filter.has(k)}"><i></i>${v[0]}</button>`).join('');
   layoutKey = '';
@@ -590,44 +588,10 @@ const isoToday = () => new Date().toISOString().slice(0, 10);
 const owner = () => 'владелец, ' + new Date().toLocaleDateString('ru');
 const live = () => graph.filter(n => !n.off);
 const nm = id => { const n = graph.find(x => x.id === id); return n ? n.ru : id; };
-const COLRE = /^(skill|slayer|hotm|catacombs|coll|rep|sb|mp|money|island|trophy):/;
-let msel = new Set(), lp = null, cb = { t: 'skill', a: 'combat', v: '' }, ip = false, ipq = '', nn = null, panelKind = '';
+let msel = new Set(), lp = null, ip = false, ipq = '', nn = null, panelKind = '';
 const SLN = { zombie: 'Zombie (Revenant)', spider: 'Spider (Tarantula)', wolf: 'Wolf (Sven)', enderman: 'Enderman (Voidgloom)', blaze: 'Blaze (Inferno)', vampire: 'Vampire (Riftstalker)' };
 const ISL = { hub: 'Hub', dwarven: 'Dwarven Mines', crystal: 'Crystal Hollows', crimson: 'Crimson Isle', garden: 'Garden', end: 'The End', park: 'The Park', deep: 'Deep Caverns', rift: 'The Rift', spiders: "Spider's Den", jerry: "Jerry's Workshop", mineshaft: 'Glacite Mineshafts' };
 const TRO = { novice: 'Novice Fisher', adept: 'Adept Fisher', expert: 'Expert Fisher', master: 'Master Fisher' };
-let COLLS = [];
-const CTYPES = {
-  skill: { n: 'Скилл (уровень)', a: () => Object.entries(SKN), r: [1, 60] },
-  catacombs: { n: 'Catacombs (уровень)', r: [1, 50] },
-  slayer: { n: 'Slayer (уровень босса)', a: () => Object.entries(SLN), r: [1, 9] },
-  hotm: { n: 'HotM (уровень)', r: [1, 10] },
-  rep: { n: 'Репутация', r: [100, 20000] },
-  sb: { n: 'SkyBlock-уровень', r: [1, 500] },
-  mp: { n: 'Magical Power', r: [1, 2000] },
-  coll: { n: 'Collection (тир)', a: 'text', r: [1, 20] },
-  island: { n: 'Доступ к острову', a: () => Object.entries(ISL) },
-  trophy: { n: 'Trophy Fish (ранг)', a: () => Object.entries(TRO) },
-  money: { n: 'Монеты', r: [1000, 10000000000] },
-};
-function condMake(t, a, v) {
-  const f = n => Number(n).toLocaleString('ru');
-  switch (t) {
-    case 'skill': return { id: `skill:${a}:${v}`, ru: `${SKN[a]} ${v}` };
-    case 'catacombs': return { id: `catacombs:${v}`, ru: `Catacombs ${v}` };
-    case 'slayer': return { id: `slayer:${a}:${v}`, ru: `${SLN[a].split(' ')[0]} Slayer ${v}` };
-    case 'hotm': return { id: `hotm:${v}`, ru: `HotM ${v}` };
-    case 'rep': return { id: `rep:any:${v}`, ru: `Репутация ${f(v)}` };
-    case 'sb': return { id: `sb:${v}`, ru: `SkyBlock-уровень ${v}` };
-    case 'mp': return { id: `mp:${v}`, ru: `Magical Power ${f(v)}` };
-    case 'coll': return { id: `coll:${a}:${v}`, ru: `Collection ${a} ${v}` };
-    case 'island': return { id: `island:${a}`, ru: `Доступ: ${ISL[a]}` };
-    case 'trophy': return { id: `trophy:${a}`, ru: `Trophy Fish: ${TRO[a]}` };
-    case 'money': return { id: `money:${v}`, ru: `${f(v)} монет` };
-  }
-}
-const condKey = id => { const p = id.split(':'); return ['skill', 'slayer', 'coll'].includes(p[0]) ? p.slice(0, -1).join(':') : p[0]; };
-const condDefA = t => { const T = CTYPES[t]; return T.a === 'text' ? '' : T.a ? T.a()[0][0] : ''; };
-
 /* --- проверка графа: вживую, при каждой правке --- */
 function problems() {
   const out = [], L = live(), ids = new Set(L.map(n => n.id)), map = new Map(L.map(n => [n.id, n]));
@@ -635,14 +599,13 @@ function problems() {
     const o = origin(n.id), nmv = n.ru || n.id;
     if (!n.ru.trim()) out.push({ id: n.id, t: `У цели «${n.id}» нет названия` });
     if (!o && !n.icon && !n.iconWiki) out.push({ id: n.id, t: `«${nmv}»: не выбран значок` });
+    if (!o && !n.parents.length) out.push({ id: n.id, t: `«${nmv}»: у новой цели нет связи с деревом` });
     for (const p of n.parents) {
       if (!ids.has(p)) { out.push({ id: n.id, t: `«${nmv}»: родитель «${p}» выключен или не найден` }); continue; }
-      if (COLRE.test(p)) out.push({ id: n.id, t: `«${nmv}»: связь идёт от условия «${p}», а условие может быть только внутри цели` });
       const k = (n.ek || {})[p] || 'requires', w = n.why[p] || '', pn = map.get(p).ru;
       const changed = !o || !o.parents.includes(p) || ((o.ek || {})[p] || 'requires') !== k || (o.why[p] || '') !== w;
       if (w.length > 100) out.push({ id: n.id, t: `«${nmv}» ← «${pn}»: «зачем» длиннее 100 знаков` });
       if (k === 'opens' && !w.trim()) out.push({ id: n.id, t: `«${nmv}» ← «${pn}»: связь «Открывает» без «зачем» (это решение о маршруте)` });
-      if (changed && k === 'requires' && !(n.src || '').trim()) out.push({ id: n.id, t: `«${nmv}»: «Нужно сначала» без источника факта (вики, рецепт, дроп)` });
     }
   }
   const st = new Map(); let cyc = null;
@@ -659,7 +622,6 @@ function reach(a, b, skip) {
 function linkCheck(from, to, skip) {
   if (from === to) return 'Цель нельзя связать с самой собой';
   if (to === START) return '«Старт» — корень дерева: к нему связи не ведут';
-  if (COLRE.test(from)) return 'От условия связь вести нельзя';
   const t = graph.find(x => x.id === to);
   if (t && t.parents.includes(from) && !(skip && skip[0] === from && skip[1] === to)) return 'Такая связь уже есть';
   if (reach(to, from, skip)) return `Получится цикл: «${nm(to)}» уже ведёт к «${nm(from)}»`;
@@ -671,20 +633,19 @@ function addEdge(from, to, kind, why, by) {
   t.why[from] = why; t.by[from] = by; t.ek = t.ek || {}; t.ek[from] = kind;
 }
 function dropEdge(from, to) { const t = graph.find(x => x.id === to); t.parents = t.parents.filter(i => i !== from); delete t.why[from]; delete t.by[from]; if (t.ek) delete t.ek[from]; }
-function fixOrphans() { live().forEach(n => { if (n.id !== START && !n.parents.length) { n.parents = [START]; n.ek = n.ek || {}; n.ek[START] = 'requires'; n.why[START] = n.why[START] || ''; n.by[START] = n.by[START] || owner(); } }); }
+function fixOrphans() {}
 
 /* --- окошко связи: создать, поменять тип, направление, удалить --- */
 function openLink(from, to, edit, at) {
   const t = graph.find(x => x.id === to);
-  lp = { from, to, edit: !!edit, orig: edit ? { from, to } : null, kind: edit ? ((t.ek || {})[from] || 'requires') : 'requires', why: edit ? (t.why[from] || '') : '', src: t.src || '', at: at || { x: innerWidth - 380, y: 120 } };
+  lp = { from, to, edit: !!edit, orig: edit ? { from, to } : null, kind: 'opens', why: edit ? (t.why[from] || '') : '', at: at || { x: innerWidth - 380, y: 120 } };
   lp.ro = !!edit && !!(t.ro || {})[from];
   renderLp();
 }
 function lpErr() {
   if (!lp) return '';
   const e = linkCheck(lp.from, lp.to, lp.edit ? [lp.orig.from, lp.orig.to] : null); if (e) return e;
-  if (lp.kind === 'opens' && !lp.why.trim()) return 'Для «Открывает» нужно «зачем»: это решение о маршруте';
-  if (lp.kind === 'requires' && !lp.src.trim() && !(graph.find(x => x.id === lp.to).src || '').trim()) return 'Для «Нужно сначала» впиши источник факта';
+  if (!lp.why.trim()) return 'Нужно «зачем»: это решение о маршруте';
   return '';
 }
 function lpRefresh() { const e = lpErr(); const el = document.querySelector('#lp .lpe'), ok = document.querySelector('#lp [data-lp=ok]'); if (el) el.textContent = e; if (ok) ok.disabled = !!e; }
@@ -698,18 +659,14 @@ function renderLp() {
   el.innerHTML = `<div class="lp-h"><b>${lp.edit ? 'Связь' : 'Новая связь'}</b><button class="x" data-lp="close" aria-label="Закрыть">${XI}</button></div>
     <div class="lp-line"><span title="${esc(nm(lp.from))}">${esc(nm(lp.from))}</span><i>→</i><span title="${esc(nm(lp.to))}">${esc(nm(lp.to))}</span><button class="ctl sm" data-lp="swap" title="Поменять направление">⇄</button></div>
     <p class="hint">${esc(EKH[lp.kind](nm(lp.from), nm(lp.to)))}</p>
-    <label class="field">Тип связи<select class="ctl" data-lp="kind">${Object.entries(EK).map(([k, v]) => `<option value="${k}" ${k === lp.kind ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label class="field">Зачем (до 100 знаков)<input class="ctl" data-lp="why" maxlength="100" value="${esc(lp.why)}"></label>
-    ${lp.kind !== 'opens' ? `<label class="field">Источник факта<input class="ctl" data-lp="src" value="${esc(lp.src)}" placeholder="вики, рецепт, дроп"></label>` : ''}
     <p class="lpe"></p>
     <div class="row"><button class="ctl gold" data-lp="ok">${lp.edit ? 'Применить' : 'Создать связь'}</button>${lp.edit ? '<button class="ctl danger" data-lp="del">Удалить связь</button>' : ''}</div>`;
   lpRefresh();
 }
 function lpInput(e) {
   const f = e.target.dataset && e.target.dataset.lp; if (!f || !lp) return;
-  if (f === 'kind') { lp.kind = e.target.value; renderLp(); return; }
   if (f === 'why') lp.why = e.target.value;
-  if (f === 'src') lp.src = e.target.value;
   lpRefresh();
 }
 function lpClick(e) {
@@ -723,7 +680,6 @@ function lpClick(e) {
     commit(() => {
       if (L.edit) dropEdge(L.orig.from, L.orig.to);
       addEdge(L.from, L.to, L.kind, L.why.trim(), owner());
-      const t = graph.find(x => x.id === L.to); if (L.kind !== 'opens' && L.src.trim() && L.src.trim() !== (t.src || '')) { t.src = L.src.trim(); t.checked = isoToday(); }
       fixOrphans();
     });
   }
@@ -781,14 +737,6 @@ function savedLog() {
 }
 
 /* --- карточка цели --- */
-function condForm() {
-  const T = CTYPES[cb.t];
-  const aEl = !T.a ? '' : T.a === 'text' ? `<input class="ctl" id="ca" list="collk" value="${esc(cb.a)}" placeholder="Предмет коллекции" aria-label="Коллекция"><datalist id="collk">${COLLS.map(c => `<option value="${esc(c)}">`).join('')}</datalist>` : `<select class="ctl" id="ca" aria-label="Параметр">${T.a().map(([k, v]) => `<option value="${k}" ${k === cb.a ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
-  const vEl = T.r ? `<input class="ctl" id="cval" type="number" min="${T.r[0]}" max="${T.r[1]}" value="${esc(cb.v)}" placeholder="${T.r[0]}–${T.r[1]}" aria-label="Значение">` : '';
-  return `<div class="add"><select class="ctl" id="ctype" aria-label="Тип условия">${Object.entries(CTYPES).map(([k, v]) => `<option value="${k}" ${k === cb.t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></div>
-    ${aEl || vEl ? `<div class="add two">${aEl || ''}${vEl || ''}</div>` : ''}
-    <div class="add"><small class="m">${T.r ? `Допустимо: от ${T.r[0]} до ${T.r[1]}. Такое же условие с другим числом заменит прежнее.` : 'Без числа: просто доступ или ранг.'}</small><button class="ctl" id="cadd">Добавить</button></div>`;
-}
 function iconGrid() {
   const q = ipq.toLowerCase(), set = new Set(); graph.forEach(n => { const k = iconKey(n); if (k) set.add(k); }); BASE.forEach(n => { const k = iconKey(n); if (k) set.add(k); });
   const keys = [...set].filter(k => !q || k.toLowerCase().includes(q)).slice(0, 90);
@@ -802,7 +750,7 @@ function renderSide() {
   const o = origin(n.id), mine = !o || !same(o, n), kids = children(n.id);
   const banned = new Set([n.id, ...descendants(n.id)]);
   const candsMv = live().filter(x => !banned.has(x.id));
-  const condRows = n.conds.map((k, i) => `<div class="cond"><span>${esc(label(k))}${k.via ? ' <small class="m">через ' + esc(k.via.map(v => v.id).join(', ')) + '</small>' : ''}</span><button class="x" data-rmcond="${i}" aria-label="Убрать условие">${XI}</button></div>`).join('') || '<small class="m">Условий нет.</small>';
+  const condRows = n.conds.map(k => `<div class="cond"><span>${esc(label(k))}${k.via ? ' <small class="m">через ' + esc(k.via.map(v => v.id).join(', ')) + '</small>' : ''}</span></div>`).join('') || '<small class="m">Условий нет.</small>';
   const parRows = n.parents.map(id => map.has(id) && !map.get(id).off ? `<div class="item col"><div class="item e3"><button class="link" data-go="${esc(id)}">${esc(map.get(id).ru)}</button><button class="ctl sm" data-editedge="${esc(id)}>${esc(n.id)}" title="Изменить связь">${EK[(n.ek || {})[id] || 'requires']}</button>${(n.ro || {})[id] ? '<span></span>' : `<button class="x" data-rmpar="${esc(id)}" aria-label="Убрать связь">${XI}</button>`}</div>
       <label class="field">Зачем (до 100 знаков)<input class="ctl" data-why="${esc(id)}" maxlength="100" value="${esc(n.why[id] || '')}" ${(n.ro || {})[id] ? 'disabled' : ''}></label>
       <small class="m">${esc(n.by[id] || '')}</small>${REVIEW.test(n.by[id] || '') ? `<button class="ctl gold" data-ok="${esc(id)}">Подтвердить связь</button>` : ''}</div>` : '').join('') || '<small class="m">Родителей нет: это корень дерева.</small>';
@@ -814,25 +762,23 @@ function renderSide() {
       ${n.verified === true ? `<span class="tag ok">сверено ${esc(n.checked || '')}</span>` : n.verified === false ? '<span class="tag bad">не сверено с вики</span>' : '<span class="tag">источник — решение о маршруте</span>'}
       ${n.tracked ? '' : '<span class="tag warn">не в маршруте</span>'}${needsReview(n) ? '<span class="tag warn">связь на согласование</span>' : ''}</div>
     ${n.note ? `<p class="hint">${esc(n.note)}</p>` : ''}
-    ${sec('cond', 'Условия цели', n.conds.length, condRows + condForm())}
+    ${sec('cond', 'Условия цели (из справочника)', n.conds.length, condRows + '<small class="m">Условия и источники берутся из справочника: здесь они только для чтения.</small>')}
     ${sec('parents', 'Что нужно сначала', n.parents.length, parRows + `<div class="add"><select class="ctl" id="paradd" aria-label="Родитель"><option value="">Выбрать цель-родителя…</option>${live().filter(x => !banned.has(x.id) && !n.parents.includes(x.id)).map(x => `<option value="${esc(x.id)}">${esc(x.ru)}</option>`).join('')}</select><button class="ctl" id="parbtn">Связать</button></div><small class="m">Или протяни связь мышью: наведи на цель и потяни за золотую точку внизу.</small>`)}
-    ${sec('children', 'Что открывает', kids.length, kidRows + `<div class="add"><input class="ctl" id="newkid" placeholder="Новая цель после этой" aria-label="Название новой цели"><button class="ctl" id="kidbtn">Добавить</button></div>`)}
+    ${sec('children', 'Что открывает', kids.length, kidRows + `<div class="add"><button class="ctl" id="kidbtn">Новая цель после этой…</button></div>`)}
     ${sec('desc', 'Описание и источник', '', `<label class="field">Название<input class="ctl" data-f="ru" value="${esc(n.ru)}"></label><label class="field">Name (EN)<input class="ctl" data-f="en" value="${esc(n.en)}"></label>
       <div class="row"><img class="mini" src="${ico(n)}" alt=""><button class="ctl" id="icobtn">${ip ? 'Скрыть значки' : 'Сменить значок'}</button></div>
       ${ip ? `<input class="ctl" id="ipq" placeholder="Найти значок по коду" value="${esc(ipq)}" aria-label="Поиск значка"><div class="igrid" id="igrid">${iconGrid()}</div>` : ''}
       <label class="field">Ветка<select class="ctl" data-f="branch">${Object.entries(BR).map(([k, v]) => `<option value="${k}" ${k === n.branch ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <label class="field">Этап игрока<select class="ctl" data-f="stage">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === n.stage ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <small class="m">${n.tracked ? 'Выполнение этой цели видно по профилю.' : 'Выполнение по профилю пока не определяется: у цели нет проверки.'}</small>
-      <label class="field">Сверка<select class="ctl" data-f="verified"><option value="null" ${n.verified == null ? 'selected' : ''}>решение о маршруте</option><option value="true" ${n.verified === true ? 'selected' : ''}>сверено с вики</option><option value="false" ${n.verified === false ? 'selected' : ''}>не сверено</option></select></label>
-      <label class="field">Источник факта<input class="ctl" data-f="src" value="${esc(n.src)}"></label><label class="field">Дата сверки<input class="ctl" data-f="checked" placeholder="ГГГГ-ММ-ДД или пусто" value="${esc(n.checked || '')}"></label>
+      <small class="m">Сверка: ${n.verified === true ? 'сверено ' + esc(n.checked || '') : n.verified === false ? 'не сверено с вики' : 'решение о маршруте'}${n.src ? '. Источник: ' + esc(n.src) : ''}</small>
       <label class="field">Ссылка на вики<input class="ctl" data-f="wiki" value="${esc(n.wiki)}"></label>${n.wiki ? `<a href="${esc(n.wiki)}" target="_blank" rel="noreferrer" style="color:var(--gold)">Открыть вики ↗</a>` : ''}
-      <label class="field">Заметка<textarea class="ctl" data-f="note">${esc(n.note)}</textarea></label>
       <small class="m">Код: ${esc(n.id)}. Инструкция «Как это делать» подставится из гайдов после связи с графом.</small>`)}
     ${sec('move', 'Поддерево', '', `<div class="add"><select class="ctl" id="mvsel" aria-label="Куда перенести"><option value="">Перенести под цель…</option>${candsMv.map(x => `<option value="${esc(x.id)}">${esc(x.ru)}</option>`).join('')}</select><button class="ctl" id="mv">Перенести</button></div>
       <label class="chk"><input type="checkbox" id="mvbr"> И перевести всё поддерево в ветку той цели</label>
       <div class="row"><button class="ctl" id="selsub">Выделить всё поддерево (${descendants(n.id).size})</button></div>`)}
     ${sec('hist', 'История цели', hist.length, hist.length ? `<ul class="logl">${hist.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<small class="m">Правок пока нет.</small>')}
-    <div class="row"><button class="ctl" id="dup">Дублировать</button>${mine && o ? '<button class="ctl" id="revert">Вернуть автограф</button>' : ''}${n.id !== START ? `<button class="ctl danger" id="disable">${o ? 'Выключить цель' : 'Удалить цель'}</button>` : ''}</div>
+    <div class="row">${mine && o ? '<button class="ctl" id="revert">Вернуть как в справочнике</button>' : ''}${!o ? '<button class="ctl danger" id="disable">Удалить цель</button>' : ''}</div>
   </div>`;
 }
 function bulkHtml() {
@@ -843,7 +789,7 @@ function bulkHtml() {
       <label class="field">Этап игрока<select class="ctl" id="bst">${Object.entries(ST).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><button class="ctl" data-bk="stage">Применить этап</button>`)}
     ${sec('b2', 'Маршрут и связи', '', `<button class="ctl gold" data-bk="confirm">Подтвердить связи «на согласование»</button>
       <div class="add"><select class="ctl" id="bmv" aria-label="Куда перенести"><option value="">Перенести все под цель…</option>${live().filter(x => !bad.has(x.id)).map(x => `<option value="${esc(x.id)}">${esc(x.ru)}</option>`).join('')}</select><button class="ctl" data-bk="mv">Перенести</button></div>
-      <button class="ctl danger" data-bk="off">Выключить выбранные</button>`)}</div>`;
+      `)}</div>`;
 }
 function bulkDo(a) {
   const ids = [...msel];
@@ -853,12 +799,9 @@ function bulkDo(a) {
     for (const id of ids) {
       const n = graph.find(x => x.id === id); if (!n) continue;
       if (a === 'branch') n.branch = $('bbr').value; else if (a === 'stage') n.stage = $('bst').value;
-      else if (a === 'track') n.tracked = true; else if (a === 'untrack') n.tracked = false;
       else if (a === 'confirm') n.parents.forEach(p => { if (REVIEW.test(n.by[p] || '')) n.by[p] = owner() + ' (подтверждено)'; });
-      else if (a === 'off' && id !== START) offNode(id);
     }
   });
-  if (a === 'off') { msel.clear(); sel = null; render(); }
 }
 function reparent(n, t) { n.ro = n.ro || {}; const keep = n.parents.filter(p => n.ro[p]); n.parents.filter(p => !n.ro[p]).forEach(p => { delete n.why[p]; delete n.by[p]; if (n.ek) delete n.ek[p]; }); n.parents = [...keep, t]; n.why[t] = ''; n.by[t] = owner(); n.ek = n.ek || {}; n.ek[t] = 'opens'; }
 function offNode(id) {
@@ -897,32 +840,14 @@ document.addEventListener('click', e => {
   if (t.dataset.go) { sel = t.dataset.go; msel.clear(); render(); scrollToSel(); return; }
   if (t.dataset.icon) { const k = t.dataset.icon; commit(() => { const n = graph.find(x => x.id === sel); if (k.startsWith('wiki:')) n.iconWiki = k.slice(5); else { n.icon = k; n.iconWiki = null; } }); return; }
   if (t.dataset.editedge) { const i = t.dataset.editedge.indexOf('>'); openLink(t.dataset.editedge.slice(0, i), t.dataset.editedge.slice(i + 1), true, posOf(t)); return; }
-  if (t.dataset.rmcond !== undefined) { const i = +t.dataset.rmcond; commit(() => graph.find(x => x.id === sel).conds.splice(i, 1)); return; }
   if (t.dataset.ok) { commit(() => { const n = graph.find(x => x.id === sel); n.by[t.dataset.ok] = owner() + ' (подтверждено)'; }); return; }
   if (t.dataset.rmpar) { if ((graph.find(x => x.id === sel).ro || {})[t.dataset.rmpar]) return; commit(() => { dropEdge(t.dataset.rmpar, sel); fixOrphans(); }); return; }
   if (t.dataset.rmchild) { if ((graph.find(x => x.id === t.dataset.rmchild).ro || {})[sel]) return; commit(() => { dropEdge(sel, t.dataset.rmchild); fixOrphans(); }); return; }
   switch (t.id) {
-    case 'cadd': {
-      const T = CTYPES[cb.t]; const v = +cb.v, a = cb.a;
-      if (T.r && !(v >= T.r[0] && v <= T.r[1])) { msg(`Значение: от ${T.r[0]} до ${T.r[1]}`, 'err'); return; }
-      if (T.a && !a) { msg('Выбери, к чему относится условие', 'err'); return; }
-      const c = condMake(cb.t, a, v), key = condKey(c.id);
-      commit(() => { const n = graph.find(x => x.id === sel); n.conds = n.conds.filter(k => condKey(k.id) !== key); n.conds.push({ id: c.id, ru: c.ru, en: c.ru, via: null }); });
-      cb.v = ''; msg(''); renderSide(); return;
-    }
     case 'parbtn': { const id = $('paradd').value; if (!id) return; openLink(id, sel, false, posOf(t)); return; }
-    case 'kidbtn': {
-      const name = $('newkid').value.trim(); if (!name) { msg('Назови новую цель', 'err'); return; }
-      const par = graph.find(x => x.id === sel), id = 'new-' + Date.now().toString(36);
-      commit(() => graph.push({ id, ru: name, en: name, branch: par.branch, stage: par.stage, parents: [sel], conds: [], why: { [sel]: '' }, by: { [sel]: owner() }, ek: { [sel]: 'opens' }, src: '', checked: null, wiki: '', verified: null, tracked: true, note: '', icon: null, iconWiki: null }));
-      sel = id; render(); return;
-    }
+    case 'kidbtn': { nn = { q: '', item: null, parent: sel, res: [] }; showNN(); $('nnq').focus(); return; }
     case 'icobtn': ip = !ip; renderSide(); return;
     case 'revert': commit(() => { const i = graph.findIndex(x => x.id === sel); graph[i] = clone(origin(sel)); }); return;
-    case 'dup': {
-      const n = graph.find(x => x.id === sel), id = 'new-' + Date.now().toString(36), c = clone(n); delete c.off; c.id = id; c.ru += ' (копия)'; c.en += ' (copy)';
-      commit(() => graph.push(c)); sel = id; render(); return;
-    }
     case 'disable': { const id = sel; commit(() => offNode(id)); sel = null; render(); return; }
     case 'selsub': { msel = new Set([sel, ...descendants(sel)]); render(); return; }
     case 'mv': {
@@ -941,15 +866,11 @@ document.addEventListener('keydown', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.f) setField(sel, t.dataset.f, t.dataset.f === 'tracked' ? t.checked : t.value);
-  else if (t.id === 'ctype') { cb = { t: t.value, a: condDefA(t.value), v: '' }; renderSide(); }
-  else if (t.id === 'ca') cb.a = t.value;
-  else if (t.id === 'cval') cb.v = t.value;
   else if (t.dataset.why !== undefined) commit(() => { graph.find(x => x.id === sel).why[t.dataset.why] = t.value; });
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'ca') cb.a = t.value; else if (t.id === 'cval') cb.v = t.value;
-  else if (t.id === 'ipq') { ipq = t.value; $('igrid').innerHTML = iconGrid(); }
+  if (t.id === 'ipq') { ipq = t.value; $('igrid').innerHTML = iconGrid(); }
 });
 
 /* --- новая цель: поиск по справочнику предметов, рецепт даёт связи «нужно сначала» --- */
@@ -980,41 +901,29 @@ function nnQuery() {
     if (my === nnSeq && nn) { nn.res = res; nnRes(); }
   }, 200);
 }
-async function nnPickItem(id, name) {
-  let ings = [];
-  try { ings = (await getJ(API + '/recipe/' + encodeURIComponent(id))).ingredients || []; } catch (e) { ings = []; }
-  nnPick({ id, name, ings });
-}
-function nnPick(it) {
-  const L = live();
-  const sug = it ? L.filter(n => it.ings.includes(n.icon)) : [], matched = sug.length;
-  const cur = sel && graph.find(x => x.id === sel && !x.off);
-  if (cur && !sug.some(n => n.id === sel)) sug.push(cur);
-  const ranks = ['novice', 'early', 'mid', 'late', 'endgame'], cnt = {};
-  (matched ? sug.slice(0, matched) : sug).forEach(n => { cnt[n.branch] = (cnt[n.branch] || 0) + 1; });
-  nn.item = it; nn.manual = !it; nn.ru = it ? it.name : ''; nn.en = it ? it.name : '';
-  nn.branch = (Object.entries(cnt).sort((a, b) => b[1] - a[1])[0] || [Object.keys(BR)[0]])[0];
-  const base = matched ? sug.slice(0, matched) : sug;
-  nn.stage = base.length ? ranks[Math.max(...base.map(n => ranks.indexOf(n.stage)))] : 'mid';
-  nn.sug = sug.map((n, i) => ({ id: n.id, on: i < matched || !it, why: i < matched ? `Ингредиент рецепта: ${it.name}`.slice(0, 100) : '' }));
+function nnPickItem(id, name) {
+  const gid = 'item:' + id;
+  if (graph.some(x => x.id === gid && !x.off)) { msg('Такая цель уже есть в дереве: «' + name + '»', 'warn'); nn = null; panelKind = ''; $('panels').innerHTML = ''; sel = gid; msel.clear(); render(); scrollToSel(); return; }
+  const par = graph.find(x => x.id === (nn.parent || sel)) || graph.find(x => x.id === START) || graph[0];
+  Object.assign(nn, { item: { id, name }, ru: name, en: name, parent: par.id, branch: par.branch, stage: par.stage, why: '' });
   showNN();
 }
 function nnRes() {
   const r = $('nnres'); if (!r) return;
-  r.innerHTML = (nn.res || []).map(x => `<button data-nnpick="${esc(x.id)}" data-nnname="${esc(x.name)}"><img src="${esc(iconSrc(x.id))}" alt=""><span>${esc(x.name)} <small class="m">${esc(x.id)}</small></span></button>`).join('') || (nn.q.trim().length > 1 ? '<small class="m">В справочнике такого нет. Можно создать цель вручную.</small>' : '');
+  r.innerHTML = (nn.res || []).map(x => `<button data-nnpick="${esc(x.id)}" data-nnname="${esc(x.name)}"><img src="${esc(iconSrc(x.id))}" alt=""><span>${esc(x.name)} <small class="m">${esc(x.id)}</small></span></button>`).join('') || (nn.q.trim().length > 1 ? '<small class="m">В справочнике такого нет: придуманные цели не создаются.</small>' : '');
 }
 function showNN() {
   panelKind = 'nn';
-  const f = nn.item || nn.manual;
-  $('panels').innerHTML = `<section class="panel" data-nn><div class="row"><h3>Новая цель</h3><span class="grow"></span><button class="x" data-nnc="close" aria-label="Закрыть">${XI}</button></div>
-    <p class="hint">Найди предмет: редактор сам подставит значок, ветку, этап и связи по рецепту.</p>
-    <div class="row"><input class="ctl" id="nnq" placeholder="Название предмета, можно по-русски" value="${esc(nn.q)}" aria-label="Поиск" style="flex:1 1 260px"><button class="ctl" data-nnc="manual">Создать вручную</button></div>
+  const it = nn.item;
+  $('panels').innerHTML = `<section class="panel" data-nn><div class="row"><h3>Новая цель из справочника</h3><span class="grow"></span><button class="x" data-nnc="close" aria-label="Закрыть">${XI}</button></div>
+    <p class="hint">Цели берутся только из справочника предметов: найди вещь, выбери, после какой цели она идёт, и напиши «зачем». Условия и источники подставит справочник.</p>
+    <div class="row"><input class="ctl" id="nnq" placeholder="Название предмета, можно по-русски" value="${esc(nn.q)}" aria-label="Поиск" style="flex:1 1 260px"></div>
     <div class="res" id="nnres"></div>
-    ${f ? `<div class="add two"><label class="field">Название<input class="ctl" data-nnf="ru" value="${esc(nn.ru)}"></label><label class="field">Name (EN)<input class="ctl" data-nnf="en" value="${esc(nn.en)}"></label></div>
+    ${it ? `<div class="add two"><label class="field">Название<input class="ctl" data-nnf="ru" value="${esc(nn.ru)}"></label><label class="field">Name (EN)<input class="ctl" data-nnf="en" value="${esc(nn.en)}"></label></div>
       <div class="add two"><label class="field">Ветка<select class="ctl" data-nnf="branch">${Object.entries(BR).map(([k, v]) => `<option value="${k}" ${k === nn.branch ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
       <label class="field">Этап<select class="ctl" data-nnf="stage">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === nn.stage ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
-      <h3>Предложенные связи «Нужно сначала»</h3>
-      ${nn.sug.map((s, i) => `<div class="sug"><label class="chk"><input type="checkbox" data-nns="${i}" ${s.on ? 'checked' : ''}> ${esc(nm(s.id))}</label><input class="ctl" data-nnw="${i}" maxlength="100" value="${esc(s.why)}" aria-label="Зачем"></div>`).join('') || '<small class="m">Подходящих целей в дереве нет: новая цель встанет под «Старт». Связи можно будет протянуть мышью.</small>'}
+      <label class="field">После какой цели<select class="ctl" data-nnf="parent">${live().map(x => `<option value="${esc(x.id)}" ${x.id === nn.parent ? 'selected' : ''}>${esc(x.ru)}</option>`).join('')}</select></label>
+      <label class="field">Зачем (до 100 знаков)<input class="ctl" data-nnf="why" maxlength="100" value="${esc(nn.why)}"></label>
       <div class="row"><button class="ctl gold" data-nnc="create">Создать цель</button></div>` : ''}</section>`;
   nnRes();
 }
@@ -1023,21 +932,20 @@ $('panels').addEventListener('click', e => {
   if (b.dataset.nnpick) { nnPickItem(b.dataset.nnpick, b.dataset.nnname); return; }
   const a = b.dataset.nnc; if (!a) return;
   if (a === 'close') { nn = null; panelKind = ''; $('panels').innerHTML = ''; }
-  else if (a === 'manual') nnPick(null);
   else if (a === 'create') {
     if (!nn.ru.trim()) { msg('Назови новую цель', 'err'); return; }
-    const on = nn.sug.filter(s => s.on), id = 'new-' + Date.now().toString(36), it = nn.item, g = { id, ru: nn.ru.trim(), en: (nn.en || nn.ru).trim(), branch: nn.branch, stage: nn.stage, parents: [], conds: [], why: {}, by: {}, ek: {}, src: it ? 'NEU: рецепт ' + it.id : '', checked: it ? isoToday() : null, wiki: '', verified: null, tracked: true, note: '', icon: it ? it.id : null, iconWiki: null };
-    on.forEach(s => { g.parents.push(s.id); g.why[s.id] = s.why; g.by[s.id] = owner(); g.ek[s.id] = 'requires'; });
-    if (!g.parents.length) { g.parents = [START]; g.why[START] = ''; g.by[START] = owner(); g.ek[START] = 'requires'; }
+    if (!nn.why.trim()) { msg('Напиши «зачем»: это решение о маршруте', 'err'); return; }
+    const it = nn.item, id = 'item:' + it.id, p = nn.parent;
+    const g = { id, ru: nn.ru.trim(), en: (nn.en || nn.ru).trim(), branch: nn.branch, stage: nn.stage, parents: [p], conds: [], why: { [p]: nn.why.trim() }, by: { [p]: owner() }, ek: { [p]: 'opens' }, ro: {}, src: '', checked: null, wiki: '', verified: null, tracked: true, note: '', icon: it.id, iconWiki: null };
     commit(() => graph.push(g)); sel = id; msel.clear(); nn = null; panelKind = ''; $('panels').innerHTML = ''; render(); scrollToSel();
   }
 });
 $('panels').addEventListener('input', e => {
   const t = e.target; if (!nn) return;
-  if (t.id === 'nnq') { nn.q = t.value; nnQuery(); } else if (t.dataset.nnf) nn[t.dataset.nnf] = t.value; else if (t.dataset.nnw !== undefined) nn.sug[+t.dataset.nnw].why = t.value;
+  if (t.id === 'nnq') { nn.q = t.value; nnQuery(); } else if (t.dataset.nnf) nn[t.dataset.nnf] = t.value;
 });
-$('panels').addEventListener('change', e => { const t = e.target; if (!nn) return; if (t.dataset.nns !== undefined) nn.sug[+t.dataset.nns].on = t.checked; else if (t.dataset.nnf) nn[t.dataset.nnf] = t.value; });
-$('addnode').onclick = () => { nn = { q: '', item: null, manual: false, sug: [], res: [] }; showNN(); $('nnq').focus(); };
+$('panels').addEventListener('change', e => { const t = e.target; if (!nn) return; if (t.dataset.nnf) nn[t.dataset.nnf] = t.value; });
+$('addnode').onclick = () => { nn = { q: '', item: null, parent: sel || START, res: [] }; showNN(); $('nnq').focus(); };
 
 /* --- выключенные цели и проверка --- */
 function showOff() {
@@ -1077,55 +985,30 @@ $('undo').onclick = () => { if (!undo.length) return; redo.push(clone(graph)); g
 $('redo').onclick = () => { if (!redo.length) return; undo.push(clone(graph)); graph = redo.pop(); ver++; render(); };
 $('reset').onclick = () => { undo.push(clone(graph)); graph = clone(saved.graph); ver++; msg('Несохранённое сброшено', 'warn'); render(); };
 /* ---------- Слой правок: сравнение черновика с автографом ---------- */
-const RANKOP = { milestones: 0, nodes: 1, requires: 2, opens: 3 };
 function buildOverlay(why) {
-  const ag = snap.auto.graph, ops = [], W = why || 'черновик';
-  const aReq = new Map(ag.requires.map(r => [r.to, r])), aOp = new Map(ag.opens.map(o => [o.from + '>' + o.to, o]));
-  const aNodes = ag.nodes || {}, aMs = ag.milestones || {};
-  const offIds = new Set(graph.filter(n => n.off).map(n => n.id)), wantOpen = new Set();
+  const ops = [], W = why || 'черновик', wantOpen = new Set();
   const push = (op, kind, key, value) => ops.push({ op, kind, key, ...(value !== undefined ? { value } : {}), why: W });
-  const same2 = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const aOp = new Map(); for (const a of BASE) for (const p of a.parents) if (a.ek[p] === 'opens') aOp.set(p + '>' + a.id, { why: a.why[p] || '', by: a.by[p] || '' });
+  const FIELDS = ['title', 'en', 'branch', 'stage', 'icon', 'iconWiki', 'wiki'];
   for (const n of graph) {
+    if (n.off) continue;
     const a = BASEMAP.get(n.id);
-    if (n.off) { if (a) { if (aMs[n.id]) push('disable', 'milestones', n.id); if (aReq.has(n.id)) push('disable', 'requires', n.id); } continue; }
-    // 1. описание цели: название, ветка, этап, значок, вики
-    if (!a) {
-      push('add', 'milestones', n.id, { title: n.ru, titleEn: n.en, branch: n.branch, stage: n.stage, ...(n.note ? { note: n.note } : {}) });
-      const nv = { ...(n.icon ? { icon: n.icon } : {}), ...(n.iconWiki ? { iconWiki: n.iconWiki } : {}), ...(n.wiki ? { wiki: n.wiki } : {}) };
-      if (Object.keys(nv).length) push('add', 'nodes', n.id, nv);
-    } else {
-      const f = { title: n.ru, en: n.en, branch: n.branch, stage: n.stage, icon: n.icon, iconWiki: n.iconWiki, wiki: n.wiki || null };
-      const o = { title: a.ru, en: a.en, branch: a.branch, stage: a.stage, icon: a.icon, iconWiki: a.iconWiki, wiki: a.wiki || null };
-      const ch = {}; for (const k of Object.keys(f)) if ((f[k] ?? null) !== (o[k] ?? null)) ch[k] = f[k];
-      if (Object.keys(ch).length) push(aNodes[n.id] ? 'edit' : 'add', 'nodes', n.id, ch);
-      if ((n.note || '') !== (a.note || '') && aMs[n.id]) push('edit', 'milestones', n.id, { note: n.note || null });
-    }
-    // 2. требования (факты игры): список needs цели
-    const direct = n.parents.filter(p => (n.ek[p] || 'requires') === 'requires' && !(n.ro || {})[p] && !offIds.has(p));
-    const aDirect = a ? a.parents.filter(p => a.ek[p] === 'requires' && !(a.ro || {})[p]) : [];
-    const was = aReq.get(n.id), aNeeds = was ? was.needs : [];
-    const condNow = new Set(n.conds.map(c => c.id)), condWas = new Set((a ? a.conds : []).map(c => c.id));
-    let needs = aNeeds.filter(x => typeof x !== 'string' || !((condWas.has(x) && !condNow.has(x)) || (aDirect.includes(x) && !direct.includes(x)) || offIds.has(x)));
-    for (const c of n.conds) if (!condWas.has(c.id) && !needs.includes(c.id)) needs.push(c.id);
-    for (const p of direct) if (!aDirect.includes(p) && !needs.includes(p)) needs.push(p);
-    const srcChanged = a && ((n.src || '') !== (a.src || '') || (n.checked || null) !== (a.checked || null));
-    if (!same2(needs, aNeeds) || srcChanged) {
-      if (!needs.length) { if (was) push('disable', 'requires', n.id); }
-      else if (was) { const v = { needs }; if (srcChanged) { v.src = n.src || was.src; v.checked = n.checked ?? null; } push('edit', 'requires', n.id, v); }
-      else push('add', 'requires', n.id, { to: n.id, needs, src: n.src || 'решение владельца', checked: n.checked ?? null });
-    }
-    // 3. решения о маршруте: связи «открывает» с причиной
+    // 1. описание цели поверх справочника: название, ветка, этап, значок, вики (отправляем целиком, чтобы не потерять прежние поля описания)
+    const f = { title: n.ru, en: n.en, branch: n.branch, stage: n.stage, icon: n.icon, iconWiki: n.iconWiki, wiki: n.wiki || null };
+    const o = a ? { title: a.ru, en: a.en, branch: a.branch, stage: a.stage, icon: a.icon, iconWiki: a.iconWiki, wiki: a.wiki || null } : null;
+    if (!o || FIELDS.some(k => (f[k] ?? null) !== (o[k] ?? null))) push('add', 'nodes', n.id, Object.fromEntries(FIELDS.map(k => [k, f[k]]).filter(([, v]) => v)));
+    // 2. решения о маршруте: связи «открывает» с причиной
     for (const p of n.parents) {
-      if ((n.ek[p] || 'requires') !== 'opens' || offIds.has(p)) continue;
+      if ((n.ek || {})[p] !== 'opens') continue;
       const key = p + '>' + n.id; wantOpen.add(key);
-      const wv = { why: n.why[p] || '', by: n.by[p] || '' }, was2 = aOp.get(key);
-      if (was2) { if (was2.why !== wv.why || was2.by !== wv.by) push('edit', 'opens', key, wv); }
-      else push('add', 'opens', key, { from: p, to: n.id, ...wv });
+      const wv = { why: n.why[p] || '', by: n.by[p] || '' }, was = aOp.get(key);
+      if (!was) push('add', 'opens', key, { from: p, to: n.id, ...wv });
+      else if (was.why !== wv.why || was.by !== wv.by) push('edit', 'opens', key, wv);
     }
   }
-  // убранные связи «открывает»: только те, что видны в дереве автографа (слабые связи от «Старта» дерево и так прячет)
-  for (const a of BASE) for (const p of a.parents) if (a.ek[p] === 'opens' && !wantOpen.has(p + '>' + a.id)) push('disable', 'opens', p + '>' + a.id);
-  ops.sort((x, y) => (x.op === 'disable') - (y.op === 'disable') || RANKOP[x.kind] - RANKOP[y.kind]);
+  // убранные связи «открывает»: только те, что видны в дереве справочника (слабые связи от корня дерево и так прячет)
+  for (const k of aOp.keys()) if (!wantOpen.has(k)) push('disable', 'opens', k);
+  ops.sort((x, y) => (x.op === 'disable') - (y.op === 'disable') || (x.kind === 'opens') - (y.kind === 'opens'));
   // правка, не изменившаяся с прошлого сохранения, остаётся со своими автором, датой и причиной
   const prev = new Map(OVERLAY.map(e => [`${e.op}|${e.kind}|${e.key}|${JSON.stringify(e.value ?? null)}`, e]));
   return ops.map(e => prev.get(`${e.op}|${e.kind}|${e.key}|${JSON.stringify(e.value ?? null)}`) || e);
