@@ -32,7 +32,7 @@ function whyOf(s) {
 }
 const isSetup = s => /^feature:museum_api$/.test(s.id);
 const ico = s => s.icon || (s.id.startsWith('item:') ? s.id.slice(5) : null);
-const TIME = { минуты: '⏱ минуты', часы: '⏱ часы', долго: '⏱ долго' };
+const TIME = { минуты: '⏱ минуты', часы: '⏱ часы', дни: '⏱ дни', долго: '⏱ долго' };
 
 function HowBlock({ s }) {
   const L = s.legacy; const app = useApp(); const openItem = id => app?.openItem?.(id);
@@ -61,7 +61,7 @@ export function Step({ s, first = false, stage }) {
   const [open, setOpen] = useState(false);
   const app = useApp(); const openItem = id => app?.openItem?.(id);
   const L = s.legacy; const icon = ico(s); const w = whyOf(s);
-  const time = L?.effort && TIME[L.effort] ? TIME[L.effort] : L?.effort ? `⏱ ${L.effort}` : null;
+  const time = s.time ? (TIME[s.time] || `⏱ ${s.time}`) : null;
   const stageChip = s.stageRu && s.stageRu !== stage ? s.stageRu : null;
   return (
     <li className={`rp-step ${first ? 'big' : 'mini'} ${open ? 'open' : ''}`}>
@@ -93,7 +93,7 @@ function Tile({ m }) {
       <button className="rp-tile-btn" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <ItemIcon id={icon || 'BARRIER'} size={32} />
         <span className="rp-tile-t"><span className="rp-branch">{BRANCH[m.branch] || m.branch}</span><b>{title(m.title)}</b></span>
-        <Progress have={m.have} need={m.need} thin />
+        <Progress have={m.have} need={m.need} thin />{m.left && m.need == null && <span className="rp-left">{m.left}</span>}
       </button>
       {open && <div className="rp-tile-more">{w.text && <p>{w.text}</p>}{w.opens.length > 0 && <div className="rp-opens"><span className="rp-arrow">→ откроет</span>{w.opens.map(o => <span key={o} className="rp-chip">{o}</span>)}</div>}</div>}
     </li>
