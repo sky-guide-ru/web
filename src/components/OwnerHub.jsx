@@ -21,10 +21,14 @@ export const OWNER_SECTIONS = [
   { id: 'surveys', label: 'Опросы', icon: 'paper', fb: '📝', perm: 'surveys', url: '/api/admin/surveys',
     state: d => { const on = (d.surveys || []).filter(s => s.on).length, all = (d.surveys || []).length; return on ? [on === all ? `идут все: ${all}` : `идёт ${on} из ${all}`, 'ok'] : ['все выключены', 'idle']; } },
   { id: 'catalog', label: 'Справочник', icon: 'enchanted_book', fb: '📚', perm: 'catalog', url: '/api/admin/catalog',
-    state: d => (d.running ? ['собирается…', 'mid'] : d.lastError && (!d.builtAt || d.lastError.at > d.builtAt) ? ['последняя сборка с ошибкой', 'bad']
+    state: d => (d.running ? ['собирается…', 'mid'] : d.watch?.pending ? [`на проверке: ${d.watch.pending}`, 'mid'] : d.lastError && (!d.builtAt || d.lastError.at > d.builtAt) ? ['последняя сборка с ошибкой', 'bad']
       : d.builtAt ? [`собран ${clock(d.builtAt)}`, 'ok'] : ['ещё не собран', 'idle']) },
   { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', perm: 'hnews', url: '/api/admin/hypixel-news',
-    state: d => { const n = (d.posts || []).filter(p => p.status === 'new' || p.status === 'draft').length; return n ? [`ждут решения: ${n}`, 'mid'] : ['новых постов нет', 'idle']; } },
+    state: d => {
+      const n = (d.posts || []).filter(p => p.status === 'new' || p.status === 'draft').length;
+      const r = (d.posts || []).reduce((a, p) => a + (p.review || []).filter(x => x.status === 'ready').length, 0);
+      return n || r ? [[n && `ждут решения: ${n}`, r && `правок: ${r}`].filter(Boolean).join(' · '), 'mid'] : ['новых постов нет', 'idle'];
+    } },
 ];
 
 // perm — раздел прав (префикс): плитку видно, если у человека есть хоть одно право раздела (`feedback.read` и т.п.)

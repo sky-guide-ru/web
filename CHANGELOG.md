@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Слежение за Hypixel на страницах «Новости Hypixel» и «Справочник»: что затронул пост, правки на проверке, кто пишет пересказ (ключ или Claude по расписанию); core v0.5.58. / Hypixel watch on the Hypixel News and Catalog pages: what a post touches, edits under review, who writes retells; core v0.5.58.
+
 - RU: «Сервер» → «Почта, Discord и тревоги»: видны 10 последних тревог и сводка «сколько ушло письмом и в Discord», остальное по кнопке «Показать все»; список условий тревог свёрнут.
 - EN: Server → mail, Discord and alerts shows the last 10 alerts with a sent-by-mail/Discord summary; the rest is behind "Show all", and the alert conditions are collapsed.
 
