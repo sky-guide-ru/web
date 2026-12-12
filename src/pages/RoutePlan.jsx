@@ -89,7 +89,9 @@ export default function RoutePlan() {
           <ul className="rp-next">
             {data.next.map(g => (
               <li key={g.blocker.id} className="rp-gate">
-                <div className="rp-gate-head"><ItemIcon id={g.blocker.icon || 'BARRIER'} size={28} /><span className="rp-branch">{BRANCH[g.blocker.branch] || g.blocker.branch}</span><b>{title(g.blocker.title)}</b><Progress have={g.blocker.have} need={g.blocker.need} /></div>
+                <div className="rp-gate-head"><ItemIcon id={g.blocker.icon || 'BARRIER'} size={28} /><span className="rp-branch">{BRANCH[g.blocker.branch] || g.blocker.branch}</span><b>{title(g.blocker.title)}</b><Progress have={g.blocker.have} need={g.blocker.need} />{g.blocker.ready && g.blocker.need == null && !g.blocker.power && !g.blocker.link && <Badge>можно сейчас</Badge>}</div>
+                {g.blocker.needs?.length > 0 && <p className="rp-why small muted">Сначала: {g.blocker.needs.map(n => `${title(n.title)}${n.need != null ? ` (${n.have ?? 0}/${n.need})` : ''}`).join(', ')}</p>}
+                {g.blocker.link === 'money' && <p className="rp-why small muted"><a className="link" href="#/money">Способы заработка →</a></p>}
                 <div className="rp-opens"><span className="muted small">откроет:</span> {g.unlocks.map(u => <span key={u.id} className="rp-chip">{title(u.title)}</span>)}</div>
               </li>
             ))}
