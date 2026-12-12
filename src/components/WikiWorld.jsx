@@ -1,5 +1,6 @@
 // Вики целиком (этап 2): главная, разделы предметов с фильтром как в «Аксессуарах», мобы, NPC, острова.
 // Данные — /v1/wiki/* (core/wiki lists.js, world.js), здесь только вид. Предмет открывается карточкой (openItem).
+import { ZoneMap, NPC_WORDS } from './ZoneMap.jsx';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ItemIcon } from './ItemIcon.jsx';
@@ -328,6 +329,7 @@ export function WikiMob({ id, open, state }) {
   </>;
 }
 
+const ISLAND_WORDS = { mark: 'NPC, нажми, чтобы открыть', zone: '' };
 /* ---------- страница NPC ---------- */
 export function WikiNpc({ id, open }) {
   const st = useWiki(`/npcs/${encodeURIComponent(id)}`);
@@ -339,7 +341,8 @@ export function WikiNpc({ id, open }) {
     <Crumbs list={crumbs} />
     <div className="ww-card"><h2>{n.name}</h2>
       <div className="ww-sub">{n.island && <a href={`#/wiki/island/${n.island.id}`}>{n.island.name}</a>}{n.pos && <span>x {n.pos.x}, y {n.pos.y}, z {n.pos.z}</span>}
-        {n.warp && <span>рядом <code className="ww-warp">/warp {n.warp.warp}</code></span>}</div></div>
+        {n.warp && <span>рядом <code className="ww-warp">/warp {n.warp.warp}</code></span>}</div>
+      {n.map && n.pos && <ZoneMap island={n.map} coords={[n.pos]} words={NPC_WORDS} title={`${n.name}: где стоит`} />}</div>
     {n.shop.length > 0 && <div className="ww-card"><div className="ww-rowh"><h4 className="sub-h">Продаёт · {n.shopCount}</h4><span className="muted tiny">цена в монетах или вещах</span></div>
       <div className="ww-shop">{n.shop.map((g, gi) => <div key={gi} className="ww-set"><div className="ww-seth"><b>{g.group || 'Остальное'}</b>{g.group && g.items.every(s => !s.inputs.length) && <span>{coins(g.items.reduce((a, s) => a + s.coins, 0))} за всё</span>}</div>
         {g.items.map((s, i) => <button key={i} type="button" className="ww-sale" onClick={() => open(s.item.id)}><ItemIcon id={s.item.id} size={26} /><span style={{ color: rc(s.item.rarity) }}>{s.item.name}{s.item.count > 1 ? ` ×${s.item.count}` : ''}</span><span className="pr">{price(s)}</span></button>)}</div>)}</div>
@@ -363,6 +366,8 @@ export function WikiIsland({ id, open }) {
       <div className="ww-sub"><span>{[i.mobCount && `${i.mobCount} мобов`, i.npcs.length && `${i.npcs.length} NPC`, i.souls && `${i.souls} Fairy Souls`].filter(Boolean).join(' · ')}</span></div>
       {i.requires.length > 0 && <div className="ww-chips" style={{ marginTop: 8 }}>{i.requires.map((r, k) => <span key={k} className="badge warn"><Rich text={r.text || String(r)} /></span>)}</div>}
     </div>
+    {i.map && i.npcs.some(n => n.pos) && <div className="ww-card" data-news="map"><h4 className="sub-h">Карта острова</h4>
+      <ZoneMap island={i.map} marks={i.npcs.filter(n => n.pos).map(n => ({ x: n.pos.x, z: n.pos.z, name: n.name, label: n.name, href: `#/wiki/npc/${n.id}` }))} words={ISLAND_WORDS} title={i.name} /></div>}
     <div className="ww-grid2">
       {(i.warps.length > 0 || i.travel.length > 0) && <div className="ww-card"><h4 className="sub-h">Как попасть</h4><ol className="ww-steps">
         {i.warps.length > 0 && <li><span className="ww-n">1</span><div><b>Быстро: {i.warps.map(w => <code key={w.warp} className="ww-warp">/warp {w.warp}</code>)}</b></div></li>}

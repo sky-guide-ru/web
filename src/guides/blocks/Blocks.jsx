@@ -12,6 +12,7 @@ import TrophyTiers from '../../components/TrophyTiers.jsx';
 import { pct } from '../../components/WikiItem.jsx';
 import { useWikiMe, useAatrox, mfNow, dropBonus, MfButton } from '../../components/WikiMe.jsx';
 import '../../components/WikiWorld.css';
+import { ZoneMapButton } from '../../components/ZoneMap.jsx';
 import './blocks.css';
 
 const TONE = { good: '#62d14b', warn: '#ffd25a', bad: '#ff7d6b', muted: '#8f8f8f' };
@@ -603,6 +604,7 @@ function Tile({ t }) {
           {t.facts.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd><Rich text={String(v)} /></dd></div>)}
         </dl>
       )}
+      {t.map && <ZoneMapButton island={t.map.island} zones={t.map.zones} coords={t.map.coords} title={`${t.name}: где ловить`} />}
       {t.grid && (
         <>
           <button type="button" className="gb-tl-morebtn gb-grid-btn" aria-expanded={grid} onClick={() => setGrid(v => !v)}>

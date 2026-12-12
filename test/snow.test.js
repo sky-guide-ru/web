@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { snowSeason, snowPref, snowOn, flakeCount, makeFlakes, SNOW_KEY } from '../src/snow.js';
+import { snowSeason, snowPref, snowOn, garlandOn, flakeCount, makeFlakes, SNOW_KEY, GARLAND_KEY } from '../src/snow.js';
 import { writeLocalRaw } from '../src/storage.js';
 
 const d = (y, m, day) => new Date(y, m - 1, day, 12);
@@ -27,12 +27,24 @@ test('выбор человека действует только в своём 
   assert.equal(snowOn(d(2026, 12, 20)), true);
 });
 
-test('снежинок немного, в облегчённом режиме — ещё меньше', () => {
-  assert.equal(flakeCount(1440, 900, false), 43);
-  assert.equal(flakeCount(3840, 2160, false), 60);
-  assert.equal(flakeCount(390, 844, true), 10);
-  assert.ok(flakeCount(1920, 1080, true) <= 16);
-  const f = makeFlakes(40);
-  assert.equal(f.length, 40);
-  assert.ok(f.every(x => x.fall >= 14 && 'abc'.includes(x.path) && x.delay <= 0 && x.left >= 0 && x.left <= 100));
+test('гирлянда выключается отдельно от снега и только на свой сезон', () => {
+  writeLocalRaw(SNOW_KEY, 'off:2026');
+  assert.equal(garlandOn(d(2026, 12, 20)), true); // снег выключен, гирлянда горит
+  writeLocalRaw(GARLAND_KEY, 'off:2026');
+  assert.equal(garlandOn(d(2026, 12, 20)), false);
+  assert.equal(garlandOn(d(2027, 12, 20)), true);
+  assert.equal(garlandOn(d(2027, 6, 1)), false);
+  writeLocalRaw(SNOW_KEY, null); writeLocalRaw(GARLAND_KEY, null);
+});
+
+test('снежинок в меру, в облегчённом режиме — заметно меньше', () => {
+  assert.equal(flakeCount(1440, 900, false), 93);
+  assert.equal(flakeCount(3840, 2160, false), 120);
+  assert.equal(flakeCount(390, 844, true), 24);
+  assert.ok(flakeCount(1920, 1080, true) <= 28);
+  const f = makeFlakes(400);
+  assert.equal(f.length, 400);
+  assert.ok(f.every(x => x.fall >= 11 && x.delay <= 0 && x.left <= 100 && 'abc'.includes(x.path) && [1, 2, 3].includes(x.shape) && x.size >= 7));
+  for (const layer of ['far', 'mid', 'near']) assert.ok(f.some(x => x.layer === layer), layer);
+  assert.ok(f.filter(x => x.layer === 'near').every(x => x.size >= 22));
 });

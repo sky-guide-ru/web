@@ -9,6 +9,7 @@ import { Rich } from '../guides/Rich.jsx';
 import { pricesLoaded } from './Gear.jsx';
 import PlayerModel from '../components/PlayerModel.jsx';
 import HeroScene from '../components/HeroScene.jsx';
+import { useXmas } from '../snow.js';
 import BgPicker from '../components/BgPicker.jsx';
 import { useHeroBg } from '../heroBg.js';
 import { Ico } from '../components/Icons.jsx';
@@ -110,6 +111,7 @@ export default function Overview({ state }) {
   // Скрытые шаги: у вошедшего владельца — на сервере, у гостя — в этом браузере, в чужом плане скрывать нельзя
   const hs = useHiddenSteps(state);
   const heroBg = useHeroBg(state);
+  const xmas = useXmas().theme; // новогодняя тема: зимний остров с ёлкой и подарками
   const { interests } = useInterests(); // «Нравится / Не хочу» из плана
   const [undo, setUndo] = useState(null); // только что скрытый шаг: «Отменить» несколько секунд
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 8000); return () => clearTimeout(t); }, [undo]);
@@ -128,7 +130,7 @@ export default function Overview({ state }) {
   return (
     <div className="grid">
       <div className="hero card span-12">
-        <HeroScene preset={heroBg.preset} bg={heroBg.custom} />
+        <HeroScene preset={xmas && heroBg.preset === 'night' ? 'winter' : heroBg.preset} bg={heroBg.custom} festive={xmas} />
         <PlayerModel uuid={m.uuid} className="hero-body" width={170} height={260} />
         <div className="hero-main">
           <div className="hero-level">

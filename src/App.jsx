@@ -21,13 +21,14 @@ import SiteFooter from './components/SiteFooter.jsx';
 import { installMetrikaHits } from './ads.js';
 import { FeedbackButton } from './components/Feedback.jsx';
 import LiteToggle from './components/LiteToggle.jsx';
-import Snow, { SnowToggle } from './components/Snow.jsx';
+import Snow, { SnowToggle, Garland } from './components/Snow.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import { useNewsUnread } from './news.js';
 import SurveyDock from './components/SurveyDock.jsx';
 import SurveyInvite from './components/SurveyInvite.jsx';
 import NewsPopup, { NewsBadge, UpdateBar } from './components/NewsPopup.jsx';
 import { ElectionPopup } from './components/Election.jsx';
+import { useXmas } from './snow.js';
 import { LangSwitch } from './components/LangSwitch.jsx';
 import { DiscordButton } from './components/Discord.jsx';
 
@@ -122,8 +123,8 @@ const PAGES = [
     { id: 'catalog', label: 'Справочник', icon: 'enchanted_book', fb: '📚', C: CatalogAdmin, free: true },
     { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', C: HypixelNewsAdmin, free: true },
   ] : []),
-  // Роль «просмотр сервера»: только страница «Сервер», без действий и без почты
-  ...(me.viewer && !me.admin && !me.guest ? [
+  // Право «Страница „Сервер“» (роль на странице /account): только страница «Сервер», без действий и без почты
+  ...(me.serverView && !me.admin && !me.guest ? [
     { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: Status, free: true },
   ] : []),
 ];
@@ -258,6 +259,12 @@ function Account() {
   return null;
 }
 
+// Знак сайта; в новогодней теме остров-блок под снегом
+function BrandMark() {
+  const { theme: on } = useXmas();
+  return <img src={on ? '/favicon-snow.svg' : '/favicon.svg?v=2'} width={34} height={34} alt="" className="brand-mark" />;
+}
+
 export default function App() {
   const { state, reload, pulse, offline, view } = useLiveState();
   const [page, sub] = useHash();
@@ -351,7 +358,7 @@ export default function App() {
         <div className="layout">
           <aside className="sidebar">
             <div className="brand">
-              <img src="/favicon.svg?v=2" width={34} height={34} alt="" className="brand-mark" />
+              <BrandMark />
               <div><b>Sky Guide</b><small>гид по SkyBlock</small></div>
             </div>
             <nav>
@@ -371,6 +378,7 @@ export default function App() {
             </div>
           </aside>
           <main>
+            <Garland />
             <header className="topbar">
               <PlayerSwitcher state={state} view={view} />
               <GlobalSearch onOpen={openItem} />
@@ -380,7 +388,8 @@ export default function App() {
                 {state?.demo && <span className="badge warn demo-badge" title="Демо-данные: добавь API-ключ в .env"><span className="demo-long">Демо-данные: добавь API-ключ в .env</span><span className="demo-short">Демо</span></span>}
                 <LoadDot />
                 {/* Гость ещё не ввёл ник: обновлять нечего — без вечной «Загрузки…» и лишней кнопки */}
-                {state?.status !== 'empty' && <>
+                {/* То же, пока ответ сервера не пришёл или не дошёл: без профиля статус связи в шапке не нужен */}
+                {!(me.guest && !view) && state?.status !== 'empty' && <>
                   <LiveDot state={state} offline={offline} />
                   <button className="btn" onClick={refresh} disabled={refreshing}>{refreshing ? 'Обновляю…' : refreshMsg || 'Обновить'}</button>
                 </>}

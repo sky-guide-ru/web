@@ -59,7 +59,7 @@ const kb = b => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', DEC)} М
 
 export default function Status() {
   const { s, down } = useServerStatus('/api/admin/status', 5000);
-  if ((!me.admin && !me.viewer) || me.guest) return <div className="card warn-card"><h3>Это страница владельца сайта</h3><p>Здесь видно состояние сервера. Игрокам она не нужна: нагрузку показывает лампочка вверху.</p></div>;
+  if (!(me.admin || me.serverView) || me.guest) return <div className="card warn-card"><h3>Это страница владельца сайта</h3><p>Здесь видно состояние сервера. Игрокам она не нужна: нагрузку показывает лампочка вверху.</p></div>;
   if (!s) return <div className="card">{down ? 'Сервер не отвечает' : <><div className="spinner" /> Загружаю…</>}</div>;
   const [loadLabel, loadCls] = LOAD[s.load] || LOAD.low;
   const last = s.deploy.last;
