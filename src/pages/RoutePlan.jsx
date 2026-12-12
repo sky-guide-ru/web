@@ -13,13 +13,13 @@ const STYLES = [['auto', 'Авто'], ['buy', 'Покупать'], ['farm', 'Ф�
 const HOW = { buy: 'купить', farm: 'добыть самому', 'farm-or-buy': 'добыть или купить' };
 const title = t => t?.ru || t?.en || '';
 
-function Progress({ have, need }) {
+export function Progress({ have, need }) {
   if (need == null || have == null) return null;
   const pct = Math.max(2, Math.min(100, Math.round((have / need) * 100)));
   return <span className="rp-prog" title={`${have} из ${need}`}><i style={{ width: `${pct}%` }} /><b>{have} / {need}</b></span>;
 }
 
-function Step({ s, first }) {
+export function Step({ s, first }) {
   const app = useApp(); const openItem = id => app?.openItem?.(id);
   const L = s.legacy;
   const icon = s.icon || (s.id.startsWith('item:') ? s.id.slice(5) : null);
