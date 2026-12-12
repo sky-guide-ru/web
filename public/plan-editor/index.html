@@ -765,6 +765,7 @@ function renderSide() {
     ${sec('cond', 'Условия цели (из справочника)', n.conds.length, condRows + '<small class="m">Условия и источники берутся из справочника: здесь они только для чтения.</small>')}
     ${sec('parents', 'Что нужно сначала', n.parents.length, parRows + `<div class="add"><select class="ctl" id="paradd" aria-label="Родитель"><option value="">Выбрать цель-родителя…</option>${live().filter(x => !banned.has(x.id) && !n.parents.includes(x.id)).map(x => `<option value="${esc(x.id)}">${esc(x.ru)}</option>`).join('')}</select><button class="ctl" id="parbtn">Связать</button></div><small class="m">Или протяни связь мышью: наведи на цель и потяни за золотую точку внизу.</small>`)}
     ${sec('children', 'Что открывает', kids.length, kidRows + `<div class="add"><button class="ctl" id="kidbtn">Новая цель после этой…</button></div>`)}
+    ${FACTS_OK ? sec('facts', 'Факты справочника', '', '<div id="factsbox"><small class="m">Загрузка…</small></div>') : ''}
     ${sec('desc', 'Описание и источник', '', `<label class="field">Название<input class="ctl" data-f="ru" value="${esc(n.ru)}"></label><label class="field">Name (EN)<input class="ctl" data-f="en" value="${esc(n.en)}"></label>
       <div class="row"><img class="mini" src="${ico(n)}" alt=""><button class="ctl" id="icobtn">${ip ? 'Скрыть значки' : 'Сменить значок'}</button></div>
       ${ip ? `<input class="ctl" id="ipq" placeholder="Найти значок по коду" value="${esc(ipq)}" aria-label="Поиск значка"><div class="igrid" id="igrid">${iconGrid()}</div>` : ''}
@@ -780,6 +781,7 @@ function renderSide() {
     ${sec('hist', 'История цели', hist.length, hist.length ? `<ul class="logl">${hist.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<small class="m">Правок пока нет.</small>')}
     <div class="row">${mine && o ? '<button class="ctl" id="revert">Вернуть как в справочнике</button>' : ''}${!o ? '<button class="ctl danger" id="disable">Удалить цель</button>' : ''}</div>
   </div>`;
+  if (FACTS_OK) loadFacts(n.id);
 }
 function bulkHtml() {
   const ns = [...msel].map(i => graph.find(x => x.id === i)).filter(Boolean), bad = new Set(ns.flatMap(n => [n.id, ...descendants(n.id)]));
@@ -947,6 +949,91 @@ $('panels').addEventListener('input', e => {
 $('panels').addEventListener('change', e => { const t = e.target; if (!nn) return; if (t.dataset.nnf) nn[t.dataset.nnf] = t.value; });
 $('addnode').onclick = () => { nn = { q: '', item: null, parent: sel || START, res: [] }; showNN(); $('nnq').focus(); };
 
+/* ---------- Факты справочника: правка рёбер справочника (только владелец) ---------- */
+const FAPI = '/api/admin/facts';
+let FACTS_OK = false, FSNAP = { rev: 0, ops: [], orphaned: [] }, FNODE = null, FFORM = null, FBUSY = false;
+const FTYPE = { requires: 'Нужно', unlocks: 'Открывает доступ', next: 'Следующий шаг', collect: 'Коллекция', drops: 'Дроп', loot: 'Сундук', ingredient_of: 'Ингредиент', sells: 'Продаёт', gathers: 'Добыча', rewards: 'Награда', upgrades_to: 'Улучшение', catches: 'Рыбалка' };
+async function factsInit() {
+  try { FSNAP = await getJ(FAPI); FACTS_OK = true; } catch (e) { FACTS_OK = false; }
+  if (FACTS_OK) renderSide();
+}
+async function loadFacts(id) {
+  if (!FACTS_OK || !id) return;
+  if (FNODE && FNODE.id !== id) FFORM = null;
+  if (FNODE && FNODE.id === id) { renderFacts(); return; }
+  try { const d = await getJ(FAPI + '/node/' + encodeURIComponent(id)); if (sel === id) { FNODE = d; renderFacts(); } } catch (e) { const b = $('factsbox'); if (b) b.innerHTML = `<small class="m">${esc(e.message)}</small>`; }
+}
+function renderFacts() {
+  const b = $('factsbox'); if (!b || !FNODE || FNODE.id !== sel) return;
+  const n = FNODE;
+  const row = e => `<div class="item col"><div class="item e3"><span>${esc(e.fromTitle)} <small class="m">${esc(e.from)}</small></span><span class="tag">${esc(FTYPE[e.type] || e.type)}</span><span></span></div>
+    <small class="m">${e.src ? 'Источник: ' + esc(e.src) : 'Источник не указан'}${e.checked ? ', сверено ' + esc(e.checked) : ''}${e.any ? ', любое из' : ''}${e.hard ? ', жёсткое' : ''}${e.note ? '. ' + esc(e.note) : ''}</small>
+    ${e.edited ? `<small class="m">Правка владельца: «${esc(e.edited.why)}»</small>` : ''}
+    <div class="row"><button class="ctl sm" data-fe="edit" data-key="${esc(e.key)}">Править</button><button class="ctl sm danger" data-fe="remove" data-key="${esc(e.key)}">Убрать</button></div></div>`;
+  const gone = n.gone.map(g => `<div class="item col"><span>${esc(g.fromTitle)} <small class="m">${esc(FTYPE[g.type] || g.type)}, убрано владельцем: «${esc(g.edited.why)}»</small></span><div class="row"><button class="ctl sm" data-fe="restore" data-key="${esc(g.key)}">Вернуть</button></div></div>`).join('');
+  b.innerHTML = `<small class="m">Эти факты берёт справочник: правка видна везде (вики, гайды, «Что делать») и нужна причина, источник и дата.${FSNAP.orphaned.length ? ' Осиротевших правок: ' + FSNAP.orphaned.length + '.' : ''}</small>
+    ${n.edges.map(row).join('') || '<small class="m">Входящих фактов у этой цели нет.</small>'}${gone}
+    ${FFORM ? factForm() : '<div class="row"><button class="ctl" data-fe="add">Добавить требование</button></div>'}`;
+}
+function factForm() {
+  const f = FFORM;
+  const title = f.mode === 'add' ? 'Новое требование' : f.mode === 'edit' ? 'Правка факта' : 'Убрать факт';
+  return `<div class="panel" data-ff>
+    <h3>${title}</h3>
+    ${f.mode === 'add' ? `<label class="field">Что нужно сначала<input class="ctl" data-ff="q" placeholder="Найти: Combat 10, предмет, остров…" value="${esc(f.q || '')}"></label><div class="res" id="ffres">${(f.res || []).map(x => `<button data-ffpick="${esc(x.id)}"><span>${esc(x.title)} <small class="m">${esc(x.id)}</small></span></button>`).join('')}</div>${f.from ? `<p class="hint">Выбрано: ${esc(f.fromTitle)} (${esc(f.from)})</p>` : ''}` : ''}
+    ${f.mode === 'edit' ? `<label class="field">Примечание к факту<input class="ctl" data-ff="note" maxlength="200" value="${esc(f.note || '')}"></label>` : ''}
+    <label class="field">Что неверно (до 300 знаков)<input class="ctl" data-ff="why" maxlength="300" value="${esc(f.why || '')}"></label>
+    <label class="field">Источник (вики, рецепт)<input class="ctl" data-ff="src" maxlength="200" value="${esc(f.src || '')}"></label>
+    <label class="field">Дата сверки<input class="ctl" data-ff="checked" placeholder="ГГГГ-ММ-ДД" value="${esc(f.checked || '')}"></label>
+    <p class="lpe">${esc(f.err || '')}</p>
+    <div class="row"><button class="ctl gold" data-fe="save" ${FBUSY ? 'disabled' : ''}>${f.mode === 'remove' ? 'Убрать факт' : 'Сохранить факт'}</button><button class="ctl" data-fe="cancel">Отмена</button></div></div>`;
+}
+function factOps(f) {
+  const ops = FSNAP.ops.map(o => ({ ...o })), meta = { why: f.why.trim(), src: f.src.trim(), checked: f.checked.trim() };
+  const at = ops.findIndex(o => o.key === f.key);
+  const edge = (FNODE.edges.find(e => e.key === f.key));
+  if (f.mode === 'restore') return ops.filter(o => !(o.key === f.key && o.op === 'disable'));
+  if (f.mode === 'remove') { if (at >= 0 && ops[at].op === 'add') ops.splice(at, 1); else ops.push({ op: 'disable', kind: 'facts', key: f.key, ...meta }); return ops; }
+  if (f.mode === 'edit') { if (at >= 0 && ops[at].op === 'add') ops[at] = { ...ops[at], ...meta, value: { ...ops[at].value, note: f.note } }; else if (at >= 0 && ops[at].op === 'edit') ops[at] = { ...ops[at], ...meta, value: { ...ops[at].value, note: f.note } }; else ops.push({ op: 'edit', kind: 'facts', key: f.key, value: { note: f.note }, ...meta }); return ops; }
+  const key = `${f.from}>${FNODE.id}>requires`, d = ops.findIndex(o => o.key === key && o.op === 'disable');
+  if (d >= 0) ops.splice(d, 1); else ops.push({ op: 'add', kind: 'facts', key, value: { from: f.from, to: FNODE.id, type: 'requires' }, ...meta });
+  void edge; return ops;
+}
+async function factSave(f) {
+  if (dirty()) { f.err = 'Сначала сохрани или сбрось правки схемы: после факта дерево перечитывается'; renderFacts(); return; }
+  if (f.mode !== 'restore') {
+    if (f.mode === 'add' && !f.from) { f.err = 'Выбери, что нужно сначала'; renderFacts(); return; }
+    if (!f.why.trim()) { f.err = 'Напиши, что неверно'; renderFacts(); return; }
+    if (!f.src.trim()) { f.err = 'Укажи источник факта'; renderFacts(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.checked.trim())) { f.err = 'Дата сверки: ГГГГ-ММ-ДД'; renderFacts(); return; }
+  }
+  FBUSY = true; f.err = ''; renderFacts();
+  try {
+    FSNAP = await sendJ(FAPI, { ops: factOps(f), note: f.why || 'возврат факта', rev: FSNAP.rev }, 'PUT');
+    FFORM = null; FNODE = null;
+    initState(await getJ(API)); msg('Факт сохранён: справочник обновлён сразу, этап и ветку пересчитает пересборка в фоне', 'ok'); FBUSY = false; render(); loadFacts(sel);
+  } catch (e) { FBUSY = false; f.err = e.message; renderFacts(); }
+}
+let fqTimer = 0;
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-fe], [data-ffpick]'); if (!t) return;
+  e.stopPropagation();
+  if (t.dataset.ffpick) { const r = (FFORM.res || []).find(x => x.id === t.dataset.ffpick); FFORM.from = r.id; FFORM.fromTitle = r.title; FFORM.res = []; renderFacts(); return; }
+  const a = t.dataset.fe, today = new Date().toISOString().slice(0, 10);
+  if (a === 'cancel') { FFORM = null; renderFacts(); return; }
+  if (a === 'save') { factSave(FFORM); return; }
+  if (a === 'add') { FFORM = { mode: 'add', q: '', res: [], why: '', src: '', checked: today, err: '' }; renderFacts(); return; }
+  const key = t.dataset.key, edge = FNODE.edges.find(x => x.key === key);
+  if (a === 'edit') { FFORM = { mode: 'edit', key, note: edge?.note || '', why: '', src: edge?.src || '', checked: today, err: '' }; renderFacts(); return; }
+  if (a === 'remove') { FFORM = { mode: 'remove', key, why: '', src: '', checked: today, err: '' }; renderFacts(); return; }
+  if (a === 'restore') { factSave({ mode: 'restore', key, why: '', src: '', checked: '' }); }
+}, true);
+document.addEventListener('input', e => {
+  const t = e.target; const k = t.dataset && t.dataset.ff; if (!k || !FFORM) return;
+  FFORM[k] = t.value;
+  if (k === 'q') { clearTimeout(fqTimer); fqTimer = setTimeout(async () => { try { FFORM.res = (await getJ(FAPI + '/search?q=' + encodeURIComponent(FFORM.q))).results; const r = $('ffres'); if (r) r.innerHTML = FFORM.res.map(x => `<button data-ffpick="${esc(x.id)}"><span>${esc(x.title)} <small class="m">${esc(x.id)}</small></span></button>`).join(''); } catch (x) { /* поиск не ответил */ } }, 250); }
+});
+
 /* --- выключенные цели и проверка --- */
 function showOff() {
   panelKind = 'off';
@@ -1067,6 +1154,7 @@ function scrollToSel() { const el = document.querySelector('.node.sel'); if (el)
 addEventListener('resize', () => { if (zoom === null) render(); });
 addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
 sel = null;
+factsInit();
 window.PE = { buildOverlay, problems, render, get graph() { return graph; }, get snap() { return snap; }, get sel() { return sel; }, set sel(v) { sel = v; }, get zoom() { return zoom; } };
 render(); centerRoot();
 </script>
