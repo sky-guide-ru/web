@@ -356,13 +356,7 @@ export default function App() {
     return (
       <AppCtx.Provider value={{ state, openItem, sub, reload }}>
         <TooltipProvider>
-          <div className="pgx-shell">
-            <header className="pgx-top">
-              <a className="btn" href="#/status">← На сайт</a>
-              <h1>Редактор нод «Что делать»</h1>
-            </header>
-            <PageBoundary resetKey="plangraph"><Suspense fallback={<PageSkeleton />}><PlanGraph state={state} /></Suspense></PageBoundary>
-          </div>
+          <PageBoundary resetKey="plangraph"><Suspense fallback={<PageSkeleton />}><PlanGraph state={state} /></Suspense></PageBoundary>
         </TooltipProvider>
       </AppCtx.Provider>
     );

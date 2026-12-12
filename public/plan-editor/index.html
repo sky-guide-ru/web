@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Редактор нод «Что делать»</title>
+<meta name="claude:search" content="Кликабельный макет редактора нод для плана игрока в Hypixel SkyBlock. Дерево целей идёт сверху вниз от общего старта и расходится по веткам: бой, Dungeons, Slayers, Kuudra, Mining, Farming, Fishing. Условия (уровни, репутация, деньги) показаны значками на целях, ноды можно править, добавлять и сворачивать. Другие названия: визуальный граф маршрута, карта веток, нодовый редактор.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Чёрный с золотом, как сайт. Дерево сверху вниз: общий старт, ветки расходятся колонками, условия — значками на цели. */
+:root {
+  --bg: #0b0b0c; --bg2: #121214; --card: #17171a; --card2: #1d1d21; --line: #2a2a30; --text: #ececee; --muted: #8e8e98;
+  --gold: #f0b94a; --green: #62d14b; --red: #ff7d6b; --r: 12px; --gap: 12px;
+  --b-combat: #e8a23b; --b-dungeons: #b07cf0; --b-slayers: #ef6b6b; --b-kuudra: #ff8a3d; --b-mining: #5ec4f0; --b-farming: #7bd86a; --b-fishing: #4fa8ff; --b-foraging: #3fbf8f; --b-start: #c9c9d1;
+  --font: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.35 var(--font); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.app { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--gap); padding: var(--gap); }
+
+/* Панель управления */
+.bar { display: grid; gap: 8px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.title { font-weight: 600; font-size: 15px; margin-right: 6px; }
+.badge-demo { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(240,185,74,.12); color: var(--gold); }
+.ctl { height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); }
+.ctl::placeholder { color: var(--muted); }
+input.ctl { min-width: 0; flex: 1 1 160px; }
+button.ctl { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+button.ctl:hover:not(:disabled) { border-color: #44444c; background: var(--card2); }
+button.ctl:disabled { opacity: .45; cursor: default; }
+button.gold { border-color: rgba(240,185,74,.6); color: var(--gold); }
+.ico-btn { width: 36px; padding: 0; }
+/* Список с отступом стрелки от правого края */
+select.ctl { appearance: none; -webkit-appearance: none; padding-right: 40px; flex: 0 1 auto; min-width: 150px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238e8e98' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 16px center; background-size: 12px 8px; }
+select.ctl option { background: #18181b; }
+.sep { width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.bchip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 7px; font-size: 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; font-size: 13px; }
+.bchip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.bchip[aria-pressed=true] { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.bchip.off { opacity: .55; }
+.msg { margin: 0; font-size: 13px; }
+.msg.err { color: var(--red); } .msg.ok { color: var(--green); } .msg.warn { color: var(--gold); }
+
+/* Рабочая область */
+.main.noside { grid-template-columns: minmax(0, 1fr); }
+.main.noside #side { display: none; }
+.nh { position: relative; }
+.nclose { position: absolute; top: -4px; right: -4px; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: var(--gap); min-height: 0; }
+.cwrap { position: relative; min-height: 0; display: flex; }
+.cwrap .canvas { flex: 1; min-width: 0; }
+.zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; padding: 6px; background: color-mix(in srgb, var(--card) 92%, transparent); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(6px); }
+.grow { flex: 1 1 0; }
+.dcount { color: var(--gold); font-size: 13px; }
+.savebar[hidden] { display: none; }
+.msg:empty { display: none; }
+#q { flex: 0 1 280px; min-width: 160px; }
+.canvas { position: relative; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); cursor: grab; }
+.canvas.drag { cursor: grabbing; }
+.fit { position: relative; margin: 16px; }
+.stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.stage svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.edge { fill: none; stroke: #4a4a54; stroke-width: 1.5; }
+.edge.hl { stroke: var(--gold); stroke-width: 2.4; }
+.edge.dim { opacity: .25; }
+.node { position: absolute; width: 244px; height: 92px; padding: 9px 12px 9px 62px; display: grid; align-content: start; gap: 2px; text-align: left;
+  border-radius: 12px; border: 1px solid var(--line); border-left: 4px solid var(--c, var(--line)); background: var(--card); }
+.node:hover { border-color: #55555e; border-left-color: var(--c); }
+.node.sel { border-color: var(--gold); border-left-color: var(--c); box-shadow: 0 0 0 1px var(--gold); }
+.node.dim { opacity: .3; }
+.node.untracked { border-style: dashed; border-left-style: solid; opacity: .85; }
+.edge.rv { stroke: var(--gold); stroke-dasharray: 5 4; }
+.edge.x { stroke: #4fc3f7; stroke-width: 1.2; opacity: .4; }
+.stage.xon .edge.x { stroke-width: 2.2; opacity: 1; }
+.edge.x.hl { stroke: var(--gold); stroke-width: 2.4; opacity: 1; }
+.edge.x.rv { stroke-dasharray: 5 4; }
+.edge.xdim { opacity: .12; }
+#xonly[aria-pressed=true] { border-color: #4fc3f7; color: #4fc3f7; }
+.n-flags .rev { color: var(--gold); font-weight: 600; } .n-flags .unv { color: var(--red); }
+.node.s-done { background: color-mix(in srgb, var(--green) 8%, var(--card)); }
+.node.s-ready { background: color-mix(in srgb, var(--gold) 9%, var(--card)); }
+.node.mine { border-style: dashed; border-left-style: solid; }
+.lane { position: absolute; top: 0; border-radius: 14px; background: color-mix(in srgb, var(--c) 6%, transparent); border: 1px solid color-mix(in srgb, var(--c) 22%, transparent); pointer-events: none; }
+.lane.off { opacity: .35; }
+.lane span { position: absolute; top: 8px; left: 14px; font-weight: 600; font-size: 15px; color: var(--c); }
+.n-ico { position: absolute; left: 14px; top: 12px; width: 36px; height: 36px; image-rendering: pixelated; }
+.nbadge img { width: 36px; height: 36px; image-rendering: pixelated; }
+.n-t { font-weight: 600; font-size: 13px; padding-right: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-e { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-m { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n-c { display: flex; gap: 8px; font-size: 11px; white-space: nowrap; overflow: hidden; margin-top: 2px; }
+.n-c .ok { color: var(--green); } .n-c .no { color: var(--red); }
+.n-st { position: absolute; top: 8px; right: 10px; width: 18px; height: 18px; display: grid; place-items: center; font-size: 13px; font-weight: 700; line-height: 1; }
+.n-st.done { color: var(--green); } .n-st.ready { color: var(--gold); } .n-st.blocked { color: var(--red); }
+.n-flags { position: absolute; right: 10px; bottom: 7px; display: flex; gap: 6px; font-size: 11px; }
+.n-flags .own { color: var(--gold); } .n-flags .sample { color: var(--muted); }
+/* Кнопка «свернуть ветку»: строго по центру нижнего края */
+.fold { position: absolute; left: 50%; bottom: -13px; transform: translateX(-50%); min-width: 38px; height: 24px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--card2); font-size: 11px; color: var(--muted); z-index: 2; }
+.fold:hover { color: var(--text); border-color: #55555e; }
+.fold svg { width: 9px; height: 6px; transition: transform .15s; } .fold[aria-expanded=false] svg { transform: rotate(-90deg); }
+
+/* Карточка ноды */
+.side { min-height: 0; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+.side-in { padding: 14px; display: grid; gap: 12px; }
+.hint { color: var(--muted); margin: 0; }
+.nh { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 12px; align-items: center; }
+.nbadge { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 18px; color: #111; background: var(--c); }
+.nh h2 { margin: 0; font-size: 16px; font-weight: 600; } .nh p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,.06); color: var(--muted); }
+.tag.ok { background: rgba(98,209,75,.13); color: var(--green); } .tag.warn { background: rgba(240,185,74,.13); color: var(--gold); } .tag.bad { background: rgba(255,125,107,.13); color: var(--red); }
+.status { padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: 13px; }
+.status.done { color: var(--green); } .status.ready { color: var(--gold); } .status.blocked { color: var(--red); }
+/* Шторки: заголовок — кнопка, стрелка с отступом от края, одинаковые поля */
+.sec { border: 1px solid var(--line); border-radius: 12px; background: var(--bg2); }
+.sec-h { margin: 0; font-size: 14px; color: var(--text); width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; border: 0; background: transparent; text-align: left; font-weight: 500; }
+.sec-h .cnt { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 12px; }
+.sec-h svg { flex: none; width: 12px; height: 8px; margin-right: 2px; transition: transform .15s; } .sec-h[aria-expanded=false] svg { transform: rotate(-90deg); }
+.sec-b { display: grid; gap: 10px; padding: 4px 16px 16px; border-top: 1px solid var(--line); }
+.sec-b[hidden] { display: none; }
+.field { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.field .ctl { width: 100%; height: 38px; color: var(--text); }
+.item { display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 8px; align-items: center; }
+.item .link { min-width: 0; text-align: left; background: none; border: 0; padding: 4px 0; color: var(--text); text-decoration: underline dotted var(--muted); text-underline-offset: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .link:hover { color: var(--gold); }
+.item.col { grid-template-columns: 1fr; }
+.x { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); }
+.x svg { width: 12px; height: 12px; display: block; }
+.x:hover { color: var(--red); border-color: var(--red); }
+.add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.add.two { grid-template-columns: 1fr 1fr; }
+.add select.ctl, .add input.ctl { min-width: 0; width: 100%; }
+small.m { color: var(--muted); font-size: 12px; }
+.cond { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cond span.ok { color: var(--green); } .cond span.no { color: var(--red); }
+
+/* Предпросмотр и история */
+.panel { padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); display: grid; gap: 8px; }
+.panel h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.panel ol { margin: 4px 0; padding-left: 20px; } .panel li.chg { color: var(--gold); font-weight: 500; }
+.hrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.hrow:first-of-type { border-top: 0; }
+.panels { display: grid; gap: var(--gap); }
+.panels:empty { display: none; }
+.app { grid-template-rows: auto auto minmax(0, 1fr); }
+
+@media (max-width: 900px) {
+  .app { height: auto; min-height: 100%; }
+  .main { grid-template-columns: 1fr; }
+  .canvas { height: 62vh; }
+  .side { overflow: visible; }
+  .cols { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* ---- правка нод ---- */
+.edge.ek-opens:not(.rv) { stroke-dasharray: 1 6; stroke-linecap: round; stroke-width: 2.2; }
+.edge.ek-source:not(.rv):not(.x) { stroke: #7a8a5a; }
+.eh { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
+.eh:hover { stroke: rgba(240,185,74,.28); }
+.node .hdl { position: absolute; left: 50%; bottom: 3px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; background: var(--gold); border: 2px solid #111; opacity: 0; cursor: crosshair; z-index: 3; }
+.node:hover .hdl, .node.sel .hdl { opacity: 1; }
+.node.msel { border-color: #4fc3f7; box-shadow: 0 0 0 1px #4fc3f7; }
+.node.tgt-ok { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+.node.tgt-bad { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+#rb { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 5; }
+#rb path { fill: none; stroke: var(--gold); stroke-width: 2.4; stroke-dasharray: 6 5; }
+.lp { position: fixed; z-index: 60; width: 344px; max-width: calc(100vw - 16px); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; box-shadow: 0 14px 44px rgba(0,0,0,.65); }
+.lp[hidden] { display: none; }
+.lp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lp-line { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.lp-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lp-line i { color: var(--gold); font-style: normal; }
+.lpe:empty { display: none; } .lpe { margin: 0; color: var(--red); font-size: 12px; }
+.ctl.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.ctl.danger { color: var(--red); }
+.item.e3 { grid-template-columns: minmax(0,1fr) auto 32px; }
+.igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; max-height: 190px; overflow: auto; }
+.igrid button { width: 38px; height: 38px; padding: 3px; background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; }
+.igrid button:hover { border-color: var(--gold); }
+.igrid img, .mini { width: 100%; height: 100%; image-rendering: pixelated; }
+img.mini { width: 32px; height: 32px; }
+.bulklist { display: flex; flex-wrap: wrap; gap: 6px; }
+.res { display: grid; gap: 4px; }
+.res button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); }
+.res button:hover { border-color: var(--gold); }
+.res img { width: 24px; height: 24px; image-rendering: pixelated; }
+.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.chk input { width: 16px; height: 16px; accent-color: var(--gold); }
+.sug { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+textarea.ctl { height: 72px; padding: 8px 12px; width: 100%; resize: vertical; color: var(--text); }
+.logl { font-size: 12px; color: var(--muted); margin: 0; padding-left: 16px; }
+#prob.bad { color: var(--red); border-color: var(--red); }
+#prob.good { color: var(--green); }
+button.ctl[hidden], .bar [hidden] { display: none !important; }
+a.ctl { display: inline-flex; align-items: center; text-decoration: none; color: var(--text); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <section class="bar" aria-label="Управление">
+    <div class="row">
+      <span class="title">Редактор нод «Что делать»</span>
+      <a class="ctl" href="/#/status" target="_top" title="Вернуться на сайт">На сайт</a>
+      <input class="ctl" id="q" placeholder="Найти цель" aria-label="Поиск цели">
+      <button class="ctl" id="addnode">Новая цель</button>
+      <button class="ctl" id="xonly" aria-pressed="false" title="Выделить связи между разными ветками (голубые линии)">Межветочные связи</button>
+      <span class="grow"></span>
+      <span class="dcount" id="dcount" role="status"></span>
+      <button class="ctl" id="prob">Проверка</button>
+      <button class="ctl" id="offb" hidden>Выключенные</button>
+      <button class="ctl gold" id="okall" hidden title="Подтвердить все связи «на согласование» (в выбранных ветках или во всех)">Подтвердить связи</button>
+      <button class="ctl" id="undo">Отменить</button>
+      <button class="ctl" id="redo">Повторить</button>
+      <button class="ctl" id="hist">История</button>
+    </div>
+    <div class="row">
+      <div class="chips" id="branches" role="group" aria-label="Ветки"></div>
+    </div>
+    <div class="row savebar" id="savebar" hidden>
+      <input class="ctl" id="reason" placeholder="Причина правок (уйдёт в историю)" aria-label="Причина правок" maxlength="300" style="flex:1 1 320px">
+      <button class="ctl" id="reset">Сбросить</button>
+      <button class="ctl gold" id="save">Сохранить</button>
+    </div>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </section>
+  <div class="panels" id="panels"></div>
+  <div class="main">
+    <div class="cwrap"><div class="canvas" id="canvas" aria-label="Холст с целями"><div class="fit" id="fit"><div class="stage" id="stage"></div></div></div>
+      <div class="zoom" role="group" aria-label="Масштаб"><button class="ctl ico-btn" id="zout" aria-label="Меньше" title="Меньше">−</button><button class="ctl" id="zfit" title="Вписать всё дерево в окно">Вписать</button><button class="ctl ico-btn" id="zin" aria-label="Больше" title="Больше">+</button></div></div>
+    <aside class="side" id="side" aria-live="polite"></aside>
+  </div>
+</div>
+
+<script type="module">
+'use strict';
+/* ---------- Данные ----------
+   real: true — цель и её требования взяты из графа core#231 (сверено или помечено «не сверено»).
+   real: false — пример ветки для макета: в графе таких целей ещё нет, факты не сверены. */
+const PAL = { combat: '#e8a23b', dungeons: '#b07cf0', slayers: '#ef6b6b', kuudra: '#ff8a3d', mining: '#5ec4f0', farming: '#7bd86a', fishing: '#4fa8ff', foraging: '#3fbf8f', hunting: '#d9c36a', taming: '#f08fc0', alchemy: '#9fd6a8', enchanting: '#8f8cf5', bestiary: '#c98f6a', museum: '#c9c9d1', rift: '#7ee0e0', market: '#e0c36a', dragons: '#d46ae0', accessories: '#f0a8e0', essence: '#9ad0ff' };
+const BRN = { combat: 'Combat', dungeons: 'Dungeons', slayers: 'Slayers', kuudra: 'Kuudra', mining: 'Mining', farming: 'Farming', fishing: 'Fishing', foraging: 'Foraging', hunting: 'Hunting', taming: 'Taming', alchemy: 'Alchemy', enchanting: 'Enchanting', bestiary: 'Bestiary', museum: 'Museum', rift: 'Rift', market: 'Market', dragons: 'Dragons', accessories: 'Accessories', essence: 'Essence' };
+const BR = Object.fromEntries(Object.keys(BRN).map(k => [k, [BRN[k], PAL[k]]]));
+const ST = { novice: 'новичок', early: 'начало', mid: 'середина', late: 'поздняя', endgame: 'Endgame' };
+const RANK = { novice: 0, early: 1, mid: 2, late: 3, endgame: 4 };
+const SK = ['combat', 'mining', 'farming', 'fishing', 'foraging', 'alchemy', 'enchanting', 'taming'];
+const SKN = { combat: 'Combat', mining: 'Mining', farming: 'Farming', fishing: 'Fishing', foraging: 'Foraging', alchemy: 'Alchemy', enchanting: 'Enchanting', taming: 'Taming' };
+const COND = { skill: 'Скилл', catacombs: 'Catacombs', rep: 'Репутация', hotm: 'HotM', sb: 'SkyBlock-уровень' };
+const W = 'https://hypixelskyblock.minecraft.wiki/w/';
+/* Дерево целей — выгрузка goalTree() из core#231 (коммит 0071575): ноды, условия, родители и подписи рёбер как в графе. */
+/* ---------- Данные с сервера: дерево целей из core, слой правок владельца лежит отдельно ---------- */
+const API = '/api/admin/plan-graph';
+const getJ = (u, o) => fetch(u, { cache: 'no-store', ...(o || {}) }).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error((j.errors || [j.error || 'Ошибка ' + r.status])[0]); e.status = r.status; e.errors = j.errors; throw e; } return j; });
+const sendJ = (u, body, method = 'POST') => getJ(u, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+let snap = null;
+try { snap = await getJ(API); } catch (e) {
+  document.body.textContent = e.status === 403 || e.status === 401 ? 'Редактор нод доступен только владельцу сайта.' : 'Не удалось прочитать граф: ' + e.message;
+  document.body.style.cssText = 'padding:24px;color:#ff7d6b;background:#0d0d10;font:15px system-ui';
+  throw e;
+}
+/* Значки: предметы справочника (текстура или голова) и файлы с вики на нашем сервере. Метаданные грузятся пачкой по мере появления целей. */
+const IM = new Map(), needIcons = new Set(), headImg = new Map();
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+let iconTimer = 0;
+const wikiSlug = f => `/plan-icons/${f.replace(/\.png$/i, '').toLowerCase().replace(/\s+/g, '-')}.png`;
+function iconSrc(key) {
+  if (!key) return BLANK;
+  if (key.startsWith('wiki:')) return wikiSlug(key.slice(5));
+  const m = IM.get(key);
+  if (!m) { needIcons.add(key); if (!iconTimer) iconTimer = setTimeout(loadIcons, 40); return BLANK; }
+  if (m.kind === 'head') {
+    const c = headImg.get(m.hash);
+    if (typeof c === 'string') return c;
+    if (!c) { headImg.set(m.hash, 1); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 8, 8, 8, 8, 0, 0, 64, 64); x.drawImage(im, 40, 8, 8, 8, 0, 0, 64, 64); headImg.set(m.hash, cv.toDataURL()); soonRender(); }; im.onerror = () => headImg.set(m.hash, BLANK); im.src = '/api/skin/' + m.hash; }
+    return BLANK;
+  }
+  return `/api/texture/${m.name}?r=4`;
+}
+let renderTimer = 0;
+const soonRender = () => { if (!renderTimer) renderTimer = setTimeout(() => { renderTimer = 0; render(); }, 120); };
+async function loadIcons() {
+  iconTimer = 0;
+  const ids = [...needIcons]; needIcons.clear();
+  for (let i = 0; i < ids.length; i += 400) {
+    const part = ids.slice(i, i + 400);
+    try { const map = await sendJ('/api/icons', { ids: part }); for (const id of part) IM.set(id, map[id] || { kind: 'item', name: 'barrier' }); } catch (e) { part.forEach(id => IM.set(id, { kind: 'item', name: 'barrier' })); }
+  }
+  soonRender();
+}
+const iconKey = n => (n.iconWiki ? 'wiki:' + n.iconWiki : n.icon);
+const ico = n => iconSrc(iconKey(n));
+const START = 'ms:start';
+let CROSS = 0;
+const REVIEW = /на согласование/;
+const clone = o => JSON.parse(JSON.stringify(o));
+/* Состояние редактора: BASE — автограф core (без правок владельца), saved — то, что сохранено на сервере, graph — черновик на экране.
+   Сервер хранит не граф, а слой правок поверх автографа: buildOverlay() сравнивает graph с BASE и собирает список правок. */
+let BASE = [], BASEMAP = new Map(), saved = { rev: 0, graph: [], history: [], log: [] }, graph = [], undo = [], redo = [], ver = 0, serverErr = [], OVERLAY = [];
+const flatNeeds = needs => (needs || []).filter(x => typeof x === 'string');
+function toState(tree) {
+  const into = new Map(); tree.edges.forEach(e => (into.get(e.to) || into.set(e.to, []).get(e.to)).push(e));
+  return Object.values(tree.nodes).map(n => {
+    const direct = new Set(flatNeeds(n.needs)), parents = [], why = {}, by = {}, ek = {}, ro = {};
+    for (const e of into.get(n.id) || []) {
+      if (parents.includes(e.from)) continue;
+      parents.push(e.from); why[e.from] = e.why || ''; by[e.from] = e.by || ''; ek[e.from] = e.kind;
+      // связь «источник» и связь, выведенная из условия цели, правятся не связью: первая приходит из справочника, вторая — из условия
+      if (e.kind === 'source' || (e.kind === 'requires' && !direct.has(e.from))) ro[e.from] = true;
+    }
+    return {
+      id: n.id, ru: n.title.ru, en: n.title.en, branch: n.branch || 'combat', stage: n.stage || 'mid', parents, why, by, ek, ro,
+      conds: (n.conditions || []).map(c => ({ id: c.id, ru: labelOf(c.id), en: labelOf(c.id), via: c.via || null })),
+      src: n.src || '', checked: n.checked, wiki: n.wiki || '', verified: n.verified, tracked: n.tracked !== false, note: n.note || '', icon: n.icon, iconWiki: n.iconWiki || null,
+    };
+  });
+}
+function initState(sn) {
+  snap = sn; OVERLAY = sn.overlay || [];
+  BASE = toState(sn.auto.tree); BASEMAP = new Map(BASE.map(n => [n.id, n]));
+  const cur = toState(sn.tree);
+  saved = { rev: sn.rev, graph: clone(cur), history: [], log: saved.log || [] };
+  graph = clone(cur); undo = []; redo = []; ver++; serverErr = sn.errors || [];
+  for (const n of cur) if (!BR[n.branch]) BR[n.branch] = [n.branch, '#9a9aa5'];
+  const m = new Map(cur.map(n => [n.id, n])); CROSS = 0; cur.forEach(n => n.parents.forEach(p => { if (m.has(p) && m.get(p).branch !== n.branch) CROSS++; }));
+  COLLS = [...new Set(cur.flatMap(n => n.conds.map(c => c.id)).filter(i => i.startsWith('coll:')).map(i => i.split(':').slice(1, -1).join(':')))].sort();
+  $('xonly').textContent = 'Межветочные связи: ' + CROSS;
+  $('branches').innerHTML = Object.entries(BR).map(([k, v]) => `<button class="bchip" data-b="${k}" style="--c:${v[1]}" aria-pressed="${filter.has(k)}"><i></i>${v[0]}</button>`).join('');
+  layoutKey = '';
+}
+let xOnly = false, sel = null, preset = 'mid', filter = new Set(), q = '', zoom = .62, folded = new Set(), open = { cond: true, parents: true, children: true, desc: false, hist: false };
+const $ = id => document.getElementById(id);
+const byId = () => new Map(graph.map(n => [n.id, n]));
+const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+const label = k => k.ru;
+const CH = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const XI = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+function condOk(k, p) {
+  const m = k.id.split(':');
+  if (m[0] === 'skill') return (p.skill[m[1]] || 0) >= +m[2];
+  if (m[0] === 'catacombs') return p.cata >= +m[1];
+  if (m[0] === 'rep') return p.rep >= +m[2];
+  if (m[0] === 'hotm') return p.hotm >= +m[1];
+  if (m[0] === 'slayer') return ((p.slayer || {})[m[1]] || 0) >= +m[2];
+  if (m[0] === 'sb') return (p.sb || 0) >= +m[1];
+  if (m[0] === 'coll') return ((p.coll || {})[m[1]] || 0) >= +m[2];
+  if (m[0] === 'trophy') return (p.trophy || 0) >= ({ novice: 1, adept: 2, expert: 3, master: 4 }[m[1]] || 9);
+  if (m[0] === 'island') return p.islands.includes(m[1]) || (k.via || []).every(v => condOk(v, p));
+  return false;
+}
+let doneCache = null;
+function doneSet(g, p) {
+  const map = new Map(g.map(n => [n.id, n])), memo = new Map();
+  const d = (n, seen = new Set()) => {
+    if (memo.has(n.id)) return memo.get(n.id);
+    if (seen.has(n.id)) return false; seen.add(n.id);
+    const v = n.id === START || (n.parents.every(x => !map.has(x) || d(map.get(x), seen)) && n.conds.every(k => condOk(k, p)) && RANK[n.stage] < p.rank);
+    memo.set(n.id, v); return v;
+  };
+  g.forEach(n => d(n));
+  return new Set([...memo].filter(([, v]) => v).map(([k]) => k));
+}
+function status(n, p, map, done) {
+  if (done.has(n.id)) return 'done';
+  const live = n.parents.every(id => !map.has(id) || done.has(id));
+  return live && n.conds.every(k => condOk(k, p)) ? 'ready' : 'blocked';
+}
+function ready(g, p) { const m = new Map(g.map(n => [n.id, n])), d = doneSet(g, p); return g.filter(n => n.tracked && status(n, p, m, d) === 'ready').map(n => n.id); }
+function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+function origin(id) { return BASEMAP.get(id); }
+const needsReview = n => n.parents.some(p => REVIEW.test(n.by[p] || ''));
+let dirtyVer = -1, dirtyVal = false;
+const dirty = () => { if (dirtyVer !== ver) { dirtyVal = !same(graph, saved.graph); dirtyVer = ver; } return dirtyVal; };
+function children(id) { return graph.filter(n => !n.off && n.parents.includes(id)); }
+function descendants(id, acc = new Set()) { for (const ch of children(id)) if (!acc.has(ch.id)) { acc.add(ch.id); descendants(ch.id, acc); } return acc; }
+
+let lastCheckVer = -1;
+function commit(fn) { undo.push(clone(graph)); if (undo.length > 80) undo.shift(); redo = []; fn(); ver++; render(); }
+
+/* ---------- Раскладка: дерево сверху вниз, ветки расходятся от общего старта ---------- */
+const NW = 244, NH = 92, GX = 22, GY = 62;
+function layout2(nodes, BRorder) {
+  const ids = new Set(nodes.map(n => n.id)), by = new Map(nodes.map(n => [n.id, n]));
+  const par = new Map(nodes.map(n => [n.id, n.parents.filter(p => ids.has(p))]));
+  const kid = new Map(nodes.map(n => [n.id, []]));
+  for (const n of nodes) par.get(n.id).forEach(p => kid.get(p).push(n.id));
+  // 1. слои: самый длинный путь от корня, затем подтягиваем к детям, чтобы связи были короче
+  const layer = new Map();
+  const dfs = (id, seen = new Set()) => { if (layer.has(id)) return layer.get(id); if (seen.has(id)) return 0; seen.add(id); const v = par.get(id).reduce((m, p) => Math.max(m, dfs(p, seen) + 1), 0); layer.set(id, v); return v; };
+  nodes.forEach(n => dfs(n.id));
+  for (let it = 0; it < 6; it++) {
+    for (const n of [...nodes].sort((a, b) => layer.get(b.id) - layer.get(a.id))) {
+      const ks = kid.get(n.id), ps = par.get(n.id);
+      if (!ks.length) continue;
+      const hi = Math.min(...ks.map(k => layer.get(k))) - 1, lo = ps.length ? Math.max(...ps.map(p => layer.get(p))) + 1 : 0;
+      // сколько связей тянет вверх, а сколько вниз
+      if (ks.length >= ps.length && hi > layer.get(n.id)) layer.set(n.id, hi);
+      else if (ks.length < ps.length && lo < layer.get(n.id) && lo >= 0) layer.set(n.id, Math.max(lo, layer.get(n.id)));
+    }
+  }
+  // выравниваем ширину полос: нода со свободой по слоям уходит в менее занятый ряд своей ветки
+  {
+    const cnt = new Map(); const ck = (b, l) => b + '#' + l;
+    nodes.forEach(n => cnt.set(ck(n.branch, layer.get(n.id)), (cnt.get(ck(n.branch, layer.get(n.id))) || 0) + 1));
+    const top = Math.max(...layer.values());
+    for (let it = 0; it < 4; it++) for (const n of [...nodes].sort((a, b) => layer.get(b.id) - layer.get(a.id))) {
+      const ps = par.get(n.id), ks = kid.get(n.id);
+      const lo = ps.length ? Math.max(...ps.map(p => layer.get(p))) + 1 : 0;
+      const hi = ks.length ? Math.min(...ks.map(k => layer.get(k))) - 1 : Math.min(top, lo + 3);
+      const cur = layer.get(n.id); if (hi <= lo && cur === lo) continue;
+      let best = cur, bs = (cnt.get(ck(n.branch, cur)) || 0) - 1 + 0.05 * Math.abs(cur - lo);
+      for (let l = lo; l <= hi; l++) { const sc = (cnt.get(ck(n.branch, l)) || 0) + (l === cur ? -1 : 0) + 0.3 * Math.abs(l - lo) * 0 + 0.05 * (l - lo); if (sc < bs - 0.5) { bs = sc; best = l; } }
+      if (best !== cur) { cnt.set(ck(n.branch, cur), cnt.get(ck(n.branch, cur)) - 1); cnt.set(ck(n.branch, best), (cnt.get(ck(n.branch, best)) || 0) + 1); layer.set(n.id, best); }
+    }
+  }
+  const maxL = Math.max(...layer.values());
+  const rows = Array.from({ length: maxL + 1 }, () => []);
+  nodes.forEach(n => rows[layer.get(n.id)].push(n.id));
+  // 2. порядок веток по тому, как часто они связаны между собой (жадная цепочка)
+  const brs = [...new Set(nodes.map(n => n.branch))];
+  const aff = new Map();
+  const key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+  for (const n of nodes) for (const p of par.get(n.id)) { const a = by.get(p).branch, b = n.branch; if (a !== b) aff.set(key(a, b), (aff.get(key(a, b)) || 0) + 1); }
+  const size = new Map(brs.map(b => [b, nodes.filter(n => n.branch === b).length]));
+  // порядок полос: минимизируем «число связей × расстояние» между ветками (вставки и обмены), ширина полосы — по числу нод в ряду
+  const bwid = new Map(brs.map(b => { const c = {}; let m = 1; nodes.forEach(n => { if (n.branch === b) { const k = layer.get(n.id); c[k] = (c[k] || 0) + 1; m = Math.max(m, c[k]); } }); return [b, m]; }));
+  const cost = ord => { const px = new Map(); let o = 0; ord.forEach(b => { px.set(b, o + bwid.get(b) / 2); o += bwid.get(b) + 0.5; }); let t = 0; aff.forEach((v, k) => { const [x, y] = k.split('|'); t += v * Math.abs(px.get(x) - px.get(y)); }); return t; };
+  let chain = [...brs].sort((x, y) => size.get(y) - size.get(x));
+  let best = cost(chain), improved = true, guard = 0;
+  while (improved && guard++ < 60) {
+    improved = false;
+    for (let i = 0; i < chain.length; i++) for (let j = 0; j < chain.length; j++) {
+      if (i === j) continue;
+      const c2 = [...chain]; const [m] = c2.splice(i, 1); c2.splice(j, 0, m);
+      const v = cost(c2); if (v < best - 1e-9) { best = v; chain = c2; improved = true; }
+    }
+  }
+  const bIdx = new Map(chain.map((b, i) => [b, i]));
+  // 3. начальный порядок: по ветке, внутри — по порядку обхода
+  const rank = new Map();
+  rows.forEach(r => { r.sort((a, b) => bIdx.get(by.get(a).branch) - bIdx.get(by.get(b).branch) || a.localeCompare(b)); r.forEach((id, i) => rank.set(id, i)); });
+  const bary = (id, ns) => { const v = ns.map(x => xo.get(x)).filter(x => x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : xo.get(id); };
+  const xo = new Map();
+  const setX = () => rows.forEach(r => r.forEach((id, i) => xo.set(id, i / Math.max(1, r.length - 1))));
+  setX();
+  // 4. уменьшаем пересечения: проходы вниз и вверх по барицентру соседей
+  for (let it = 0; it < 14; it++) {
+    const down = it % 2 === 0;
+    const seq = down ? rows.map((_, i) => i) : rows.map((_, i) => rows.length - 1 - i);
+    for (const li of seq) {
+      const r = rows[li];
+      const bc = new Map(r.map(id => [id, bary(id, down ? par.get(id) : kid.get(id)) ?? xo.get(id)]));
+      // ветка — мягкая привязка, чтобы связанные ветки не расползались
+      r.sort((a, b) => (bIdx.get(by.get(a).branch) - bIdx.get(by.get(b).branch)) || (bc.get(a) - bc.get(b)));
+      r.forEach((id, i) => xo.set(id, i / Math.max(1, r.length - 1)));
+    }
+  }
+  return { rows, layer, chain, build(NW, NH, GX, GY) {
+    // 5. координаты: тянем к среднему положению соседей, не нарушая порядок и зазор (изотоническая регрессия)
+    const gap = NW + GX, x = new Map(), SEP = 60;
+    // у каждой ветки своя полоса: ширина — по самому широкому ряду ветки
+    const bw = new Map(chain.map(b => [b, 1]));
+    rows.forEach(r => { const c = new Map(); r.forEach(id => { const b = by.get(id).branch; c.set(b, (c.get(b) || 0) + 1); }); c.forEach((v, b) => bw.set(b, Math.max(bw.get(b), v))); });
+    const band = new Map(); let off = 0;
+    chain.forEach(b => { band.set(b, { x0: off, x1: off + bw.get(b) * gap - GX }); off += bw.get(b) * gap + SEP; });
+    rows.forEach(r => { const cnt = new Map(); r.forEach(id => { const b = by.get(id).branch, k = cnt.get(b) || 0; cnt.set(b, k + 1); x.set(id, band.get(b).x0 + k * gap); }); });
+    const clampBand = (id, v) => { const bd = band.get(by.get(id).branch); return Math.min(bd.x1 - NW, Math.max(bd.x0, v)); };
+    const pav = (r, want) => {
+      const t = r.map((id, i) => want.get(id) - i * gap);
+      const blocks = [];
+      for (const v of t) { blocks.push({ s: v, n: 1 }); while (blocks.length > 1 && blocks[blocks.length - 2].s / blocks[blocks.length - 2].n > blocks[blocks.length - 1].s / blocks[blocks.length - 1].n) { const b = blocks.pop(), a = blocks.pop(); blocks.push({ s: a.s + b.s, n: a.n + b.n }); } }
+      const out = []; blocks.forEach(b => { for (let k = 0; k < b.n; k++) out.push(b.s / b.n); });
+      r.forEach((id, i) => x.set(id, out[i] + i * gap));
+    };
+    // внутри полосы тянем ноды к соседям, не выходя за границы полосы
+    for (let it = 0; it < 20; it++) {
+      const seq = it % 2 ? rows.map((_, i) => i) : rows.map((_, i) => rows.length - 1 - i);
+      for (const li of seq) {
+        const r = rows[li], want = new Map();
+        for (const id of r) { const ns = [...par.get(id), ...kid.get(id)].map(n => x.get(n)); want.set(id, clampBand(id, ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : x.get(id))); }
+        // отдельно по каждой ветке в ряду, чтобы полосы не смешивались
+        const groups = new Map(); r.forEach(id => { const b = by.get(id).branch; if (!groups.has(b)) groups.set(b, []); groups.get(b).push(id); });
+        groups.forEach(g => pav(g, want));
+        groups.forEach(g => {
+          const bd = band.get(by.get(g[0]).branch), mx = bd.x1 - NW;
+          for (let i = 0; i < g.length; i++) x.set(g[i], Math.max(bd.x0, i ? Math.max(x.get(g[i]), x.get(g[i - 1]) + gap) : x.get(g[i])));
+          for (let i = g.length - 1; i >= 0; i--) x.set(g[i], Math.min(x.get(g[i]), i === g.length - 1 ? mx : x.get(g[i + 1]) - gap));
+          for (let i = 0; i < g.length; i++) x.set(g[i], Math.max(bd.x0, i ? Math.max(x.get(g[i]), x.get(g[i - 1]) + gap) : x.get(g[i])));
+        });
+      }
+    }
+    const minX = Math.min(...x.values());
+    const pos = new Map(nodes.map(n => [n.id, { x: x.get(n.id) - minX, y: 40 + layer.get(n.id) * (NH + GY) }]));
+    const xs = [...pos.values()];
+    const bands = chain.map(b => ({ branch: b, x0: band.get(b).x0 - minX, x1: band.get(b).x1 - minX }));
+    return { pos, bands, w: Math.max(NW, ...xs.map(p => p.x + NW)), h: Math.max(NH, ...xs.map(p => p.y + NH)) + 20 };
+  } };
+}
+
+// Раскладка кэшируется: пока состав и связи не менялись, повторно не считается
+let layoutKey = '', layoutVal = null;
+function layout(nodes) {
+  const key = nodes.map(n => n.id + '<' + n.parents.join(',')).join(';');
+  if (key !== layoutKey) { layoutVal = layout2(nodes).build(NW, NH, GX, GY); layoutKey = key; }
+  return layoutVal;
+}
+
+/* ---------- Отрисовка ---------- */
+function visibleSet() {
+  const hide = new Set();
+  for (const f of folded) descendants(f).forEach(id => hide.add(id));
+  // ребёнок виден, если хоть один его родитель не свёрнут
+  return graph.filter(n => !n.off && (!hide.has(n.id) || n.parents.some(p => !folded.has(p) && !hide.has(p))));
+}
+let lastDim = null;
+// масштаб без перестройки холста: меняем только размер и scale (иначе на сотнях целей щипок рывками)
+function applyZoom(z) { if (!lastDim) return render(); zoom = z; $('fit').style.width = lastDim.w * z + 'px'; $('fit').style.height = (lastDim.h + 20) * z + 'px'; $('stage').style.transform = `scale(${z})`; }
+function render() {
+  const map = byId();
+  const nodes = visibleSet();
+  const L = layout(nodes);
+  const canvas = $('canvas');
+  const fitZ = Math.max(.18, Math.min(1, (canvas.clientWidth - 40) / L.w, (canvas.clientHeight - 60) / L.h));
+  const z = zoom ?? fitZ;
+  lastDim = { w: L.w, h: L.h };
+  $('fit').style.width = L.w * z + 'px'; $('fit').style.height = (L.h + 20) * z + 'px';
+  const st = $('stage'); st.style.width = L.w + 'px'; st.style.height = L.h + 'px'; st.style.transform = `scale(${z})`;
+  const match = n => (!filter.size || filter.has(n.branch)) && (!q || (n.ru + ' ' + n.en + ' ' + n.id).toLowerCase().includes(q));
+  const ids = new Set(nodes.map(n => n.id));
+  const chain = new Set();
+  if (sel && map.has(sel)) { const up = id => { chain.add(id); map.get(id).parents.forEach(pp => map.has(pp) && up(pp)); }; up(sel); descendants(sel).forEach(i => chain.add(i)); }
+  let svg = '';
+  for (const n of nodes) for (const pid of n.parents) {
+    if (!ids.has(pid)) continue;
+    const a = L.pos.get(pid), b = L.pos.get(n.id), x1 = a.x + NW / 2, y1 = a.y + NH, x2 = b.x + NW / 2, y2 = b.y, dy = Math.max(26, (y2 - y1) / 2);
+    const hl = sel && chain.has(pid) && chain.has(n.id) && (pid === sel || n.id === sel || chain.has(pid)) && (sel === pid || sel === n.id || (chain.has(pid) && chain.has(n.id)));
+    const isX = map.get(pid).branch !== n.branch;
+    const dim = (filter.size || q) && !(match(n) || match(map.get(pid)));
+    const ek = (n.ek || {})[pid] || 'requires', dd = `M${x1} ${y1}C${x1} ${y1 + dy} ${x2} ${y2 - dy} ${x2} ${y2}`;
+    svg += `<path class="edge ek-${ek}${isX ? ' x' : ''}${xOnly && !isX ? ' xdim' : ''}${hl ? ' hl' : ''}${dim ? ' dim' : ''}${REVIEW.test(n.by[pid] || '') ? ' rv' : ''}" d="${dd}"/><path class="eh" data-e="${esc(pid)}>${esc(n.id)}" d="${dd}"><title>${EK[ek]}: ${esc(map.get(pid).ru)} → ${esc(n.ru)}</title></path>`;
+  }
+  let html = (L.bands || []).map(b => `<div class="lane${filter.size && !filter.has(b.branch) ? ' off' : ''}" style="left:${b.x0 - 14}px;width:${b.x1 - b.x0 + 28}px;height:${L.h}px;--c:${BR[b.branch][1]}"><span>${BR[b.branch][0]}</span></div>`).join('') + `<svg width="${L.w}" height="${L.h}" aria-hidden="true">${svg}</svg>`;
+  for (const n of nodes) {
+    const ps = L.pos.get(n.id), kids = children(n.id), o = origin(n.id), mine = !o || !same(o, n);
+    const chips = n.conds.map(k => `<span>${esc(label(k))}</span>`).join('');
+    html += `<div class="node ${n.tracked ? '' : ' untracked'}${n.id === sel ? ' sel' : ''}${msel.has(n.id) ? ' msel' : ''}${(filter.size || q) && !match(n) ? ' dim' : ''}${mine ? ' mine' : ''}" data-id="${esc(n.id)}" role="button" tabindex="0" style="left:${ps.x}px;top:${ps.y}px;--c:${BR[n.branch][1]}" aria-label="${esc(n.ru)}">
+      <i class="hdl" data-h="${esc(n.id)}" title="Потяни к другой цели, чтобы связать"></i><img class="n-ico" src="${ico(n)}" alt=""><span class="n-t">${esc(n.ru)}</span><span class="n-e">${esc(n.en)}</span>
+      <span class="n-m">${BR[n.branch][0]} · ${ST[n.stage] || ''}</span>
+      <span class="n-c">${chips}</span>
+      <span class="n-flags">${needsReview(n) ? '<span class="rev" title="Связь на согласование: просмотри и подтверди">?!</span>' : ''}${n.verified === false ? '<span class="unv" title="Не сверено с вики">не сверено</span>' : ''}${n.tracked ? '' : '<span class="sample" title="Стоит в дереве, но в маршрут пока не попадает">не в маршруте</span>'}${mine ? '<span class="own" title="Есть правка владельца">✎</span>' : ''}</span>
+      ${false ? `<button class="fold" data-fold="${esc(n.id)}" aria-expanded="${!folded.has(n.id)}" aria-label="${folded.has(n.id) ? 'Развернуть' : 'Свернуть'} ветку: ${kids.length}">${CH}<span>${kids.length}</span></button>` : ''}
+    </div>`;
+  }
+  st.innerHTML = html;
+  renderSide(); renderBar(); refreshPanel();
+  if (ver !== lastCheckVer) { lastCheckVer = ver; scheduleCheck(); }
+}
+function renderBar() {
+  const d = dirty();
+  $('save').disabled = !d; $('reset').disabled = !d; $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
+  $('save').textContent = 'Сохранить';
+  $('savebar').hidden = !d;
+  const P = [...problems().map(p => p.t), ...serverErr], pb = $('prob'); pb.textContent = P.length ? 'Проверка: ' + P.length : 'Проверка: ок'; pb.className = 'ctl ' + (P.length ? 'bad' : 'good'); pb.title = P.length ? P[0] : 'Циклов и пропущенных связей нет';
+  const ofc = graph.filter(n => n.off).length; $('offb').hidden = !ofc; $('offb').textContent = 'Выключенные: ' + ofc;
+  const rc = reviewCount(); $('okall').hidden = !rc; $('okall').textContent = 'Подтвердить связи: ' + rc;
+  const n = undo.length; $('dcount').textContent = d ? 'Несохранённых правок: ' + (n || 1) : '';
+}
+function msg(text, kind) { const m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+/* ---------- Карточка ноды ---------- */
+function sec(key, title, count, body) {
+  return `<section class="sec"><h3 class="sec-h"><span>${title}</span><span class="cnt">${count ?? ''}</span></h3><div class="sec-b">${body}</div></section>`;
+}
+/* ============ Редактирование: связи, условия, каталог, массовые действия ============ */
+const EK = { requires: 'Нужно сначала', source: 'Источник', opens: 'Открывает' };
+const EKH = {
+  requires: (a, b) => `Чтобы взяться за «${b}», сначала нужно «${a}»`,
+  source: (a, b) => `«${b}» берут из «${a}» (дроп, рецепт, магазин)`,
+  opens: (a, b) => `После «${a}» по маршруту открывается «${b}»`,
+};
+const isoToday = () => new Date().toISOString().slice(0, 10);
+const owner = () => 'владелец, ' + new Date().toLocaleDateString('ru');
+const live = () => graph.filter(n => !n.off);
+const nm = id => { const n = graph.find(x => x.id === id); return n ? n.ru : id; };
+const COLRE = /^(skill|slayer|hotm|catacombs|coll|rep|sb|mp|money|island|trophy):/;
+let msel = new Set(), lp = null, cb = { t: 'skill', a: 'combat', v: '' }, ip = false, ipq = '', nn = null, panelKind = '';
+const SLN = { zombie: 'Zombie (Revenant)', spider: 'Spider (Tarantula)', wolf: 'Wolf (Sven)', enderman: 'Enderman (Voidgloom)', blaze: 'Blaze (Inferno)', vampire: 'Vampire (Riftstalker)' };
+const ISL = { hub: 'Hub', dwarven: 'Dwarven Mines', crystal: 'Crystal Hollows', crimson: 'Crimson Isle', garden: 'Garden', end: 'The End', park: 'The Park', deep: 'Deep Caverns', rift: 'The Rift', spiders: "Spider's Den", jerry: "Jerry's Workshop", mineshaft: 'Glacite Mineshafts' };
+const TRO = { novice: 'Novice Fisher', adept: 'Adept Fisher', expert: 'Expert Fisher', master: 'Master Fisher' };
+let COLLS = [];
+const CTYPES = {
+  skill: { n: 'Скилл (уровень)', a: () => Object.entries(SKN), r: [1, 60] },
+  catacombs: { n: 'Catacombs (уровень)', r: [1, 50] },
+  slayer: { n: 'Slayer (уровень босса)', a: () => Object.entries(SLN), r: [1, 9] },
+  hotm: { n: 'HotM (уровень)', r: [1, 10] },
+  rep: { n: 'Репутация', r: [100, 20000] },
+  sb: { n: 'SkyBlock-уровень', r: [1, 500] },
+  mp: { n: 'Magical Power', r: [1, 2000] },
+  coll: { n: 'Collection (тир)', a: 'text', r: [1, 20] },
+  island: { n: 'Доступ к острову', a: () => Object.entries(ISL) },
+  trophy: { n: 'Trophy Fish (ранг)', a: () => Object.entries(TRO) },
+  money: { n: 'Монеты', r: [1000, 10000000000] },
+};
+function condMake(t, a, v) {
+  const f = n => Number(n).toLocaleString('ru');
+  switch (t) {
+    case 'skill': return { id: `skill:${a}:${v}`, ru: `${SKN[a]} ${v}` };
+    case 'catacombs': return { id: `catacombs:${v}`, ru: `Catacombs ${v}` };
+    case 'slayer': return { id: `slayer:${a}:${v}`, ru: `${SLN[a].split(' ')[0]} Slayer ${v}` };
+    case 'hotm': return { id: `hotm:${v}`, ru: `HotM ${v}` };
+    case 'rep': return { id: `rep:any:${v}`, ru: `Репутация ${f(v)}` };
+    case 'sb': return { id: `sb:${v}`, ru: `SkyBlock-уровень ${v}` };
+    case 'mp': return { id: `mp:${v}`, ru: `Magical Power ${f(v)}` };
+    case 'coll': return { id: `coll:${a}:${v}`, ru: `Collection ${a} ${v}` };
+    case 'island': return { id: `island:${a}`, ru: `Доступ: ${ISL[a]}` };
+    case 'trophy': return { id: `trophy:${a}`, ru: `Trophy Fish: ${TRO[a]}` };
+    case 'money': return { id: `money:${v}`, ru: `${f(v)} монет` };
+  }
+}
+const condKey = id => { const p = id.split(':'); return ['skill', 'slayer', 'coll'].includes(p[0]) ? p.slice(0, -1).join(':') : p[0]; };
+const condDefA = t => { const T = CTYPES[t]; return T.a === 'text' ? '' : T.a ? T.a()[0][0] : ''; };
+
+/* --- проверка графа: вживую, при каждой правке --- */
+function problems() {
+  const out = [], L = live(), ids = new Set(L.map(n => n.id)), map = new Map(L.map(n => [n.id, n]));
+  for (const n of L) {
+    const o = origin(n.id), nmv = n.ru || n.id;
+    if (!n.ru.trim()) out.push({ id: n.id, t: `У цели «${n.id}» нет названия` });
+    if (!o && !n.icon && !n.iconWiki) out.push({ id: n.id, t: `«${nmv}»: не выбран значок` });
+    for (const p of n.parents) {
+      if (!ids.has(p)) { out.push({ id: n.id, t: `«${nmv}»: родитель «${p}» выключен или не найден` }); continue; }
+      if (COLRE.test(p)) out.push({ id: n.id, t: `«${nmv}»: связь идёт от условия «${p}», а условие может быть только внутри цели` });
+      const k = (n.ek || {})[p] || 'requires', w = n.why[p] || '', pn = map.get(p).ru;
+      const changed = !o || !o.parents.includes(p) || ((o.ek || {})[p] || 'requires') !== k || (o.why[p] || '') !== w;
+      if (w.length > 100) out.push({ id: n.id, t: `«${nmv}» ← «${pn}»: «зачем» длиннее 100 знаков` });
+      if (k === 'opens' && !w.trim()) out.push({ id: n.id, t: `«${nmv}» ← «${pn}»: связь «Открывает» без «зачем» (это решение о маршруте)` });
+      if (changed && k === 'requires' && !(n.src || '').trim()) out.push({ id: n.id, t: `«${nmv}»: «Нужно сначала» без источника факта (вики, рецепт, дроп)` });
+    }
+  }
+  const st = new Map(); let cyc = null;
+  const dfs = id => { st.set(id, 1); for (const p of map.get(id).parents) { if (!map.has(p)) continue; if (st.get(p) === 1) cyc = cyc || id; else if (!st.get(p)) dfs(p); } st.set(id, 2); };
+  L.forEach(n => { if (!st.get(n.id)) dfs(n.id); });
+  if (cyc) out.push({ id: cyc, t: `Цикл в связях рядом с «${nm(cyc)}»: цель не может быть нужна самой себе` });
+  return out;
+}
+function reach(a, b, skip) {
+  const seen = new Set([a]), stack = [a], L = live();
+  while (stack.length) { const x = stack.pop(); if (x === b) return true; for (const k of L) if (k.parents.includes(x) && !(skip && skip[0] === x && skip[1] === k.id) && !seen.has(k.id)) { seen.add(k.id); stack.push(k.id); } }
+  return false;
+}
+function linkCheck(from, to, skip) {
+  if (from === to) return 'Цель нельзя связать с самой собой';
+  if (to === START) return '«Старт» — корень дерева: к нему связи не ведут';
+  if (COLRE.test(from)) return 'От условия связь вести нельзя';
+  const t = graph.find(x => x.id === to);
+  if (t && t.parents.includes(from) && !(skip && skip[0] === from && skip[1] === to)) return 'Такая связь уже есть';
+  if (reach(to, from, skip)) return `Получится цикл: «${nm(to)}» уже ведёт к «${nm(from)}»`;
+  return '';
+}
+function addEdge(from, to, kind, why, by) {
+  const t = graph.find(x => x.id === to);
+  t.parents = t.parents.filter(i => i !== START || from === START); if (!t.parents.includes(from)) t.parents.push(from);
+  t.why[from] = why; t.by[from] = by; t.ek = t.ek || {}; t.ek[from] = kind;
+}
+function dropEdge(from, to) { const t = graph.find(x => x.id === to); t.parents = t.parents.filter(i => i !== from); delete t.why[from]; delete t.by[from]; if (t.ek) delete t.ek[from]; }
+function fixOrphans() { live().forEach(n => { if (n.id !== START && !n.parents.length) { n.parents = [START]; n.ek = n.ek || {}; n.ek[START] = 'requires'; n.why[START] = n.why[START] || ''; n.by[START] = n.by[START] || owner(); } }); }
+
+/* --- окошко связи: создать, поменять тип, направление, удалить --- */
+function openLink(from, to, edit, at) {
+  const t = graph.find(x => x.id === to);
+  lp = { from, to, edit: !!edit, orig: edit ? { from, to } : null, kind: edit ? ((t.ek || {})[from] || 'requires') : 'requires', why: edit ? (t.why[from] || '') : '', src: t.src || '', at: at || { x: innerWidth - 380, y: 120 } };
+  lp.ro = !!edit && !!(t.ro || {})[from];
+  renderLp();
+}
+function lpErr() {
+  if (!lp) return '';
+  const e = linkCheck(lp.from, lp.to, lp.edit ? [lp.orig.from, lp.orig.to] : null); if (e) return e;
+  if (lp.kind === 'opens' && !lp.why.trim()) return 'Для «Открывает» нужно «зачем»: это решение о маршруте';
+  if (lp.kind === 'requires' && !lp.src.trim() && !(graph.find(x => x.id === lp.to).src || '').trim()) return 'Для «Нужно сначала» впиши источник факта';
+  return '';
+}
+function lpRefresh() { const e = lpErr(); const el = document.querySelector('#lp .lpe'), ok = document.querySelector('#lp [data-lp=ok]'); if (el) el.textContent = e; if (ok) ok.disabled = !!e; }
+function renderLp() {
+  let el = $('lp');
+  if (!el) { el = document.createElement('div'); el.id = 'lp'; el.className = 'lp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Связь'); document.body.appendChild(el); el.addEventListener('click', lpClick); el.addEventListener('input', lpInput); el.addEventListener('change', lpInput); }
+  if (!lp) { el.hidden = true; return; }
+  el.hidden = false;
+  el.style.left = Math.max(8, Math.min(lp.at.x, innerWidth - 356)) + 'px'; el.style.top = Math.max(8, Math.min(lp.at.y, innerHeight - 420)) + 'px';
+  if (lp.ro) { el.innerHTML = `<div class="lp-h"><b>Связь из справочника</b><button class="x" data-lp="close" aria-label="Закрыть">${XI}</button></div><div class="lp-line"><span title="${esc(nm(lp.from))}">${esc(nm(lp.from))}</span><i>→</i><span title="${esc(nm(lp.to))}">${esc(nm(lp.to))}</span></div><p class="hint">Эта связь выведена автоматически (источник предмета или условие цели). Её убирают не здесь: источник приходит из справочника, а связь от условия уходит вместе с условием цели.</p>`; return; }
+  el.innerHTML = `<div class="lp-h"><b>${lp.edit ? 'Связь' : 'Новая связь'}</b><button class="x" data-lp="close" aria-label="Закрыть">${XI}</button></div>
+    <div class="lp-line"><span title="${esc(nm(lp.from))}">${esc(nm(lp.from))}</span><i>→</i><span title="${esc(nm(lp.to))}">${esc(nm(lp.to))}</span><button class="ctl sm" data-lp="swap" title="Поменять направление">⇄</button></div>
+    <p class="hint">${esc(EKH[lp.kind](nm(lp.from), nm(lp.to)))}</p>
+    <label class="field">Тип связи<select class="ctl" data-lp="kind">${Object.entries(EK).map(([k, v]) => `<option value="${k}" ${k === lp.kind ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label class="field">Зачем (до 100 знаков)<input class="ctl" data-lp="why" maxlength="100" value="${esc(lp.why)}"></label>
+    ${lp.kind !== 'opens' ? `<label class="field">Источник факта<input class="ctl" data-lp="src" value="${esc(lp.src)}" placeholder="вики, рецепт, дроп"></label>` : ''}
+    <p class="lpe"></p>
+    <div class="row"><button class="ctl gold" data-lp="ok">${lp.edit ? 'Применить' : 'Создать связь'}</button>${lp.edit ? '<button class="ctl danger" data-lp="del">Удалить связь</button>' : ''}</div>`;
+  lpRefresh();
+}
+function lpInput(e) {
+  const f = e.target.dataset && e.target.dataset.lp; if (!f || !lp) return;
+  if (f === 'kind') { lp.kind = e.target.value; renderLp(); return; }
+  if (f === 'why') lp.why = e.target.value;
+  if (f === 'src') lp.src = e.target.value;
+  lpRefresh();
+}
+function lpClick(e) {
+  const b = e.target.closest('[data-lp]'); if (!b) return; e.stopPropagation();
+  const a = b.dataset.lp;
+  if (a === 'close') { lp = null; renderLp(); }
+  else if (a === 'swap') { [lp.from, lp.to] = [lp.to, lp.from]; renderLp(); }
+  else if (a === 'del') { const o = lp.orig; lp = null; renderLp(); commit(() => { dropEdge(o.from, o.to); fixOrphans(); }); }
+  else if (a === 'ok') {
+    if (lpErr()) return; const L = lp; lp = null; renderLp();
+    commit(() => {
+      if (L.edit) dropEdge(L.orig.from, L.orig.to);
+      addEdge(L.from, L.to, L.kind, L.why.trim(), owner());
+      const t = graph.find(x => x.id === L.to); if (L.kind !== 'opens' && L.src.trim() && L.src.trim() !== (t.src || '')) { t.src = L.src.trim(); t.checked = isoToday(); }
+      fixOrphans();
+    });
+  }
+}
+
+/* --- протяжка связи мышью или трекпадом: за точку внизу цели к другой цели --- */
+(() => {
+  let d = null;
+  const st = () => $('stage'), sc = () => { const s = st(); return s.getBoundingClientRect().width / s.offsetWidth || 1; };
+  const pt = (x, y) => { const r = st().getBoundingClientRect(), z = sc(); return [(x - r.left) / z, (y - r.top) / z]; };
+  const path = (x1, y1, x2, y2) => { const dy = Math.max(26, Math.abs(y2 - y1) / 2); return `M${x1} ${y1}C${x1} ${y1 + dy} ${x2} ${y2 - dy} ${x2} ${y2}`; };
+  const clear = () => { document.querySelectorAll('.tgt-ok,.tgt-bad').forEach(x => x.classList.remove('tgt-ok', 'tgt-bad')); };
+  document.addEventListener('pointerdown', e => {
+    const h = e.target.closest && e.target.closest('.hdl'); if (!h) return;
+    e.preventDefault(); e.stopPropagation();
+    const nd = h.closest('.node'), x1 = nd.offsetLeft + NW / 2, y1 = nd.offsetTop + NH;
+    d = { from: h.dataset.h, x1, y1 };
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.id = 'rb'; s.innerHTML = `<path d="${path(x1, y1, x1, y1 + 30)}"/>`; st().appendChild(s);
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!d) return; const [x, y] = pt(e.clientX, e.clientY);
+    const p = document.querySelector('#rb path'); if (p) p.setAttribute('d', path(d.x1, d.y1, x, y));
+    clear(); const t = document.elementFromPoint(e.clientX, e.clientY), nd = t && t.closest && t.closest('.node');
+    if (nd && nd.dataset.id !== d.from) nd.classList.add(linkCheck(d.from, nd.dataset.id) ? 'tgt-bad' : 'tgt-ok');
+  });
+  document.addEventListener('pointerup', e => {
+    if (!d) return; const from = d.from; d = null; clear(); const rb = $('rb'); rb && rb.remove();
+    const t = document.elementFromPoint(e.clientX, e.clientY), nd = t && t.closest && t.closest('.node');
+    if (nd && nd.dataset.id !== from) { const to = nd.dataset.id; setTimeout(() => openLink(from, to, false, { x: e.clientX + 12, y: e.clientY + 12 }), 0); }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && d) { d = null; clear(); const rb = $('rb'); rb && rb.remove(); } });
+})();
+
+/* --- разница между сохранённым и текущим (для истории цели) --- */
+const FL = { ru: 'название', en: 'name', branch: 'ветка', stage: 'этап', src: 'источник', checked: 'дата сверки', wiki: 'вики', note: 'заметка', icon: 'значок', iconWiki: 'значок (вики)' };
+const VF = v => v === true ? 'сверено' : v === false ? 'не сверено' : 'решение о маршруте';
+const cut = s => { s = String(s ?? '—') || '—'; return s.length > 38 ? s.slice(0, 36) + '…' : s; };
+function diffNode(a, b) {
+  if (!a) return ['создана'];
+  const out = [];
+  Object.keys(FL).forEach(k => { if ((a[k] || null) !== (b[k] || null)) out.push(`${FL[k]}: ${cut(a[k])} → ${cut(b[k])}`); });
+  if (!!a.tracked !== !!b.tracked) out.push(b.tracked ? 'возвращена в маршрут' : 'убрана из маршрута');
+  if (a.verified !== b.verified) out.push(`сверка: ${VF(a.verified)} → ${VF(b.verified)}`);
+  if (!!a.off !== !!b.off) out.push(b.off ? 'выключена' : 'включена снова');
+  const ac = new Set(a.conds.map(c => c.id)), bc = new Set(b.conds.map(c => c.id));
+  b.conds.filter(c => !ac.has(c.id)).forEach(c => out.push('условие + ' + c.ru)); a.conds.filter(c => !bc.has(c.id)).forEach(c => out.push('условие − ' + c.ru));
+  b.parents.filter(p => !a.parents.includes(p)).forEach(p => out.push('связь + «' + nm(p) + '»')); a.parents.filter(p => !b.parents.includes(p)).forEach(p => out.push('связь − «' + nm(p) + '»'));
+  b.parents.filter(p => a.parents.includes(p)).forEach(p => { const x = (a.ek || {})[p] || 'requires', y = (b.ek || {})[p] || 'requires'; if (x !== y) out.push(`тип связи «${nm(p)}»: ${EK[x]} → ${EK[y]}`); if ((a.why[p] || '') !== (b.why[p] || '')) out.push(`«зачем» для «${nm(p)}» изменено`); });
+  return out;
+}
+function savedLog() {
+  const out = [], sm = new Map(saved.graph.map(n => [n.id, n]));
+  graph.forEach(n => { const d = diffNode(sm.get(n.id), n); if (d.length) d.forEach(t => out.push({ id: n.id, t })); });
+  return out;
+}
+
+/* --- карточка цели --- */
+function condForm() {
+  const T = CTYPES[cb.t];
+  const aEl = !T.a ? '' : T.a === 'text' ? `<input class="ctl" id="ca" list="collk" value="${esc(cb.a)}" placeholder="Предмет коллекции" aria-label="Коллекция"><datalist id="collk">${COLLS.map(c => `<option value="${esc(c)}">`).join('')}</datalist>` : `<select class="ctl" id="ca" aria-label="Параметр">${T.a().map(([k, v]) => `<option value="${k}" ${k === cb.a ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+  const vEl = T.r ? `<input class="ctl" id="cval" type="number" min="${T.r[0]}" max="${T.r[1]}" value="${esc(cb.v)}" placeholder="${T.r[0]}–${T.r[1]}" aria-label="Значение">` : '';
+  return `<div class="add"><select class="ctl" id="ctype" aria-label="Тип условия">${Object.entries(CTYPES).map(([k, v]) => `<option value="${k}" ${k === cb.t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></div>
+    ${aEl || vEl ? `<div class="add two">${aEl || ''}${vEl || ''}</div>` : ''}
+    <div class="add"><small class="m">${T.r ? `Допустимо: от ${T.r[0]} до ${T.r[1]}. Такое же условие с другим числом заменит прежнее.` : 'Без числа: просто доступ или ранг.'}</small><button class="ctl" id="cadd">Добавить</button></div>`;
+}
+function iconGrid() {
+  const q = ipq.toLowerCase(), set = new Set(); graph.forEach(n => { const k = iconKey(n); if (k) set.add(k); }); BASE.forEach(n => { const k = iconKey(n); if (k) set.add(k); });
+  const keys = [...set].filter(k => !q || k.toLowerCase().includes(q)).slice(0, 90);
+  return keys.map(k => `<button data-icon="${esc(k)}" title="${esc(k.replace('wiki:', ''))}"><img src="${iconSrc(k)}" alt=""></button>`).join('') || '<small class="m">Ничего не найдено</small>';
+}
+function renderSide() {
+  const side = $('side'), map = byId(), n = sel && map.get(sel);
+  document.querySelector('.main').classList.toggle('noside', !!((!n || n.off) && msel.size < 2));
+  if (msel.size > 1) { side.innerHTML = bulkHtml(); return; }
+  if (!n || n.off) { side.innerHTML = ''; return; }
+  const o = origin(n.id), mine = !o || !same(o, n), kids = children(n.id);
+  const banned = new Set([n.id, ...descendants(n.id)]);
+  const candsMv = live().filter(x => !banned.has(x.id));
+  const condRows = n.conds.map((k, i) => `<div class="cond"><span>${esc(label(k))}${k.via ? ' <small class="m">через ' + esc(k.via.map(v => v.id).join(', ')) + '</small>' : ''}</span><button class="x" data-rmcond="${i}" aria-label="Убрать условие">${XI}</button></div>`).join('') || '<small class="m">Условий нет.</small>';
+  const parRows = n.parents.map(id => map.has(id) && !map.get(id).off ? `<div class="item col"><div class="item e3"><button class="link" data-go="${esc(id)}">${esc(map.get(id).ru)}</button><button class="ctl sm" data-editedge="${esc(id)}>${esc(n.id)}" title="Изменить связь">${EK[(n.ek || {})[id] || 'requires']}</button>${(n.ro || {})[id] ? '<span></span>' : `<button class="x" data-rmpar="${esc(id)}" aria-label="Убрать связь">${XI}</button>`}</div>
+      <label class="field">Зачем (до 100 знаков)<input class="ctl" data-why="${esc(id)}" maxlength="100" value="${esc(n.why[id] || '')}" ${(n.ro || {})[id] ? 'disabled' : ''}></label>
+      <small class="m">${esc(n.by[id] || '')}</small>${REVIEW.test(n.by[id] || '') ? `<button class="ctl gold" data-ok="${esc(id)}">Подтвердить связь</button>` : ''}</div>` : '').join('') || '<small class="m">Родителей нет: это корень дерева.</small>';
+  const kidRows = kids.map(k => `<div class="item e3"><button class="link" data-go="${esc(k.id)}">${esc(k.ru)}</button><button class="ctl sm" data-editedge="${esc(n.id)}>${esc(k.id)}" title="Изменить связь">${EK[(k.ek || {})[n.id] || 'requires']}</button>${(k.ro || {})[n.id] ? '<span></span>' : `<button class="x" data-rmchild="${esc(k.id)}" aria-label="Убрать связь с целью">${XI}</button>`}</div>`).join('') || '<small class="m">Дальше ничего не открывает.</small>';
+  const hist = [...savedLog().filter(l => l.id === n.id).map(l => 'не сохранено: ' + l.t), ...saved.log.filter(l => l.id === n.id).slice(-8).reverse().map(l => `№${l.rev}: ${l.t}`)];
+  side.innerHTML = `<div class="side-in">
+    <div class="nh"><div class="nbadge" style="--c:${BR[n.branch][1]}"><img src="${ico(n)}" alt=""></div><div><h2>${esc(n.ru)}</h2><p>${esc(n.en)}</p></div><button class="x nclose" data-close="1" aria-label="Закрыть карточку (Esc)" title="Закрыть карточку (Esc)">${XI}</button></div>
+    <div class="tags"><span class="tag">цель</span><span class="tag">${BR[n.branch][0]}</span><span class="tag">${ST[n.stage]}</span><span class="tag ${mine ? 'warn' : ''}">${mine ? (o ? 'правка владельца' : 'новая цель') : 'авто'}</span>
+      ${n.verified === true ? `<span class="tag ok">сверено ${esc(n.checked || '')}</span>` : n.verified === false ? '<span class="tag bad">не сверено с вики</span>' : '<span class="tag">источник — решение о маршруте</span>'}
+      ${n.tracked ? '' : '<span class="tag warn">не в маршруте</span>'}${needsReview(n) ? '<span class="tag warn">связь на согласование</span>' : ''}</div>
+    ${n.note ? `<p class="hint">${esc(n.note)}</p>` : ''}
+    ${sec('cond', 'Условия цели', n.conds.length, condRows + condForm())}
+    ${sec('parents', 'Что нужно сначала', n.parents.length, parRows + `<div class="add"><select class="ctl" id="paradd" aria-label="Родитель"><option value="">Выбрать цель-родителя…</option>${live().filter(x => !banned.has(x.id) && !n.parents.includes(x.id)).map(x => `<option value="${esc(x.id)}">${esc(x.ru)}</option>`).join('')}</select><button class="ctl" id="parbtn">Связать</button></div><small class="m">Или протяни связь мышью: наведи на цель и потяни за золотую точку внизу.</small>`)}
+    ${sec('children', 'Что открывает', kids.length, kidRows + `<div class="add"><input class="ctl" id="newkid" placeholder="Новая цель после этой" aria-label="Название новой цели"><button class="ctl" id="kidbtn">Добавить</button></div>`)}
+    ${sec('desc', 'Описание и источник', '', `<label class="field">Название<input class="ctl" data-f="ru" value="${esc(n.ru)}"></label><label class="field">Name (EN)<input class="ctl" data-f="en" value="${esc(n.en)}"></label>
+      <div class="row"><img class="mini" src="${ico(n)}" alt=""><button class="ctl" id="icobtn">${ip ? 'Скрыть значки' : 'Сменить значок'}</button></div>
+      ${ip ? `<input class="ctl" id="ipq" placeholder="Найти значок по коду" value="${esc(ipq)}" aria-label="Поиск значка"><div class="igrid" id="igrid">${iconGrid()}</div>` : ''}
+      <label class="field">Ветка<select class="ctl" data-f="branch">${Object.entries(BR).map(([k, v]) => `<option value="${k}" ${k === n.branch ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+      <label class="field">Этап игрока<select class="ctl" data-f="stage">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === n.stage ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <small class="m">${n.tracked ? 'Выполнение этой цели видно по профилю.' : 'Выполнение по профилю пока не определяется: у цели нет проверки.'}</small>
+      <label class="field">Сверка<select class="ctl" data-f="verified"><option value="null" ${n.verified == null ? 'selected' : ''}>решение о маршруте</option><option value="true" ${n.verified === true ? 'selected' : ''}>сверено с вики</option><option value="false" ${n.verified === false ? 'selected' : ''}>не сверено</option></select></label>
+      <label class="field">Источник факта<input class="ctl" data-f="src" value="${esc(n.src)}"></label><label class="field">Дата сверки<input class="ctl" data-f="checked" placeholder="ГГГГ-ММ-ДД или пусто" value="${esc(n.checked || '')}"></label>
+      <label class="field">Ссылка на вики<input class="ctl" data-f="wiki" value="${esc(n.wiki)}"></label>${n.wiki ? `<a href="${esc(n.wiki)}" target="_blank" rel="noreferrer" style="color:var(--gold)">Открыть вики ↗</a>` : ''}
+      <label class="field">Заметка<textarea class="ctl" data-f="note">${esc(n.note)}</textarea></label>
+      <small class="m">Код: ${esc(n.id)}. Инструкция «Как это делать» подставится из гайдов после связи с графом.</small>`)}
+    ${sec('move', 'Поддерево', '', `<div class="add"><select class="ctl" id="mvsel" aria-label="Куда перенести"><option value="">Перенести под цель…</option>${candsMv.map(x => `<option value="${esc(x.id)}">${esc(x.ru)}</option>`).join('')}</select><button class="ctl" id="mv">Перенести</button></div>
+      <label class="chk"><input type="checkbox" id="mvbr"> И перевести всё поддерево в ветку той цели</label>
+      <div class="row"><button class="ctl" id="selsub">Выделить всё поддерево (${descendants(n.id).size})</button></div>`)}
+    ${sec('hist', 'История цели', hist.length, hist.length ? `<ul class="logl">${hist.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<small class="m">Правок пока нет.</small>')}
+    <div class="row"><button class="ctl" id="dup">Дублировать</button>${mine && o ? '<button class="ctl" id="revert">Вернуть автограф</button>' : ''}${n.id !== START ? `<button class="ctl danger" id="disable">${o ? 'Выключить цель' : 'Удалить цель'}</button>` : ''}</div>
+  </div>`;
+}
+function bulkHtml() {
+  const ns = [...msel].map(i => graph.find(x => x.id === i)).filter(Boolean), bad = new Set(ns.flatMap(n => [n.id, ...descendants(n.id)]));
+  return `<div class="side-in"><div class="nh" style="grid-template-columns:minmax(0,1fr) auto"><div><h2>Выбрано целей: ${ns.length}</h2><p>Shift, ⌘ или Ctrl + клик добавляет и убирает цели</p></div><button class="x nclose" data-bk="clear" aria-label="Снять выделение (Esc)" title="Снять выделение (Esc)">${XI}</button></div>
+    <div class="bulklist">${ns.slice(0, 14).map(n => `<span class="tag">${esc(n.ru)}</span>`).join('')}${ns.length > 14 ? `<span class="tag">+${ns.length - 14}</span>` : ''}</div>
+    ${sec('b1', 'Ветка и этап', '', `<label class="field">Ветка<select class="ctl" id="bbr">${Object.entries(BR).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</select></label><button class="ctl" data-bk="branch">Применить ветку</button>
+      <label class="field">Этап игрока<select class="ctl" id="bst">${Object.entries(ST).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label><button class="ctl" data-bk="stage">Применить этап</button>`)}
+    ${sec('b2', 'Маршрут и связи', '', `<button class="ctl gold" data-bk="confirm">Подтвердить связи «на согласование»</button>
+      <div class="add"><select class="ctl" id="bmv" aria-label="Куда перенести"><option value="">Перенести все под цель…</option>${live().filter(x => !bad.has(x.id)).map(x => `<option value="${esc(x.id)}">${esc(x.ru)}</option>`).join('')}</select><button class="ctl" data-bk="mv">Перенести</button></div>
+      <button class="ctl danger" data-bk="off">Выключить выбранные</button>`)}</div>`;
+}
+function bulkDo(a) {
+  const ids = [...msel];
+  if (a === 'clear') { msel.clear(); sel = null; render(); return; }
+  if (a === 'mv') { const t = $('bmv').value; if (!t) return; commit(() => ids.forEach(id => { const n = graph.find(x => x.id === id); reparent(n, t); })); return; }
+  commit(() => {
+    for (const id of ids) {
+      const n = graph.find(x => x.id === id); if (!n) continue;
+      if (a === 'branch') n.branch = $('bbr').value; else if (a === 'stage') n.stage = $('bst').value;
+      else if (a === 'track') n.tracked = true; else if (a === 'untrack') n.tracked = false;
+      else if (a === 'confirm') n.parents.forEach(p => { if (REVIEW.test(n.by[p] || '')) n.by[p] = owner() + ' (подтверждено)'; });
+      else if (a === 'off' && id !== START) offNode(id);
+    }
+  });
+  if (a === 'off') { msel.clear(); sel = null; render(); }
+}
+function reparent(n, t) { n.ro = n.ro || {}; const keep = n.parents.filter(p => n.ro[p]); n.parents.filter(p => !n.ro[p]).forEach(p => { delete n.why[p]; delete n.by[p]; if (n.ek) delete n.ek[p]; }); n.parents = [...keep, t]; n.why[t] = ''; n.by[t] = owner(); n.ek = n.ek || {}; n.ek[t] = 'opens'; }
+function offNode(id) {
+  const n = graph.find(x => x.id === id), isNew = !origin(id), prev = {};
+  graph.filter(k => !k.off && k.parents.includes(id)).forEach(k => {
+    prev[k.id] = [...k.parents]; k.parents = k.parents.filter(i => i !== id);
+    n.parents.forEach(p => { if (!k.parents.includes(p)) { k.parents.push(p); k.why[p] = ('Вместо выключенной «' + n.ru + '»').slice(0, 100); k.by[p] = owner(); k.ek = k.ek || {}; k.ek[p] = 'opens'; } });
+    if (!k.parents.length) k.parents = [START];
+  });
+  if (isNew) graph = graph.filter(x => x.id !== id); else n.off = { prev };
+}
+
+/* ---------- События ---------- */
+function setField(id, f, v) {
+  commit(() => {
+    const n = graph.find(x => x.id === id);
+    if (f === 'checked') n.checked = v.trim() || null;
+    else if (f === 'tracked') n.tracked = !!v;
+    else if (f === 'verified') { n.verified = v === 'true' ? true : v === 'false' ? false : null; if (n.verified === true && !n.checked) n.checked = isoToday(); if (n.verified !== true) n.checked = null; }
+    else n[f] = v;
+  });
+}
+function nodeClick(e, id) {
+  if (e.shiftKey || e.metaKey || e.ctrlKey) { if (!msel.size && sel) msel.add(sel); msel.has(id) ? msel.delete(id) : msel.add(id); sel = id; if (msel.size < 2) msel.clear(); render(); return; }
+  msel.clear(); sel = id; render();
+}
+const posOf = el => { const r = el.getBoundingClientRect(); return { x: Math.max(8, r.left - 356), y: r.top }; };
+document.addEventListener('click', e => {
+  const eh = e.target.closest && e.target.closest('.eh');
+  if (eh) { const i = eh.dataset.e.indexOf('>'); openLink(eh.dataset.e.slice(0, i), eh.dataset.e.slice(i + 1), true, { x: e.clientX + 10, y: e.clientY + 10 }); return; }
+  if (e.target.closest && e.target.closest('.hdl')) return;
+  const t = e.target.closest('button, .node'); if (!t) return;
+  if (t.dataset.close) { sel = null; msel.clear(); render(); return; }
+  if (t.dataset.bk) { bulkDo(t.dataset.bk); return; }
+  if (t.classList.contains('node')) { nodeClick(e, t.dataset.id); return; }
+  if (t.dataset.go) { sel = t.dataset.go; msel.clear(); render(); scrollToSel(); return; }
+  if (t.dataset.icon) { const k = t.dataset.icon; commit(() => { const n = graph.find(x => x.id === sel); if (k.startsWith('wiki:')) n.iconWiki = k.slice(5); else { n.icon = k; n.iconWiki = null; } }); return; }
+  if (t.dataset.editedge) { const i = t.dataset.editedge.indexOf('>'); openLink(t.dataset.editedge.slice(0, i), t.dataset.editedge.slice(i + 1), true, posOf(t)); return; }
+  if (t.dataset.rmcond !== undefined) { const i = +t.dataset.rmcond; commit(() => graph.find(x => x.id === sel).conds.splice(i, 1)); return; }
+  if (t.dataset.ok) { commit(() => { const n = graph.find(x => x.id === sel); n.by[t.dataset.ok] = owner() + ' (подтверждено)'; }); return; }
+  if (t.dataset.rmpar) { if ((graph.find(x => x.id === sel).ro || {})[t.dataset.rmpar]) return; commit(() => { dropEdge(t.dataset.rmpar, sel); fixOrphans(); }); return; }
+  if (t.dataset.rmchild) { if ((graph.find(x => x.id === t.dataset.rmchild).ro || {})[sel]) return; commit(() => { dropEdge(sel, t.dataset.rmchild); fixOrphans(); }); return; }
+  switch (t.id) {
+    case 'cadd': {
+      const T = CTYPES[cb.t]; const v = +cb.v, a = cb.a;
+      if (T.r && !(v >= T.r[0] && v <= T.r[1])) { msg(`Значение: от ${T.r[0]} до ${T.r[1]}`, 'err'); return; }
+      if (T.a && !a) { msg('Выбери, к чему относится условие', 'err'); return; }
+      const c = condMake(cb.t, a, v), key = condKey(c.id);
+      commit(() => { const n = graph.find(x => x.id === sel); n.conds = n.conds.filter(k => condKey(k.id) !== key); n.conds.push({ id: c.id, ru: c.ru, en: c.ru, via: null }); });
+      cb.v = ''; msg(''); renderSide(); return;
+    }
+    case 'parbtn': { const id = $('paradd').value; if (!id) return; openLink(id, sel, false, posOf(t)); return; }
+    case 'kidbtn': {
+      const name = $('newkid').value.trim(); if (!name) { msg('Назови новую цель', 'err'); return; }
+      const par = graph.find(x => x.id === sel), id = 'new-' + Date.now().toString(36);
+      commit(() => graph.push({ id, ru: name, en: name, branch: par.branch, stage: par.stage, parents: [sel], conds: [], why: { [sel]: '' }, by: { [sel]: owner() }, ek: { [sel]: 'opens' }, src: '', checked: null, wiki: '', verified: null, tracked: true, note: '', icon: null, iconWiki: null }));
+      sel = id; render(); return;
+    }
+    case 'icobtn': ip = !ip; renderSide(); return;
+    case 'revert': commit(() => { const i = graph.findIndex(x => x.id === sel); graph[i] = clone(origin(sel)); }); return;
+    case 'dup': {
+      const n = graph.find(x => x.id === sel), id = 'new-' + Date.now().toString(36), c = clone(n); delete c.off; c.id = id; c.ru += ' (копия)'; c.en += ' (copy)';
+      commit(() => graph.push(c)); sel = id; render(); return;
+    }
+    case 'disable': { const id = sel; commit(() => offNode(id)); sel = null; render(); return; }
+    case 'selsub': { msel = new Set([sel, ...descendants(sel)]); render(); return; }
+    case 'mv': {
+      const tid = $('mvsel').value; if (!tid) return; const withBr = $('mvbr').checked;
+      commit(() => { const n = graph.find(x => x.id === sel), tg = graph.find(x => x.id === tid); reparent(n, tid); if (withBr) [n.id, ...descendants(n.id)].forEach(i => { graph.find(x => x.id === i).branch = tg.branch; }); });
+      return;
+    }
+  }
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('node')) { e.preventDefault(); msel.clear(); sel = e.target.dataset.id; render(); return; }
+  const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName || '');
+  if (e.key === 'Escape') { if (lp) { lp = null; renderLp(); return; } if (typing) return; if (msel.size) { msel.clear(); render(); return; } if (sel) { sel = null; render(); } return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); (e.shiftKey ? $('redo') : $('undo')).click(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.f) setField(sel, t.dataset.f, t.dataset.f === 'tracked' ? t.checked : t.value);
+  else if (t.id === 'ctype') { cb = { t: t.value, a: condDefA(t.value), v: '' }; renderSide(); }
+  else if (t.id === 'ca') cb.a = t.value;
+  else if (t.id === 'cval') cb.v = t.value;
+  else if (t.dataset.why !== undefined) commit(() => { graph.find(x => x.id === sel).why[t.dataset.why] = t.value; });
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'ca') cb.a = t.value; else if (t.id === 'cval') cb.v = t.value;
+  else if (t.id === 'ipq') { ipq = t.value; $('igrid').innerHTML = iconGrid(); }
+});
+
+/* --- новая цель: поиск по справочнику предметов, рецепт даёт связи «нужно сначала» --- */
+function labelOf(id) {
+  const p = id.split(':'), f = v => Number(v).toLocaleString('ru');
+  switch (p[0]) {
+    case 'skill': return `${SKN[p[1]] || p[1]} ${p[2]}`;
+    case 'catacombs': return `Catacombs ${p[1]}`;
+    case 'slayer': return `${(SLN[p[1]] || p[1]).split(' ')[0]} Slayer ${p[2]}`;
+    case 'hotm': return `HotM ${p[1]}`;
+    case 'hotf': return `HotF ${p[1]}`;
+    case 'rep': return `Репутация ${f(p[2] || p[1])}`;
+    case 'sb': return `SkyBlock-уровень ${p[1]}`;
+    case 'mp': return `Magical Power ${f(p[1])}`;
+    case 'coll': return `Collection ${p[1]} ${p[2]}`;
+    case 'island': return `Доступ: ${ISL[p[1]] || p[1]}`;
+    case 'trophy': return `Trophy Fish: ${TRO[p[1]] || p[1]}`;
+    case 'money': return `${f(p[1])} монет`;
+    default: return id;
+  }
+}
+let nnTimer = 0, nnSeq = 0;
+function nnQuery() {
+  clearTimeout(nnTimer); const my = ++nnSeq;
+  nnTimer = setTimeout(async () => {
+    const q = nn.q.trim(); let res = [];
+    if (q.length >= 2) { try { res = (await getJ('/api/search?q=' + encodeURIComponent(q) + '&limit=8')).map(x => ({ id: x.id, name: x.name })); } catch (e) { res = []; } }
+    if (my === nnSeq && nn) { nn.res = res; nnRes(); }
+  }, 200);
+}
+async function nnPickItem(id, name) {
+  let ings = [];
+  try { ings = (await getJ(API + '/recipe/' + encodeURIComponent(id))).ingredients || []; } catch (e) { ings = []; }
+  nnPick({ id, name, ings });
+}
+function nnPick(it) {
+  const L = live();
+  const sug = it ? L.filter(n => it.ings.includes(n.icon)) : [], matched = sug.length;
+  const cur = sel && graph.find(x => x.id === sel && !x.off);
+  if (cur && !sug.some(n => n.id === sel)) sug.push(cur);
+  const ranks = ['novice', 'early', 'mid', 'late', 'endgame'], cnt = {};
+  (matched ? sug.slice(0, matched) : sug).forEach(n => { cnt[n.branch] = (cnt[n.branch] || 0) + 1; });
+  nn.item = it; nn.manual = !it; nn.ru = it ? it.name : ''; nn.en = it ? it.name : '';
+  nn.branch = (Object.entries(cnt).sort((a, b) => b[1] - a[1])[0] || [Object.keys(BR)[0]])[0];
+  const base = matched ? sug.slice(0, matched) : sug;
+  nn.stage = base.length ? ranks[Math.max(...base.map(n => ranks.indexOf(n.stage)))] : 'mid';
+  nn.sug = sug.map((n, i) => ({ id: n.id, on: i < matched || !it, why: i < matched ? `Ингредиент рецепта: ${it.name}`.slice(0, 100) : '' }));
+  showNN();
+}
+function nnRes() {
+  const r = $('nnres'); if (!r) return;
+  r.innerHTML = (nn.res || []).map(x => `<button data-nnpick="${esc(x.id)}" data-nnname="${esc(x.name)}"><img src="${iconSrc(x.id)}" alt=""><span>${esc(x.name)} <small class="m">${esc(x.id)}</small></span></button>`).join('') || (nn.q.trim().length > 1 ? '<small class="m">В справочнике такого нет. Можно создать цель вручную.</small>' : '');
+}
+function showNN() {
+  panelKind = 'nn';
+  const f = nn.item || nn.manual;
+  $('panels').innerHTML = `<section class="panel" data-nn><div class="row"><h3>Новая цель</h3><span class="grow"></span><button class="x" data-nnc="close" aria-label="Закрыть">${XI}</button></div>
+    <p class="hint">Найди предмет: редактор сам подставит значок, ветку, этап и связи по рецепту.</p>
+    <div class="row"><input class="ctl" id="nnq" placeholder="Название предмета, можно по-русски" value="${esc(nn.q)}" aria-label="Поиск" style="flex:1 1 260px"><button class="ctl" data-nnc="manual">Создать вручную</button></div>
+    <div class="res" id="nnres"></div>
+    ${f ? `<div class="add two"><label class="field">Название<input class="ctl" data-nnf="ru" value="${esc(nn.ru)}"></label><label class="field">Name (EN)<input class="ctl" data-nnf="en" value="${esc(nn.en)}"></label></div>
+      <div class="add two"><label class="field">Ветка<select class="ctl" data-nnf="branch">${Object.entries(BR).map(([k, v]) => `<option value="${k}" ${k === nn.branch ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+      <label class="field">Этап<select class="ctl" data-nnf="stage">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === nn.stage ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+      <h3>Предложенные связи «Нужно сначала»</h3>
+      ${nn.sug.map((s, i) => `<div class="sug"><label class="chk"><input type="checkbox" data-nns="${i}" ${s.on ? 'checked' : ''}> ${esc(nm(s.id))}</label><input class="ctl" data-nnw="${i}" maxlength="100" value="${esc(s.why)}" aria-label="Зачем"></div>`).join('') || '<small class="m">Подходящих целей в дереве нет: новая цель встанет под «Старт». Связи можно будет протянуть мышью.</small>'}
+      <div class="row"><button class="ctl gold" data-nnc="create">Создать цель</button></div>` : ''}</section>`;
+  nnRes();
+}
+$('panels').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !nn) return;
+  if (b.dataset.nnpick) { nnPickItem(b.dataset.nnpick, b.dataset.nnname); return; }
+  const a = b.dataset.nnc; if (!a) return;
+  if (a === 'close') { nn = null; panelKind = ''; $('panels').innerHTML = ''; }
+  else if (a === 'manual') nnPick(null);
+  else if (a === 'create') {
+    if (!nn.ru.trim()) { msg('Назови новую цель', 'err'); return; }
+    const on = nn.sug.filter(s => s.on), id = 'new-' + Date.now().toString(36), it = nn.item, g = { id, ru: nn.ru.trim(), en: (nn.en || nn.ru).trim(), branch: nn.branch, stage: nn.stage, parents: [], conds: [], why: {}, by: {}, ek: {}, src: it ? 'NEU: рецепт ' + it.id : '', checked: it ? isoToday() : null, wiki: '', verified: null, tracked: true, note: '', icon: it ? it.id : null, iconWiki: null };
+    on.forEach(s => { g.parents.push(s.id); g.why[s.id] = s.why; g.by[s.id] = owner(); g.ek[s.id] = 'requires'; });
+    if (!g.parents.length) { g.parents = [START]; g.why[START] = ''; g.by[START] = owner(); g.ek[START] = 'requires'; }
+    commit(() => graph.push(g)); sel = id; msel.clear(); nn = null; panelKind = ''; $('panels').innerHTML = ''; render(); scrollToSel();
+  }
+});
+$('panels').addEventListener('input', e => {
+  const t = e.target; if (!nn) return;
+  if (t.id === 'nnq') { nn.q = t.value; nnQuery(); } else if (t.dataset.nnf) nn[t.dataset.nnf] = t.value; else if (t.dataset.nnw !== undefined) nn.sug[+t.dataset.nnw].why = t.value;
+});
+$('panels').addEventListener('change', e => { const t = e.target; if (!nn) return; if (t.dataset.nns !== undefined) nn.sug[+t.dataset.nns].on = t.checked; else if (t.dataset.nnf) nn[t.dataset.nnf] = t.value; });
+$('addnode').onclick = () => { nn = { q: '', item: null, manual: false, sug: [], res: [] }; showNN(); $('nnq').focus(); };
+
+/* --- выключенные цели и проверка --- */
+function showOff() {
+  panelKind = 'off';
+  const L = graph.filter(n => n.off);
+  $('panels').innerHTML = `<section class="panel" data-off><div class="row"><h3>Выключенные цели</h3><span class="grow"></span><button class="x" data-offc="close" aria-label="Закрыть">${XI}</button></div>${L.map(n => `<div class="hrow"><span>${esc(n.ru)} <small class="m">${BR[n.branch][0]}</small></span><button class="ctl" data-offc="${esc(n.id)}">Вернуть</button></div>`).join('') || '<small class="m">Выключенных целей нет.</small>'}</section>`;
+}
+function showProb() {
+  panelKind = 'prob';
+  const P = problems();
+  $('panels').innerHTML = `<section class="panel" data-prob><div class="row"><h3>Проверка графа</h3><span class="grow"></span><button class="x" data-probc="close" aria-label="Закрыть">${XI}</button></div>${P.map(p => `<div class="hrow"><span>${esc(p.t)}</span><button class="ctl sm" data-probc="${esc(p.id)}">Показать</button></div>`).join('') || '<small class="m">Ошибок нет: циклов, связей от условий и пропущенных «зачем» не найдено.</small>'}</section>`;
+}
+function refreshPanel() { if (panelKind === 'off' && $('panels').querySelector('[data-off]')) showOff(); else if (panelKind === 'prob' && $('panels').querySelector('[data-prob]')) showProb(); }
+$('panels').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.offc) { if (b.dataset.offc === 'close') { panelKind = ''; $('panels').innerHTML = ''; return; } const id = b.dataset.offc; commit(() => { const n = graph.find(x => x.id === id), pv = (n.off || {}).prev || {}; delete n.off; Object.entries(pv).forEach(([kid, par]) => { const k = graph.find(x => x.id === kid); if (k && !k.off) { const ok = par.filter(p => graph.some(x => x.id === p && !x.off)); k.parents = ok.length ? ok : [START]; } }); }); return; }
+  if (b.dataset.probc) { if (b.dataset.probc === 'close') { panelKind = ''; $('panels').innerHTML = ''; return; } sel = b.dataset.probc; msel.clear(); render(); scrollToSel(); }
+});
+$('offb').onclick = () => { if (panelKind === 'off' && $('panels').querySelector('[data-off]')) { panelKind = ''; $('panels').innerHTML = ''; } else showOff(); };
+$('prob').onclick = () => { if (panelKind === 'prob' && $('panels').querySelector('[data-prob]')) { panelKind = ''; $('panels').innerHTML = ''; } else showProb(); };
+$('okall').onclick = () => { const n = reviewCount(); if (!n) return; commit(() => live().forEach(x => { if (filter.size && !filter.has(x.branch)) return; x.parents.forEach(p => { if (REVIEW.test(x.by[p] || '')) x.by[p] = owner() + ' (подтверждено)'; }); })); msg(`Подтверждено связей: ${n}`, 'ok'); };
+function reviewCount() { let c = 0; live().forEach(x => { if (filter.size && !filter.has(x.branch)) return; x.parents.forEach(p => { if (REVIEW.test(x.by[p] || '')) c++; }); }); return c; }
+
+initState(snap);
+$('q').oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
+$('branches').innerHTML = Object.entries(BR).map(([k, v]) => `<button class="bchip" data-b="${k}" style="--c:${v[1]}" aria-pressed="false"><i></i>${v[0]}</button>`).join('');
+$('branches').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; const k = b.dataset.b; filter.has(k) ? filter.delete(k) : filter.add(k); if (filter.has(k)) setTimeout(() => { const n = graph.find(x => x.branch === k); const el = n && document.querySelector(`.node[data-id="${CSS.escape(n.id)}"]`); el && el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }, 60); [...$('branches').children].forEach(x => { x.setAttribute('aria-pressed', filter.has(x.dataset.b)); x.classList.toggle('off', filter.size > 0 && !filter.has(x.dataset.b)); }); render(); };
+$('zin').onclick = () => applyZoom(Math.min(1.6, +((zoom ?? fitNow()) + .15).toFixed(2)));
+$('zout').onclick = () => applyZoom(Math.max(.18, +((zoom ?? fitNow()) - .15).toFixed(2)));
+$('xonly').textContent = 'Межветочные связи: ' + CROSS;
+$('xonly').onclick = e => { xOnly = !xOnly; $('stage').classList.toggle('xon', xOnly); e.currentTarget.setAttribute('aria-pressed', xOnly); render(); };
+$('zfit').onclick = () => { zoom = null; render(); centerRoot(); };
+
+function centerRoot() { const L = layout(visibleSet()), r = L.pos.get(START), cv = $('canvas'), z = zoom ?? fitNow(); if (r) cv.scrollTo(Math.max(0, (r.x + NW / 2) * z - cv.clientWidth / 2), 0); }
+function fitNow() { const L = layout(visibleSet()), cv = $('canvas'); return Math.max(.18, Math.min(1, (cv.clientWidth - 40) / L.w, (cv.clientHeight - 60) / L.h)); }
+$('undo').onclick = () => { if (!undo.length) return; redo.push(clone(graph)); graph = undo.pop(); ver++; render(); };
+$('redo').onclick = () => { if (!redo.length) return; undo.push(clone(graph)); graph = redo.pop(); ver++; render(); };
+$('reset').onclick = () => { undo.push(clone(graph)); graph = clone(saved.graph); ver++; msg('Несохранённое сброшено', 'warn'); render(); };
+/* ---------- Слой правок: сравнение черновика с автографом ---------- */
+const RANKOP = { milestones: 0, nodes: 1, requires: 2, opens: 3 };
+function buildOverlay(why) {
+  const ag = snap.auto.graph, ops = [], W = why || 'черновик';
+  const aReq = new Map(ag.requires.map(r => [r.to, r])), aOp = new Map(ag.opens.map(o => [o.from + '>' + o.to, o]));
+  const aNodes = ag.nodes || {}, aMs = ag.milestones || {};
+  const offIds = new Set(graph.filter(n => n.off).map(n => n.id)), wantOpen = new Set();
+  const push = (op, kind, key, value) => ops.push({ op, kind, key, ...(value !== undefined ? { value } : {}), why: W });
+  const same2 = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  for (const n of graph) {
+    const a = BASEMAP.get(n.id);
+    if (n.off) { if (a) { if (aMs[n.id]) push('disable', 'milestones', n.id); if (aReq.has(n.id)) push('disable', 'requires', n.id); } continue; }
+    // 1. описание цели: название, ветка, этап, значок, вики
+    if (!a) {
+      push('add', 'milestones', n.id, { title: n.ru, titleEn: n.en, branch: n.branch, stage: n.stage, ...(n.note ? { note: n.note } : {}) });
+      const nv = { ...(n.icon ? { icon: n.icon } : {}), ...(n.iconWiki ? { iconWiki: n.iconWiki } : {}), ...(n.wiki ? { wiki: n.wiki } : {}) };
+      if (Object.keys(nv).length) push('add', 'nodes', n.id, nv);
+    } else {
+      const f = { title: n.ru, en: n.en, branch: n.branch, stage: n.stage, icon: n.icon, iconWiki: n.iconWiki, wiki: n.wiki || null };
+      const o = { title: a.ru, en: a.en, branch: a.branch, stage: a.stage, icon: a.icon, iconWiki: a.iconWiki, wiki: a.wiki || null };
+      const ch = {}; for (const k of Object.keys(f)) if ((f[k] ?? null) !== (o[k] ?? null)) ch[k] = f[k];
+      if (Object.keys(ch).length) push(aNodes[n.id] ? 'edit' : 'add', 'nodes', n.id, ch);
+      if ((n.note || '') !== (a.note || '') && aMs[n.id]) push('edit', 'milestones', n.id, { note: n.note || null });
+    }
+    // 2. требования (факты игры): список needs цели
+    const direct = n.parents.filter(p => (n.ek[p] || 'requires') === 'requires' && !(n.ro || {})[p] && !offIds.has(p));
+    const aDirect = a ? a.parents.filter(p => a.ek[p] === 'requires' && !(a.ro || {})[p]) : [];
+    const was = aReq.get(n.id), aNeeds = was ? was.needs : [];
+    const condNow = new Set(n.conds.map(c => c.id)), condWas = new Set((a ? a.conds : []).map(c => c.id));
+    let needs = aNeeds.filter(x => typeof x !== 'string' || !((condWas.has(x) && !condNow.has(x)) || (aDirect.includes(x) && !direct.includes(x)) || offIds.has(x)));
+    for (const c of n.conds) if (!condWas.has(c.id) && !needs.includes(c.id)) needs.push(c.id);
+    for (const p of direct) if (!aDirect.includes(p) && !needs.includes(p)) needs.push(p);
+    const srcChanged = a && ((n.src || '') !== (a.src || '') || (n.checked || null) !== (a.checked || null));
+    if (!same2(needs, aNeeds) || srcChanged) {
+      if (!needs.length) { if (was) push('disable', 'requires', n.id); }
+      else if (was) { const v = { needs }; if (srcChanged) { v.src = n.src || was.src; v.checked = n.checked ?? null; } push('edit', 'requires', n.id, v); }
+      else push('add', 'requires', n.id, { to: n.id, needs, src: n.src || 'решение владельца', checked: n.checked ?? null });
+    }
+    // 3. решения о маршруте: связи «открывает» с причиной
+    for (const p of n.parents) {
+      if ((n.ek[p] || 'requires') !== 'opens' || offIds.has(p)) continue;
+      const key = p + '>' + n.id; wantOpen.add(key);
+      const wv = { why: n.why[p] || '', by: n.by[p] || '' }, was2 = aOp.get(key);
+      if (was2) { if (was2.why !== wv.why || was2.by !== wv.by) push('edit', 'opens', key, wv); }
+      else push('add', 'opens', key, { from: p, to: n.id, ...wv });
+    }
+  }
+  // убранные связи «открывает»: только те, что видны в дереве автографа (слабые связи от «Старта» дерево и так прячет)
+  for (const a of BASE) for (const p of a.parents) if (a.ek[p] === 'opens' && !wantOpen.has(p + '>' + a.id)) push('disable', 'opens', p + '>' + a.id);
+  ops.sort((x, y) => (x.op === 'disable') - (y.op === 'disable') || RANKOP[x.kind] - RANKOP[y.kind]);
+  // правка, не изменившаяся с прошлого сохранения, остаётся со своими автором, датой и причиной
+  const prev = new Map(OVERLAY.map(e => [`${e.op}|${e.kind}|${e.key}|${JSON.stringify(e.value ?? null)}`, e]));
+  return ops.map(e => prev.get(`${e.op}|${e.kind}|${e.key}|${JSON.stringify(e.value ?? null)}`) || e);
+}
+let chkTimer = 0, chkSeq = 0;
+function scheduleCheck() {
+  clearTimeout(chkTimer);
+  const my = ++chkSeq;
+  chkTimer = setTimeout(async () => {
+    try { const j = await sendJ(API + '/check', { overlay: buildOverlay() }); if (my === chkSeq) { serverErr = j.errors || []; renderBar(); } } catch (e) { if (my === chkSeq) { serverErr = [e.message]; renderBar(); } }
+  }, 450);
+}
+function errors() { return [...problems().map(p => p.t), ...serverErr]; }
+$('save').onclick = async () => {
+  const e = errors(); if (e.length) { msg(e[0], 'err'); return; }
+  const why = $('reason').value.trim(); if (!why) { msg('Впиши причину правок: она попадёт в историю', 'err'); $('reason').focus(); return; }
+  $('save').disabled = true;
+  try {
+    const lg = savedLog(), j = await sendJ(API, { overlay: buildOverlay(why), note: why, rev: saved.rev }, 'PUT');
+    const keep = saved.log; lg.forEach(l => keep.push({ rev: j.rev, at: Date.now(), why, id: l.id, t: l.t }));
+    initState(j); saved.log = keep; $('reason').value = ''; msg('Сохранено, правка №' + j.rev + '. План на сайте уже строится по новому графу', 'ok'); render();
+  } catch (x) { msg(x.message, 'err'); renderBar(); }
+};
+$('hist').onclick = async () => {
+  if ($('panels').querySelector('[data-hist]')) { $('panels').innerHTML = ''; panelKind = ''; return; }
+  let rows;
+  try { rows = (await getJ(API + '/history')).history; } catch (x) { msg(x.message, 'err'); return; }
+  panelKind = 'hist';
+  const when = t => new Date(t).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  $('panels').innerHTML = `<section class="panel" data-hist><h3>История правок</h3>${rows.map(h => `<div class="hrow"><span><b>№${h.rev}</b> · ${when(h.at)} · ${esc(h.by)} · ${h.kind === 'rollback' ? 'откат' : 'сохранение'} · правок в слое: ${h.count}${h.note ? ' · ' + esc(h.note) : ''}</span>${h.rev === saved.rev ? '<span class="tag ok">сейчас</span>' : `<button class="ctl" data-rb="${h.rev}">Вернуть</button>`}</div>`).join('') || '<small class="m">Правок владельца ещё не было.</small>'}<div class="row"><button class="ctl" id="hclose">Закрыть</button></div></section>`;
+  $('hclose').onclick = () => { $('panels').innerHTML = ''; panelKind = ''; };
+  $('panels').onclick = async ev => {
+    const b = ev.target.closest('[data-rb]'); if (!b) return;
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Точно вернуть?'; b.classList.add('danger'); return; }
+    try { const j = await sendJ(API + '/rollback', { rev: +b.dataset.rb }); initState(j); msg('Слой возвращён к правке №' + b.dataset.rb, 'ok'); $('panels').innerHTML = ''; panelKind = ''; render(); } catch (x) { msg(x.message, 'err'); }
+  };
+};
+// Перетаскивание холста, прокрутка двумя пальцами и щипок на трекпаде
+(() => { const cv = $('canvas'); let d = null;
+  cv.addEventListener('pointerdown', e => { if (e.target.closest('.node, .fold, .eh')) return; d = { x: e.clientX, y: e.clientY, sl: cv.scrollLeft, st: cv.scrollTop }; cv.classList.add('drag'); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!d) return; cv.scrollLeft = d.sl - (e.clientX - d.x); cv.scrollTop = d.st - (e.clientY - d.y); });
+  const end = () => { d = null; cv.classList.remove('drag'); }; cv.addEventListener('pointerup', e => { const was = d; end(); if (was && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 5 && (sel || msel.size)) { sel = null; msel.clear(); render(); } }); cv.addEventListener('pointercancel', end);
+  // Трекпад: два пальца двигают холст (родная прокрутка), щипок (wheel с ctrlKey; в Safari — gesture*) масштабирует вокруг курсора
+  let acc = 1, at = null, raf = 0, gz0 = 1;
+  const clampZ = v => Math.min(1.6, Math.max(.15, v));
+  const apply = () => { raf = 0; const z0 = zoom ?? fitNow(), z1 = clampZ(z0 * acc); acc = 1; if (!at || z1 === z0) return;
+    const cx = (cv.scrollLeft + at.x) / z0, cy = (cv.scrollTop + at.y) / z0; applyZoom(+z1.toFixed(3));
+    cv.scrollLeft = cx * z1 - at.x; cv.scrollTop = cy * z1 - at.y; };
+  const pinch = (f, x, y) => { const r = cv.getBoundingClientRect(); at = { x: x - r.left, y: y - r.top }; acc *= f; if (!raf) raf = requestAnimationFrame(apply); };
+  cv.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); pinch(Math.exp(-Math.max(-30, Math.min(30, e.deltaY)) * .012), e.clientX, e.clientY); }, { passive: false });
+  cv.addEventListener('gesturestart', e => { e.preventDefault(); gz0 = 1; });
+  cv.addEventListener('gesturechange', e => { e.preventDefault(); pinch(e.scale / gz0, e.clientX, e.clientY); gz0 = e.scale; });
+  cv.addEventListener('gestureend', e => e.preventDefault());
+})();
+function scrollToSel() { const el = document.querySelector('.node.sel'); if (el) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }
+addEventListener('resize', () => { if (zoom === null) render(); });
+addEventListener('beforeunload', e => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+sel = null;
+window.PE = { buildOverlay, problems, render, get graph() { return graph; }, get snap() { return snap; }, get sel() { return sel; }, set sel(v) { sel = v; }, get zoom() { return zoom; } };
+render(); centerRoot();
+</script>
+</body>
+</html>
