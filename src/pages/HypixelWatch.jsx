@@ -1,60 +1,78 @@
 // Слежение справочника за Hypixel (страницы «Владельцу»): что затронул пост Hypixel, сверка Claude и правки на проверке.
 // Hypixel — достоверный источник: его данные идут на сайт сразу. Правки из NEU, SkyHanni и вики ждут проверки Claude
 // и «Принять» владельца; при споре с Hypixel остаётся вариант Hypixel. Данные — с сервера, здесь только вид.
+// Вёрстка — как у соседних блоков «Справочника»: Card, заголовки «p.small b», чипы pv-admin-tiers, таблица table-scroll.
+// Кнопки «Принять/Отклонить» — право catalog.review (api#240: когда там появится can(), показывать по can('catalog.review')).
 import { Card } from '../components/ui.jsx';
 
-const KIND = { ok: ['Совпадает', ' ok'], ready: ['Правка готова', ' warn'], checked: ['Claude: верно', ' ok'], unchecked: ['Не проверено', ' warn'],
-  conflict: ['Спор: остаётся Hypixel', ' bad'], wait: ['Ждёт Claude', ''], hypixel: ['Ждёт Hypixel', ''], applied: ['Применено', ' ok'], post: ['Пост Hypixel', ''], wikiEdit: ['Вики изменилась', ''] };
+// Состояние правки: текст и метка (badge warn — ждёт решения, badge — готово, без метки — просто пояснение)
+const KIND = {
+  ok: ['совпадает', 'badge'], applied: ['применено', 'badge'], checked: ['Claude: верно', 'badge warn'], ready: ['правка готова', 'badge warn'],
+  unchecked: ['не проверено', 'badge warn'], conflict: ['спор, остаётся Hypixel', ''], wait: ['ждёт Claude', ''], hypixel: ['ждёт Hypixel', ''],
+  post: ['пост Hypixel', ''], wikiEdit: ['вики изменилась', ''], accepted: ['принято', 'badge'], rejected: ['отклонено', ''],
+};
 const FROM = { neu: 'NEU', skyhanni: 'SkyHanni', wiki: 'вики', hypixel: 'Hypixel', post: 'пост Hypixel' };
+const DECIDE = new Set(['ready', 'checked', 'unchecked']);
 
-function Row({ r, onDecide }) {
-  const [label, cls] = KIND[r.status] || [r.status, ''];
-  const canDecide = onDecide && ['ready', 'checked', 'unchecked'].includes(r.status);
+function State({ s }) {
+  const [text, cls] = KIND[s] || [s, ''];
+  return cls ? <span className={cls}>{text}</span> : <span className="muted small">{text}</span>;
+}
+
+/** Таблица правок: что, откуда, состояние и «Принять/Отклонить» */
+export function ReviewTable({ list, onDecide }) {
   return (
-    <div className="hw-row">
-      <div>
-        <b>{r.title}</b>
-        <p className="muted small">{[FROM[r.from], r.text].filter(Boolean).join(' · ')}</p>
-      </div>
-      <div className="hw-acts">
-        <span className={`badge${cls}`}>{label}</span>
-        {canDecide && <button type="button" className="btn small" onClick={() => onDecide(r.id, 'accept')}>Принять</button>}
-        {canDecide && <button type="button" className="btn ghost small" onClick={() => onDecide(r.id, 'reject')}>Отклонить</button>}
-      </div>
+    <div className="table-scroll">
+      <table className="table">
+        <thead><tr><th>Что</th><th>Откуда</th><th>Состояние</th>{onDecide ? <th /> : null}</tr></thead>
+        <tbody>
+          {list.map(r => (
+            <tr key={r.id || r.title}>
+              <td>{r.title}{r.text ? <div className="muted small">{r.text}</div> : null}</td>
+              <td className="muted small">{FROM[r.from] || r.from || ''}</td>
+              <td><State s={r.status} /></td>
+              {onDecide ? (
+                <td>{DECIDE.has(r.status) ? (
+                  <span style={{ display: 'inline-flex', gap: 6 }}>
+                    <button type="button" className="btn small" onClick={() => onDecide(r.id, 'accept')}>Принять</button>
+                    <button type="button" className="btn ghost small" onClick={() => onDecide(r.id, 'reject')}>Отклонить</button>
+                  </span>
+                ) : null}</td>
+              ) : null}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
-
-export const ReviewRows = ({ list, onDecide }) => <div className="hw-rows">{list.map(r => <Row key={r.id || r.title} r={r} onDecide={onDecide} />)}</div>;
 
 /** Под пересказом поста: что из поста есть в справочнике, чего нет, какие гайды задевает, и сверка Claude */
 export function PostTouched({ t, review, onDecide }) {
   if (!t) return null;
   return (
-    <div className="hw-touch">
-      <p className="hw-head">Что затронуто на сайте</p>
-      <div className="hw-cols">
-        <div>
-          <p className="small"><b>Есть в справочнике · {t.have.length}</b></p>
-          <div className="pv-admin-tiers">{t.have.map(x => <a key={x.id} className="chip have" href={`#/wiki/${encodeURIComponent(x.id)}`}>{x.name}</a>)}</div>
-        </div>
-        <div>
-          <p className="small"><b>Нет в справочнике · {t.missing.length}</b></p>
-          <div className="pv-admin-tiers">{t.missing.map(n => <span key={n} className="chip hw-miss">{n}</span>)}</div>
-          {t.missing.length > 0 && <p className="muted tiny">Новое появится в справочнике, когда Hypixel добавит его в свои данные.</p>}
-        </div>
-        <div>
-          <p className="small"><b>Гайды и разделы</b></p>
-          <div className="pv-admin-tiers">{t.guides.map(g => <a key={g.href} className="chip" href={`#/${g.href}`}>{g.title}</a>)}</div>
-        </div>
-      </div>
-      {review?.length > 0 && (
+    <>
+      <p className="small"><b>Есть в справочнике: {t.have.length}</b></p>
+      <div className="pv-admin-tiers">{t.have.map(x => <a key={x.id} className="chip have" href={`#/wiki/${encodeURIComponent(x.id)}`}>{x.name}</a>)}</div>
+      {t.missing.length > 0 && (
         <>
-          <p className="small hw-sub"><b>Сверка Claude</b></p>
-          <ReviewRows list={review} onDecide={onDecide} />
+          <p className="small"><b>Нет в справочнике: {t.missing.length}</b> <span className="muted">· появится, когда Hypixel добавит в свои данные</span></p>
+          <div className="pv-admin-tiers">{t.missing.map(n => <span key={n} className="chip">{n}</span>)}</div>
         </>
       )}
-    </div>
+      {t.guides.length > 0 && (
+        <>
+          <p className="small"><b>Гайды и разделы</b></p>
+          <div className="pv-admin-tiers">{t.guides.map(g => <a key={g.href} className="chip" href={`#/${g.href}`}>{g.title}</a>)}</div>
+        </>
+      )}
+      {review?.length > 0 && (
+        <>
+          <p className="small"><b>Сверка Claude</b></p>
+          <ReviewTable list={review} onDecide={onDecide} />
+        </>
+      )}
+    </>
   );
 }
 
@@ -64,16 +82,16 @@ export function CatalogWatch({ w, onDecide }) {
   return (
     <>
       <Card title="Изменения с прошлой сборки" icon="🔄">
-        <p className="small"><b>Из Hypixel · уже на сайте</b></p>
-        <ReviewRows list={w.hypixel} />
-        <p className="small hw-sub"><b>Из NEU, SkyHanni и вики · на проверке</b></p>
+        <p className="small"><b>Из Hypixel: уже на сайте</b></p>
+        <ReviewTable list={w.hypixel} />
+        <p className="small"><b>Из NEU, SkyHanni и вики: на проверке</b></p>
         <p className="muted small">Пока правка не подтверждена, на сайте остаётся прежнее значение. Если источник спорит с Hypixel, остаётся вариант Hypixel.</p>
-        <ReviewRows list={w.other} onDecide={onDecide} />
+        <ReviewTable list={w.other} onDecide={onDecide} />
       </Card>
       {w.reread?.length > 0 && (
         <Card title="Гайды перечитать" icon="📖">
           <p className="muted small">Гайд попадает сюда, если его затронул пост Hypixel или на официальной вики изменилась страница, на которой он держится.</p>
-          <ReviewRows list={w.reread} />
+          <ReviewTable list={w.reread} />
         </Card>
       )}
     </>

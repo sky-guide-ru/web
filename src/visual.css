@@ -1562,19 +1562,3 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
 .hna-warns ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.5; }
 .hna-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .hna-btns .btn { margin: 0; }
-/* Слежение за Hypixel (HypixelWatch.jsx): «что затронуто» у поста и правки справочника на проверке */
-.badge.ok { --badge: var(--green); }
-.badge.bad { --badge: #ff7a5a; }
-.hw-touch { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-sm); border: 1px solid var(--card-b, rgba(255,255,255,.08)); background: rgba(0,0,0,.18); }
-.hw-head { margin: 0 0 8px; font-weight: 700; }
-.hw-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.hw-cols p { margin: 0 0 6px; }
-.hw-cols a.chip { text-decoration: none; }
-.chip.hw-miss { color: var(--gold); border-color: rgba(245,184,46,.3); }
-.hw-sub { margin: 14px 0 6px; }
-.hw-rows { display: grid; gap: 6px; margin: 6px 0; }
-.hw-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 12px; border-radius: var(--r-sm); background: rgba(255,255,255,.03); }
-.hw-row p { margin: 2px 0 0; }
-.hw-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
-.hw-acts .btn { margin: 0; }
-@media (max-width: 760px) { .hw-cols, .hw-row { grid-template-columns: 1fr; } .hw-acts { justify-content: flex-start; } }

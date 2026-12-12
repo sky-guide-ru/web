@@ -9,12 +9,18 @@ import { PostTouched } from './HypixelWatch.jsx';
 
 const when = t => (t ? new Date(t).toLocaleString() : '—');
 const STATUS = { new: 'Без черновика', draft: 'Черновик', published: 'На сайте', skipped: 'Пропущен' };
-const statusOf = p => (p.status === 'published' && p.autoPublished ? 'Вышел сам: замечаний нет' : STATUS[p.status]);
-const FILTERS = [{ id: 'todo', label: 'Ждут решения' }, { id: 'published', label: 'На сайте' }, { id: 'skipped', label: 'Пропущены' }];
+const statusOf = p => (p.status !== 'published' ? STATUS[p.status] : pendingReview(p) ? `На сайте · правок на проверке: ${pendingReview(p)}` : p.autoPublished ? 'Вышел сам: замечаний нет' : STATUS.published);
+// Пост ждёт решения, пока у него черновик или есть правка справочника на проверке (даже если пересказ уже вышел сам).
+// Разобранный пост уходит во вкладку «Разобраны» и показывается свёрнутой строкой; открыть можно кнопкой.
+const OPEN_REVIEW = new Set(['ready', 'checked', 'unchecked']);
+const pendingReview = p => (p.review || []).filter(r => OPEN_REVIEW.has(r.status)).length;
+const isTodo = p => p.status === 'new' || p.status === 'draft' || (p.status === 'published' && pendingReview(p) > 0);
+const FILTERS = [{ id: 'todo', label: 'Ждут решения' }, { id: 'published', label: 'Разобраны' }, { id: 'skipped', label: 'Пропущены' }];
 const send = (method, path, body) => fetch(`/api/admin/hypixel-news${path}`, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
   .then(r => r.json()).then(j => { if (j.error) throw new Error(j.error); return j; });
 
-function PostCard({ p, ai, onChange }) {
+function PostCard({ p, ai, onChange, folded }) {
+  const [open, setOpen] = useState(!folded);
   const [lang, setLang] = useState('ru');
   const [edit, setEdit] = useState(false);
   const [text, setText] = useState({ ru: p.ruText, en: p.enText });
@@ -24,9 +30,19 @@ function PostCard({ p, ai, onChange }) {
   useEffect(() => { setText({ ru: p.ruText, en: p.enText }); setStage(p.stage); }, [p.ruText, p.enText, p.stage]);
   const run = (name, fn) => { setBusy(name); setErr(''); fn().then(j => onChange(j.post)).catch(e => setErr(e.message)).finally(() => setBusy('')); };
   const body = lang === 'en' ? p.en : p.ru;
+  const reviewed = (p.review || []).filter(r => r.status === 'accepted' || r.status === 'rejected').length;
+
+  if (!open) return (
+    <Card className={`hna-post hna-${p.status}`} title={p.srcTitle} right={<span className={`badge${p.status === 'published' && !pendingReview(p) ? '' : ' warn'}`}>{statusOf(p)}</span>}>
+      <p className="muted small">
+        {p.date}{p.publishedAt ? ` · опубликован ${when(p.publishedAt)}` : ''}{reviewed ? ` · правок разобрано: ${reviewed}` : ''}
+      </p>
+      <div className="hna-btns"><button type="button" className="btn ghost small" onClick={() => setOpen(true)}>Открыть</button></div>
+    </Card>
+  );
 
   return (
-    <Card className={`hna-post hna-${p.status}`} title={p.srcTitle} right={<span className={`badge${p.status === 'published' ? ' ok' : ' warn'}`}>{statusOf(p)}</span>}>
+    <Card className={`hna-post hna-${p.status}`} title={p.srcTitle} right={<span className={`badge${p.status === 'published' && !pendingReview(p) ? '' : ' warn'}`}>{statusOf(p)}</span>}>
       <p className="muted small">
         {p.date} · <a className="link" href={p.source} target="_blank" rel="noopener noreferrer">оригинал на форуме</a> · оригинал {Math.round(p.chars / 1000)} тыс. знаков
         {p.draftedAt ? ` · черновик ${when(p.draftedAt)}` : ''}{p.publishedAt ? ` · опубликован ${when(p.publishedAt)}` : ''}
@@ -92,7 +108,7 @@ export default function HypixelNewsAdmin() {
   const onChange = post => setD(x => ({ ...x, posts: x.posts.map(p => (p.id === post.id ? post : p)) }));
 
   if (!d) return <Card title="Новости Hypixel" icon="📰">{err ? <Empty>{err}</Empty> : <p className="muted">Загружаю…</p>}</Card>;
-  const of = f => d.posts.filter(p => (f === 'todo' ? p.status === 'new' || p.status === 'draft' : p.status === f));
+  const of = f => d.posts.filter(p => (f === 'todo' ? isTodo(p) : !isTodo(p) && p.status === f));
   const list = of(filter);
 
   return (
@@ -110,7 +126,7 @@ export default function HypixelNewsAdmin() {
         <Tabs tabs={FILTERS.map(f => ({ ...f, label: `${f.label} · ${of(f.id).length}` }))} value={filter} onChange={setFilter} />
       </Card>
       {list.length === 0 && <Card><Empty>{filter === 'todo' ? 'Новых постов нет.' : 'Пусто.'}</Empty></Card>}
-      {list.map(p => <PostCard key={p.id} p={p} ai={d.ai} onChange={onChange} />)}
+      {list.map(p => <PostCard key={p.id} p={p} ai={d.ai} onChange={onChange} folded={filter !== 'todo'} />)}
     </RefsProvider>
   );
 }
