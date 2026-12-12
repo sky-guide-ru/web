@@ -125,8 +125,12 @@ const PAGES = [
     { id: 'plangraph', label: 'Ноды плана', icon: 'repeater', fb: '🕸', C: PlanGraph, free: true },
     { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', C: HypixelNewsAdmin, free: true },
   ] : []),
-  // Роль «просмотр сервера»: только страница «Сервер», без действий и без почты
-  ...(me.viewer && !me.admin && !me.guest ? [
+  // Право «Редактор графа» (роль на странице /account): только редактор нод «Что делать»
+  ...(me.planEditor && !me.admin && !me.guest ? [
+    { id: 'plangraph', label: 'Ноды плана', icon: 'repeater', fb: '🕸', C: PlanGraph, free: true },
+  ] : []),
+  // Право «Страница „Сервер“» (роль на странице /account): только страница «Сервер», без действий и без почты
+  ...(me.serverView && !me.admin && !me.guest ? [
     { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: Status, free: true },
   ] : []),
 ];

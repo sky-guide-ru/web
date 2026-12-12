@@ -6,6 +6,8 @@
 
 - RU: страница «Ноды плана» для владельца (`src/pages/PlanGraph.jsx`): холст нод и связей «Что делать», карточка ноды, правки слоем поверх автографа, проверка и предпросмотр маршрута до сохранения, история и откат. Нужен api с `/api/admin/plan-graph`.
 - EN: owner-only "Plan nodes" page: node canvas, node card, overlay edits, validation and route preview before saving, history and rollback.
+- RU: Меню «Сервер», чат советчика и редактор «Что делать» открываются по правам из ролей, которые владелец выдаёт на `/account`.
+- EN: The Server page, advisor chat and the "What to do" editor follow the permissions of roles the owner grants on `/account`.
 
 - RU: Fairy Souls: индивидуальные отметки и подсказки для рыбалки, Catacombs и других источников; общий счётчик отделён от отметок островов.
 - EN: Fairy Souls offers individual marks for fishing, Catacombs and other sources; overall progress is distinguished from island marks.
