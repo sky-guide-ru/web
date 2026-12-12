@@ -14,20 +14,21 @@ export const OWNER_SECTIONS = [
   { id: 'hypixelkey', label: 'Ключ Hypixel', icon: 'tripwire_hook', fb: '🔑', perm: null, url: '/api/admin/hypixel-key',
     state: d => (!d.set ? ['не задан', 'bad'] : d.health?.state === 'invalid' ? ['Hypixel отклоняет ключ', 'bad']
       : d.expiresAt ? [`действует ещё ${left(d.expiresAt - Date.now())}`, d.expiresAt - Date.now() < 86_400_000 ? 'bad' : 'ok'] : ['работает', 'ok']) },
-  { id: 'discordbot', label: 'Discord-бот', icon: 'name_tag', fb: '🤖', perm: 'discord.view', url: '/api/admin/discord',
+  { id: 'discordbot', label: 'Discord-бот', icon: 'name_tag', fb: '🤖', perm: 'discord', url: '/api/admin/discord',
     state: d => (d.bot?.ok ? [d.guild ? 'на связи' : 'на связи, сервер не выбран', d.guild ? 'ok' : 'mid'] : ['не отвечает', 'bad']) },
-  { id: 'feedback', label: 'Отзывы', icon: 'writable_book', fb: '✉', perm: 'feedback.view', url: '/api/admin/feedback',
+  { id: 'feedback', label: 'Отзывы', icon: 'writable_book', fb: '✉', perm: 'feedback', url: '/api/admin/feedback',
     state: d => { const n = (d.items || []).filter(f => f.status === 'new').length; return n ? [`новых: ${n}`, 'mid'] : ['новых нет', 'idle']; } },
-  { id: 'surveys', label: 'Опросы', icon: 'paper', fb: '📝', perm: 'surveys.view', url: '/api/admin/surveys',
+  { id: 'surveys', label: 'Опросы', icon: 'paper', fb: '📝', perm: 'surveys', url: '/api/admin/surveys',
     state: d => { const on = (d.surveys || []).filter(s => s.on).length, all = (d.surveys || []).length; return on ? [on === all ? `идут все: ${all}` : `идёт ${on} из ${all}`, 'ok'] : ['все выключены', 'idle']; } },
-  { id: 'catalog', label: 'Справочник', icon: 'enchanted_book', fb: '📚', perm: 'catalog.view', url: '/api/admin/catalog',
+  { id: 'catalog', label: 'Справочник', icon: 'enchanted_book', fb: '📚', perm: 'catalog', url: '/api/admin/catalog',
     state: d => (d.running ? ['собирается…', 'mid'] : d.lastError && (!d.builtAt || d.lastError.at > d.builtAt) ? ['последняя сборка с ошибкой', 'bad']
       : d.builtAt ? [`собран ${clock(d.builtAt)}`, 'ok'] : ['ещё не собран', 'idle']) },
-  { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', perm: 'hnews.view', url: '/api/admin/hypixel-news',
+  { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', perm: 'hnews', url: '/api/admin/hypixel-news',
     state: d => { const n = (d.posts || []).filter(p => p.status === 'new' || p.status === 'draft').length; return n ? [`ждут решения: ${n}`, 'mid'] : ['новых постов нет', 'idle']; } },
 ];
 
-export const canSee = sec => !me.guest && (me.admin || (!!sec.perm && (me.perms || []).includes(sec.perm)));
+// perm — раздел прав (префикс): плитку видно, если у человека есть хоть одно право раздела (`feedback.read` и т.п.)
+export const canSee = sec => !me.guest && (me.admin || (!!sec.perm && (me.perms || []).some(p => p.startsWith(sec.perm + '.'))));
 
 function Tile({ sec }) {
   const [st, setSt] = useState(null);

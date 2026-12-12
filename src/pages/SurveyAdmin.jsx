@@ -50,7 +50,7 @@ export default function SurveyAdmin() {
   const [open, setOpen] = useState('progress');
   const [busy, setBusy] = useState('');
   useEffect(() => { send().then(setD).catch(e => setErr(e.message)); }, []);
-  const manage = me.admin || (me.perms || []).includes('surveys.manage');
+  const manage = me.admin || (me.perms || []).includes('surveys.toggle');
   const toggle = (id, on) => { setBusy(id); setErr(''); send({ id, on }).then(setD).catch(e => setErr(e.message)).finally(() => setBusy('')); };
   if (!d) return <Card title="Опросы" icon="📝">{err ? <Empty>{err}</Empty> : <p className="muted">Загружаю…</p>}</Card>;
   const cur = d.surveys.find(s => s.id === open) || d.surveys[0];
