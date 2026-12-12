@@ -29,6 +29,7 @@ export default function SurveyInvite({ nick }) {
     // Сервер помнит, прошёл ли этот ник или этот браузер (cookie) — тогда больше не спрашиваем
     fetch(`/api/progress-survey?nick=${encodeURIComponent(nick)}&check=1`).then(r => r.json()).then(j => {
       if (!alive) return;
+      if (j.off) return; // опрос выключен владельцем
       if (j.done) { markDone(); return; }
       const kind = s.asked ? 'toast' : 'modal';
       const tryShow = () => {

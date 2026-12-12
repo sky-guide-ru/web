@@ -150,11 +150,12 @@ export default function ProgressSurvey() {
   const [tab, setTab] = useState(0);
   const started = useRef(0);
   const top = useRef(null);
+  const [off, setOff] = useState(false); // владелец выключил опрос на «Сервере» → «Опросы»
 
   // Уже проходил с этого браузера — сразу спасибо (сервер проверит и сам)
   useEffect(() => {
     if (done) return;
-    fetch('/api/progress-survey').then(r => r.json()).then(j => { if (j.done) setDone('again'); }).catch(() => {});
+    fetch('/api/progress-survey').then(r => r.json()).then(j => { if (j.off) setOff(true); else if (j.done) setDone('again'); }).catch(() => {});
   }, []);
 
   const start = async nick => {
@@ -163,6 +164,7 @@ export default function ProgressSurvey() {
       const r = await fetch(`/api/progress-survey?nick=${encodeURIComponent(nick)}`);
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || `Ошибка ${r.status}`);
+      if (j.off) { setOff(true); return; }
       if (j.done) { setDone('again'); return; }
       const draft = readDraft();
       const same = draft?.nick?.toLowerCase() === j.nick.toLowerCase();
@@ -196,6 +198,7 @@ export default function ProgressSurvey() {
     } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
 
+  if (off && done !== 'ok') return <div className="survey"><div className="card"><p>Этот опрос сейчас закрыт.</p></div></div>;
   if (done) return <div className="survey"><Thanks again={done === 'again'} /></div>;
   if (!d) return <div className="survey"><Start onStart={start} busy={busy} err={err} /></div>;
   if (!screens.length) return <Card title="Опрос"><Empty>Не удалось загрузить вопросы.</Empty></Card>;
