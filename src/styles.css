@@ -970,6 +970,8 @@ table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; min-width
 .st-log li.startup { opacity: .55; }
 .st-log li.startup b { color: inherit; }
 @media (max-width: 600px) { .st-log li { grid-template-columns: 1fr; } }
+/* Журнал тревог на телефоне: состояние и время в одну строку, тревога под ними */
+@media (max-width: 600px) { .st-log.st-alerts li { grid-template-columns: 1fr auto; gap: 2px 8px; } .st-log.st-alerts li > span:not(.muted) { grid-column: 1 / -1; grid-row: 2; } }
 
 /* ---------- Чат советчика поверх сайта (ChatDock) ---------- */
 .chat-fab { position: fixed; right: 18px; bottom: 18px; z-index: 450; display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; border-radius: 99px; border: 1px solid rgba(var(--acc-rgb), .55); background: linear-gradient(135deg, rgba(var(--acc-rgb), .95), rgba(var(--acc-rgb),.95)); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 10px 28px rgba(var(--acc-rgb),.45); animation: fadeUp .2s ease backwards; }

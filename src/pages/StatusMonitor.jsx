@@ -380,21 +380,35 @@ export default function StatusMonitor() {
         </div>
         {!m.mail.configured && <p className="muted small">Чтобы письма приходили, впиши в .env на сервере MAIL_DOMAIN (домен сайта) и MAIL_TO (куда слать) — письма пойдут напрямую с сервера, инструкция в docs/mail.md. Или SMTP_USER и SMTP_PASS (Gmail и пароль приложения). Без почты тревоги всё равно видны здесь.</p>}
         {!m.discord?.configured && <p className="muted small">Тревоги в Discord шлёт бот Sky Guide в личные сообщения, когда твой Discord привязан к нику в #verify. Можно вместо этого указать канал в .env: DISCORD_ALERTS_CHANNEL_ID (или webhook DISCORD_ALERTS_WEBHOOK).</p>}
-        <p className="muted small">Сразу пишу, если: сервер упал или откатил обновление, ключ Hypixel перестал работать, Hypixel молчит больше 15 минут или поставил ключ на паузу, новая ошибка повторилась 5 раз за 10 минут, сервер ответил ошибкой 20 раз за 10 минут, у 5% запросов ответ дольше 3 с, память почти кончилась, процессор на пределе 15 минут, сервер почти не отвечает, кончается диск, кончился дневной лимит ИИ-советчика (только письмом). Одна и та же тревога — не чаще раза в 3 часа.</p>
+        <details className="muted small key-per"><summary>Когда приходят тревоги</summary><p>Сразу пишу, если: сервер упал или откатил обновление, ключ Hypixel перестал работать, Hypixel молчит больше 15 минут или поставил ключ на паузу, новая ошибка повторилась 5 раз за 10 минут, сервер ответил ошибкой 20 раз за 10 минут, у 5% запросов ответ дольше 3 с, память почти кончилась, процессор на пределе 15 минут, сервер почти не отвечает, кончается диск, кончился дневной лимит ИИ-советчика (только письмом). Одна и та же тревога — не чаще раза в 3 часа.</p></details>
         {m.mail.configured && <p><button className="btn ghost small" onClick={testMail}>Отправить проверочное письмо</button>{mailMsg && <span className="muted small" style={{ marginLeft: 10 }}>{mailMsg}</span>}</p>}
         {m.discord?.configured && <p><button className="btn ghost small" onClick={testDiscord}>Отправить проверку в Discord</button>{discordMsg && <span className="muted small" style={{ marginLeft: 10 }}>{discordMsg}</span>}</p>}
         {m.mail.transport === 'direct' && <p><button className="btn ghost small" onClick={checkDns}>Проверить DNS для прямой отправки</button></p>}
         {dnsCheck && <MailDns d={dnsCheck} />}
-        {m.alerts.length > 0 && (
-          <ul className="st-log">
-            {m.alerts.map(a => (
-              <li key={`${a.key}${a.at}`} className="crash">
-                <b>{a.mailed ? 'Письмо ушло' : 'Без письма'}</b><span>{a.title}</span><span className="muted">{ago(a.at)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {m.alerts.length > 0 && <AlertLog alerts={m.alerts} />}
       </div>}
+    </>
+  );
+}
+
+// Журнал тревог: последние ALERTS_SHOWN, остальное — по кнопке; сводка над списком видна всегда
+const ALERTS_SHOWN = 10;
+function AlertLog({ alerts }) {
+  const [all, setAll] = useState(false);
+  const list = all ? alerts : alerts.slice(0, ALERTS_SHOWN);
+  const mailed = alerts.filter(a => a.mailed).length;
+  const toDiscord = alerts.some(a => 'discord' in a) ? `, в Discord ${num(alerts.filter(a => a.discord).length)}` : '';
+  return (
+    <>
+      <p className="muted small">Последние тревоги: {num(alerts.length)}, письмом ушло {num(mailed)}{toDiscord}.</p>
+      <ul className="st-log st-alerts">
+        {list.map(a => (
+          <li key={`${a.key}${a.at}`} className="crash">
+            <b>{a.mailed ? 'Письмо ушло' : 'Без письма'}</b><span>{a.title}</span><span className="muted">{ago(a.at)}</span>
+          </li>
+        ))}
+      </ul>
+      {alerts.length > ALERTS_SHOWN && <p><button className="btn ghost small" onClick={() => setAll(v => !v)} aria-expanded={all}>{all ? 'Свернуть' : `Показать все (${alerts.length})`}</button></p>}
     </>
   );
 }
