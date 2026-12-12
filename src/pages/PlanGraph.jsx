@@ -53,6 +53,13 @@ function layout(nodes, edges) {
 const keyOf = (kind, v) => (kind === 'opens' ? `${v.from}>${v.to}` : kind === 'requires' ? v.to : v.id);
 const touches = (e, id) => e.key === id || (e.kind === 'opens' && (e.key.startsWith(id + '>') || e.key.endsWith('>' + id)));
 
+// Значок: предмет из справочника или, если его нет (меню HotM, HotF, Garden), файл с вики, лежащий на нашем сервере
+const wikiSlug = f => `/plan-icons/${f.replace(/\.png$/i, '').toLowerCase().replace(/\s+/g, '-')}.png`;
+function NodeIcon({ n, size }) {
+  if (n.iconWiki) return <img src={wikiSlug(n.iconWiki)} width={size} height={size} alt="" style={{ objectFit: 'contain' }} draggable={false} />;
+  return n.icon ? <ItemIcon id={n.icon} size={size} /> : <span>◆</span>;
+}
+
 const XIcon = () => <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
 
 export default function PlanGraph() {
@@ -283,7 +290,7 @@ export default function PlanGraph() {
               return (
                 <button key={n.id} data-branch={n.branch} className={`pg-node ${sel === n.id ? 'sel' : ''} ${view.near.has(n.id) ? 'near' : ''} ${mine ? 'mine' : ''}`}
                   style={{ left: p.x, top: p.y, width: NW, height: NH }} onClick={() => setSel(n.id)} title={n.id}>
-                  <span className="pg-ico">{n.icon ? <ItemIcon id={n.icon} size={34} /> : '◆'}</span>
+                  <span className="pg-ico"><NodeIcon n={n} size={34} /></span>
                   <span className="pg-txt">
                     <b>{n.title.ru}</b>
                     <i>{n.title.en}</i>
@@ -349,7 +356,7 @@ function NodePanel({ n, snap, info, edits, req, opens, ids, goalIds, api }) {
   return (
     <div className="pg-card">
       <header>
-        <span className="pg-ico big">{n.icon ? <ItemIcon id={n.icon} size={48} /> : '◆'}</span>
+        <span className="pg-ico big"><NodeIcon n={n} size={48} /></span>
         <div><h3>{n.title.ru}</h3><p className="muted">{n.title.en}</p></div>
       </header>
       <p className="pg-tags">
