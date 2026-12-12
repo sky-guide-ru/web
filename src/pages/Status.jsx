@@ -92,6 +92,7 @@ export default function Status() {
       <MemoryCard m={s.memory} disk={s.disk} />
       <ApiCard api={s.api} />
       <KeyUsageCard h={s.hypixel} />
+      {s.apiKeys && <ApiKeysCard keys={s.apiKeys} total={s.hypixel?.usage?.today?.total || 0} />}
 
       <div className="card span-6">
         <h3>Данные</h3>
@@ -241,6 +242,63 @@ const KEY = {
 const SRC = { ok: 'ok', error: 'bad', none: 'idle' };
 
 const KINDS = { profiles: 'профили', garden: 'Garden', museum: 'музей', player: 'ранг игрока', guild: 'гильдия', status: 'онлайн', other: 'прочее' };
+
+/** Ключи API по людям: кто сколько взял сегодня и за 7 дней и сколько из этого ушло в Hypixel. Счётчики те же, что на «Аккаунте» */
+function ApiKeysCard({ keys, total }) {
+  const [open, setOpen] = useState(null);
+  const state = k => (k.revokedAt ? ['отозван', 'neg'] : k.paused ? ['пауза', 'neg'] : k.autoCut ? ['игроки отключены', 'neg'] : ['работает', 'pos']);
+  const rows = [...keys].sort((a, b) => (b.today?.hypixel || 0) - (a.today?.hypixel || 0) || (b.today?.req || 0) - (a.today?.req || 0));
+  return (
+    <div className="card span-12">
+      <h3>Расход по ключам API</h3>
+      <p className="muted small">Сутки по UTC. «В Hypixel» — сколько раз сайт ходил в Hypixel ради этого ключа; доля — от всего расхода ключа Hypixel за сутки. Выдать, ограничить или отключить ключ — на странице <a href="/account">Аккаунт</a>.</p>
+      {!rows.length ? <p className="muted small">Ключей пока нет.</p> : (
+        <div style={{ overflowX: 'auto' }}><table className="st-table" style={{ whiteSpace: 'nowrap' }}>
+          <thead><tr><th>Ключ</th><th>Сегодня</th><th>7&nbsp;дней</th><th>В&nbsp;Hypixel</th><th>Доля</th><th>Статус</th></tr></thead>
+          <tbody>
+            {rows.map(k => {
+              const [label, cls] = state(k);
+              const t = k.today || {};
+              const share = total ? Math.round((t.hypixel || 0) / total * 1000) / 10 : 0;
+              const near = k.players && k.hypixelCap && t.hypixel >= k.hypixelCap * 0.8;
+              return (
+                <Fragment key={k.id}>
+                  <tr onClick={() => setOpen(open === k.id ? null : k.id)} style={{ cursor: 'pointer' }} title="Нажми: история по дням и последние запросы">
+                    <td style={{ whiteSpace: 'normal', minWidth: 120 }}>{open === k.id ? '▾' : '▸'} <b>{k.name}</b>{k.who ? <span className="muted"> · {k.who}</span> : null}</td>
+                    <td>{num(t.req)}{k.perDay ? <span className="muted"> / {num(k.perDay)}</span> : null}</td>
+                    <td>{num(k.week?.req)}</td>
+                    <td className={near ? 'neg' : ''}>{num(t.hypixel)}{k.players ? <span className="muted"> / {num(k.hypixelCap)}</span> : null}</td>
+                    <td>{share ? `${String(share).replace('.', DEC)}%` : '—'}</td>
+                    <td className={cls}>{label}</td>
+                  </tr>
+                  {open === k.id && (
+                    <tr><td colSpan={6} style={{ textAlign: 'left', whiteSpace: 'normal' }}>
+                      <div className="st-kv">
+                        <span>Данные игроков</span><b>{k.players ? 'открыты' : 'закрыты'}</b>
+                        <span>Последний запрос</span><b>{k.lastUsedAt ? ago(k.lastUsedAt) : 'ещё не было'}</b>
+                        {k.autoCut && <><span>Отключено автоматически</span><b className="neg">{ago(k.autoCut.at)}: {num(k.autoCut.n)} походов в Hypixel при лимите {num(k.autoCut.cap)}</b></>}
+                      </div>
+                      <table className="st-table" style={{ marginTop: 8 }}>
+                        <thead><tr><th>День</th><th>Запросов</th><th>В Hypixel</th></tr></thead>
+                        <tbody>{(k.days || []).map(d => <tr key={d.day}><td>{d.day.slice(8, 10)}.{d.day.slice(5, 7)}</td><td>{num(d.req)}</td><td>{num(d.hypixel)}</td></tr>)}</tbody>
+                      </table>
+                      {k.journal?.length > 0 && (
+                        <table className="st-table" style={{ marginTop: 8 }}>
+                          <thead><tr><th>Последние запросы</th><th>Код</th><th>Время</th><th>Когда</th></tr></thead>
+                          <tbody>{k.journal.map((j, i) => <tr key={i}><td style={{ wordBreak: 'break-all' }}>{j.path}</td><td className={j.status >= 400 ? 'neg' : ''}>{j.status}</td><td>{j.ms} мс</td><td>{ago(j.at)}</td></tr>)}</tbody>
+                        </table>
+                      )}
+                    </td></tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table></div>
+      )}
+    </div>
+  );
+}
 
 /** Расход ключа Hypixel за сутки (UTC): на что и чьё, пауза после лимита */
 function KeyUsageCard({ h }) {
