@@ -1,0 +1,23 @@
+.ro-controls { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.ro-note { margin: 0; }
+.ro-list, .ro-next { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-3); }
+.ro-step { display: flex; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--card2); border: 1px solid var(--card-b); border-radius: var(--r-lg); }
+.ro-step.top { border-color: var(--accent-d); }
+.ro-ico { width: 36px; flex: none; display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; }
+.ro-dot { width: 12px; height: 12px; margin-top: 8px; border-radius: 50%; background: var(--accent); }
+.ro-body { flex: 1; min-width: 0; }
+.ro-head { display: flex; align-items: center; gap: var(--sp-2); }
+.ro-branch { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.ro-body h4 { margin: var(--sp-1) 0; font-size: var(--fs-lg); }
+.ro-why, .ro-where { margin: var(--sp-1) 0 0; }
+.ro-prog { position: relative; display: block; max-width: 260px; height: 18px; margin: var(--sp-2) 0; background: var(--bg2); border-radius: var(--r-pill); overflow: hidden; }
+.ro-prog i { position: absolute; inset: 0 auto 0 0; background: var(--accent-d); }
+.ro-prog b { position: relative; display: block; padding: 0 var(--sp-3); font-size: var(--fs-sm); line-height: 18px; font-weight: 500; }
+.ro-gate { padding: var(--sp-3) var(--sp-4); background: var(--card2); border: 1px solid var(--card-b); border-radius: var(--r-lg); }
+.ro-gate-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); }
+.ro-gate-head .ro-prog { margin: 0; flex: 1; min-width: 140px; }
+.ro-opens { margin-top: var(--sp-2); display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.ro-chip { padding: 2px var(--sp-3); font-size: var(--fs-sm); background: var(--bg2); border: 1px solid var(--card-b); border-radius: var(--r-pill); }
+@media (max-width: 520px) { .ro-step { padding: var(--sp-3); } }
+.ro-stage { font-size: var(--fs-xs); color: var(--gold); }
+.ro-links { display: flex; gap: var(--sp-4); flex-wrap: wrap; margin-top: var(--sp-2); }

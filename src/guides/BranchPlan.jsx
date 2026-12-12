@@ -19,7 +19,8 @@ export function useBranchPlan(guideId) {
 
 export function BranchPlan({ data }) {
   return (
-    <Card title="Что делать дальше" className="guide-next rp">
+    <Card title="Что делать дальше" className="guide-next">
+      <div className="rp">
       {data.step && <ol className="rp-list"><Step s={data.step} first /></ol>}
       {data.next?.length > 0 && (
         <ul className="rp-next">
@@ -31,6 +32,7 @@ export function BranchPlan({ data }) {
           ))}
         </ul>
       )}
+      </div>
     </Card>
   );
 }
