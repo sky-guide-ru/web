@@ -339,7 +339,7 @@ function initState(sn) {
 let xOnly = false, sel = null, preset = 'mid', filter = new Set(), q = '', zoom = .62, folded = new Set(), open = { cond: true, parents: true, children: true, desc: false, hist: false };
 const $ = id => document.getElementById(id);
 const byId = () => new Map(graph.map(n => [n.id, n]));
-const esc = s => String(s ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const label = k => k.ru;
 const CH = '<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const XI = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
