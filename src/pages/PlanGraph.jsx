@@ -71,6 +71,7 @@ export default function PlanGraph() {
   const [branch, setBranch] = useState('');
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(null);
+  const [adding, setAdding] = useState(false);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
@@ -141,6 +142,11 @@ export default function PlanGraph() {
 
   const node = sel && info.get(sel);
   const canvasRef = useRef(null);
+  useEffect(() => {
+    const onKey = e => { if (e.key === 'Escape' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName || '')) { setSel(null); setAdding(false); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const zRef = useRef(1);
   const anchor = useRef(null);
   // Трекпад: два пальца двигают холст (родная прокрутка), щипок (wheel с ctrlKey, в Safari — gesture*) масштабирует вокруг курсора
@@ -244,6 +250,7 @@ export default function PlanGraph() {
           <input className="pg-in" value={note} onChange={e => setNote(e.target.value)} placeholder="Подпись к сохранению" aria-label="Подпись" maxLength={300} />
           <button className="pg-save" onClick={save} disabled={busy || !dirty || !!errors.length || lacks > 0}>Сохранить{dirty ? ` (${overlay.length})` : ''}</button>
           <button onClick={() => setOverlay(snap.overlay)} disabled={!dirty}>Сбросить несохранённое</button>
+          <button onClick={() => { setSel(null); setAdding(a => !a); }} aria-pressed={adding}>Новая цель</button>
           <button onClick={openHist}>История</button>
         </div>
         {errors.length > 0 && <ul className="pg-errors" role="alert">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>}
@@ -270,7 +277,7 @@ export default function PlanGraph() {
         </section>
       )}
 
-      <div className="pg-main">
+      <div className={`pg-main ${node || adding ? '' : 'noside'}`}>
         <div className="pg-canvas card" ref={canvasRef} role="region" aria-label="Холст нод">
           <div className="pg-fit" style={{ width: view.width * z, height: Math.max(view.height, 120) * z }}>
           <div className="pg-stage" style={{ width: view.width, height: Math.max(view.height, 120), transform: `scale(${z})` }}>
@@ -308,14 +315,17 @@ export default function PlanGraph() {
           </div>
         </div>
 
-        <aside className="pg-side card" aria-live="polite">
-          {!node ? <p className="muted">Нажми на ноду, чтобы увидеть её требования, источник и поправить. Пунктир — решение о маршруте («зачем»), сплошная — требование игры.</p> : (
-            <NodePanel key={node.id} n={node} snap={snap} info={info} edits={ownerEdits(node.id)} req={reqOf(node.id)}
-              opens={draft.graph.opens.filter(o => o.from === node.id)} ids={[...info.keys()].sort()} goalIds={Object.keys(draft.tree.nodes).sort()}
-              api={{ put, drop, revert, select: setSel, why, stamp, setOverlay, title }} />
-          )}
-          {!node && <NewGoal ids={Object.keys(draft.tree.nodes).sort()} title={title} onAdd={addGoal} />}
-        </aside>
+        {(node || adding) && (
+          <aside className="pg-side card" aria-live="polite">
+            <button className="pg-x pg-close" title="Закрыть (Esc)" aria-label="Закрыть карточку" onClick={() => { setSel(null); setAdding(false); }}><XIcon /></button>
+            {node && (
+              <NodePanel key={node.id} n={node} snap={snap} info={info} edits={ownerEdits(node.id)} req={reqOf(node.id)}
+                opens={draft.graph.opens.filter(o => o.from === node.id)} ids={[...info.keys()].sort()} goalIds={Object.keys(draft.tree.nodes).sort()}
+                api={{ put, drop, revert, select: setSel, why, stamp, setOverlay, title }} />
+            )}
+            {!node && <NewGoal ids={Object.keys(draft.tree.nodes).sort()} title={title} onAdd={(...a) => { addGoal(...a); setAdding(false); }} />}
+          </aside>
+        )}
       </div>
     </div>
   );
