@@ -72,7 +72,7 @@ function Question({ q, n, value, onSave }) {
   );
 }
 
-function Results() {
+export function Results() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   useEffect(() => { fetch('/api/survey/results').then(r => r.json()).then(j => (j.error ? setErr(j.error) : setD(j))).catch(e => setErr(e.message)); }, []);

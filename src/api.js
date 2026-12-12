@@ -23,7 +23,7 @@ function readMe() {
     // x — права из ролей, которые владелец выдал на странице /account. Старая cookie без x: права по прежней роли
     const admin = j.r === 'admin', x = Array.isArray(j.x) ? j.x : j.r === 'viewer' ? ['server.view'] : j.r === 'friend' ? ['advisor.use'] : [];
     return { name: j.n, role: j.r, admin, viewer: !admin && x.includes('server.view') && !x.includes('advisor.use'), serverView: admin || x.includes('server.view'),
-      planEditor: admin || x.includes('plan.edit'), advisor: admin || (!j.d && x.includes('advisor.use')), profile: j.p || '', uuid: j.u || null, publicAccount: !!j.d, local: !!j.l };
+      planEditor: admin || x.includes('plan.edit'), perms: x, advisor: admin || (!j.d && x.includes('advisor.use')), profile: j.p || '', uuid: j.u || null, publicAccount: !!j.d, local: !!j.l };
   } catch { return null; }
 }
 // Без cookie считаем владельцем только на самом ПК (dev-режим); где угодно ещё — гость с пустыми данными
