@@ -29,7 +29,7 @@ export function ReviewTable({ list, onDecide }) {
           {list.map(r => (
             <tr key={r.id || r.title}>
               <td>{r.title}{r.text ? <div className="muted small">{r.text}</div> : null}</td>
-              <td className="muted small">{FROM[r.from] || r.from || ''}</td>
+              <td className="muted small">{String(r.from || '').split('+').map(f => FROM[f] || f).join(' + ')}</td>
               <td><State s={r.status} /></td>
               {onDecide ? (
                 <td>{DECIDE.has(r.status) ? (

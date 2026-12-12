@@ -9,7 +9,7 @@ import { HypixelPost, STAGE } from './HypixelNews.jsx';
 import { PostTouched } from './HypixelWatch.jsx';
 
 const when = t => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
-const STATUS = { new: 'Без черновика', draft: 'Черновик', published: 'На сайте', skipped: 'Пропущен' };
+const STATUS = { new: 'Ждёт Claude', draft: 'Черновик', published: 'На сайте', skipped: 'Пропущен' };
 const statusOf = p => (p.status !== 'published' ? STATUS[p.status] : pendingReview(p) ? `На сайте · правок на проверке: ${pendingReview(p)}` : p.autoPublished ? 'Вышел сам: замечаний нет' : STATUS.published);
 // Пост ждёт решения, пока у него черновик или есть правка справочника на проверке (даже если пересказ уже вышел сам).
 // Разобранный пост уходит во вкладку «Разобраны» и показывается свёрнутой строкой; открыть можно кнопкой.
@@ -106,6 +106,7 @@ export default function HypixelNewsAdmin() {
   const load = useCallback(() => send('GET', '').then(j => { setErr(''); setD(j); }).catch(e => setErr(e.message)), []);
   useEffect(() => { load(); }, [load]);
   const check = () => { setChecking(true); send('POST', '/check').then(setD).catch(e => setErr(e.message)).finally(() => setChecking(false)); };
+  const setAi = ai => send('PUT', '/ai', { ai }).then(load).catch(e => setErr(e.message));
   const onChange = post => setD(x => ({ ...x, posts: x.posts.map(p => (p.id === post.id ? post : p)) }));
 
   if (!d) return <Card title="Новости Hypixel" icon="📰">{err ? <Empty>{err}</Empty> : <p className="muted">Загружаю…</p>}</Card>;
@@ -122,7 +123,16 @@ export default function HypixelNewsAdmin() {
           {' '}Последняя проверка: {when(d.checkedAt)}.
           {d.reviewedAt ? <> Claude сверил посты со справочником: {when(d.reviewedAt)}.</> : null}
         </p>
-        {!d.ai && <p className="small hna-warn">На сервере нет ключа Claude: посты находятся, но черновики писать некому.</p>}
+        {d.aiMode && (
+          <div className="hna-btns">
+            <span className="small"><b>Кто пишет пересказ:</b></span>
+            <button type="button" className={`btn small${d.aiMode === 'key' ? '' : ' ghost'}`} onClick={() => setAi('key')}>Ключ сервера</button>
+            <button type="button" className={`btn small${d.aiMode === 'schedule' ? '' : ' ghost'}`} onClick={() => setAi('schedule')}>Claude по расписанию</button>
+          </div>
+        )}
+        {d.aiMode === 'schedule'
+          ? <p className="muted small">Ждут Claude: {d.waitingClaude || 0}. Облачный Claude забирает их по расписанию и возвращает пересказ.</p>
+          : !d.ai && <p className="small hna-warn">На сервере нет ключа Claude: посты находятся и ждут пересказа{d.waitingClaude ? ` (${d.waitingClaude})` : ''}. Можно переключить на «Claude по расписанию».</p>}
         {(err || d.error) && <p className="small hna-warn">Проверка не удалась: {err || d.error.message}</p>}
         <Tabs tabs={FILTERS.map(f => ({ ...f, label: `${f.label} · ${of(f.id).length}` }))} value={filter} onChange={setFilter} />
       </Card>
