@@ -4,6 +4,7 @@ import { LOCALE } from '../i18n.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Stat } from '../components/ui.jsx';
 import { CatalogWatch } from './HypixelWatch.jsx';
+import { can } from '../api.js';
 
 const FIELD_NAMES = {
   name: 'Название', rarity: 'Редкость', category: 'Тип', stats: 'Статы', tieredStats: 'Статы по редкости', requires: 'Требования',
@@ -139,7 +140,7 @@ export default function CatalogAdmin() {
   return (
     <>
       <Card title="Справочник предметов" icon="📚" right={
-        <button type="button" className="btn" disabled={busy} onClick={rebuild}>{busy ? 'Собираю…' : 'Пересобрать сейчас'}</button>
+        can('catalog.rebuild') && <button type="button" className="btn" disabled={busy} onClick={rebuild}>{busy ? 'Собираю…' : 'Пересобрать сейчас'}</button>
       }>
         {!d.version ? <Empty>Справочник ещё не собран. Первая сборка идёт через несколько минут после запуска сервера, или нажмите «Пересобрать сейчас».</Empty> : (
           <p className="muted small">Версия <b>{d.version}</b> · собран {when(d.builtAt)} · следующая сборка {when(d.nextAt)}
@@ -157,7 +158,7 @@ export default function CatalogAdmin() {
         ) : null}
       </Card>
 
-      {d.watch ? <CatalogWatch w={d.watch} onDecide={(id, act) => fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}/${act}`, { method: 'POST' }).then(load)} /> : null}
+      {d.watch ? <CatalogWatch w={d.watch} onDecide={can('catalog.review') && ((id, act) => fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}/${act}`, { method: 'POST' }).then(load))} /> : null}
 
       {r ? (
         <>

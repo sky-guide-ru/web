@@ -1000,6 +1000,8 @@ table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; min-width
 .st-log li.startup { opacity: .55; }
 .st-log li.startup b { color: inherit; }
 @media (max-width: 600px) { .st-log li { grid-template-columns: 1fr; } }
+/* Журнал тревог на телефоне: состояние и время в одну строку, тревога под ними */
+@media (max-width: 600px) { .st-log.st-alerts li { grid-template-columns: 1fr auto; gap: 2px 8px; } .st-log.st-alerts li > span:not(.muted) { grid-column: 1 / -1; grid-row: 2; } }
 
 /* ---------- Чат советчика поверх сайта (ChatDock) ---------- */
 .chat-fab { position: fixed; right: 18px; bottom: 18px; z-index: 450; display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; border-radius: 99px; border: 1px solid rgba(var(--acc-rgb), .55); background: linear-gradient(135deg, rgba(var(--acc-rgb), .95), rgba(var(--acc-rgb),.95)); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 10px 28px rgba(var(--acc-rgb),.45); animation: fadeUp .2s ease backwards; }
@@ -2376,6 +2378,8 @@ table.gt .gchev { color: var(--muted); margin-left: 10px; font-size: 11px; }
 .db-head h3 { margin: 0; font: 600 15px var(--mc); }
 .db-head p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .db-body { padding: 4px 16px 16px; border-top: 1px solid var(--card-b); }
+.db-fs { border: 0; margin: 0; padding: 0; min-width: 0; }
+.db-fs:disabled select, .db-fs:disabled button { opacity: .6; cursor: default; }
 .db-row { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; }
 .db-row + .db-row { border-top: 1px dashed rgba(255,255,255,.06); }
 .db-row > label { color: var(--muted); font-size: 13px; }

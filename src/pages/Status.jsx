@@ -1,7 +1,7 @@
 import { LOCALE, DEC } from '../i18n.js';
 // Панель состояния сервера — только владельцу сайта: жив ли сервер, нагрузка, лимит Hypixel, обновления и откаты.
 import { Fragment, useEffect, useState } from 'react';
-import { ago, me } from '../api.js';
+import { ago, me, can } from '../api.js';
 import StatusMonitor from './StatusMonitor.jsx';
 
 const LOAD = { low: ['Спокойно', 'ok'], medium: ['Занят', 'mid'], high: ['Перегружен', 'bad'] };
@@ -58,8 +58,17 @@ export function useServerStatus(path = '/api/status', every = 30_000) {
 const kb = b => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', DEC)} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
 
 export default function Status({ children }) {
-  const { s, down } = useServerStatus('/api/admin/status', 5000);
+  // Права ролей: состояние сайта, расход ключа Hypixel, посещения и ошибки — по отдельности
+  const full = can('server.status'), keyUse = can('server.hypixel'), mon = can('server.visits') || can('server.errors');
+  const { s, down } = useServerStatus(full || keyUse ? '/api/admin/status' : '/api/status', 5000);
   if (!(me.admin || me.serverView) || me.guest) return <div className="card warn-card"><h3>Это страница владельца сайта</h3><p>Здесь видно состояние сервера. Игрокам она не нужна: нагрузку показывает лампочка вверху.</p></div>;
+  if (!full) return (
+    <div className="grid status-page">
+      {children}
+      {keyUse && s?.hypixel && <div className="span-6 st-col"><KeyUsageCard h={s.hypixel} /></div>}
+      {mon && <StatusMonitor />}
+    </div>
+  );
   if (!s) return <div className="card">{down ? 'Сервер не отвечает' : <><div className="spinner" /> Загружаю…</>}</div>;
   const [loadLabel, loadCls] = LOAD[s.load] || LOAD.low;
   const last = s.deploy.last;
@@ -127,7 +136,7 @@ export default function Status({ children }) {
       </div>
 
       {s.apiKeys && <ApiKeysCard keys={s.apiKeys} total={s.hypixel?.usage?.today?.total || 0} />}
-      <StatusMonitor />
+      {mon && <StatusMonitor />}
     </div>
   );
 }

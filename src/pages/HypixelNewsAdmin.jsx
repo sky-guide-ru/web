@@ -7,6 +7,7 @@ import { Card, Empty, Tabs } from '../components/ui.jsx';
 import { RefsProvider } from '../guides/Rich.jsx';
 import { HypixelPost, STAGE } from './HypixelNews.jsx';
 import { PostTouched } from './HypixelWatch.jsx';
+import { can, me } from '../api.js';
 
 const day = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const when = t => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -62,7 +63,7 @@ function PostCard({ p, ai, onChange, folded }) {
           <div className="hna-bar">
             <Tabs tabs={[{ id: 'ru', label: 'Русский' }, { id: 'en', label: 'English' }]} value={lang} onChange={setLang} />
             <label className="small muted">Ярлык{' '}
-              <select value={stage} onChange={e => { setStage(e.target.value); run('stage', () => send('PUT', `/${p.id}`, { stage: e.target.value })); }}>
+              <select value={stage} disabled={!can('hnews.edit')} onChange={e => { setStage(e.target.value); run('stage', () => send('PUT', `/${p.id}`, { stage: e.target.value })); }}>
                 {Object.entries(STAGE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
@@ -75,7 +76,7 @@ function PostCard({ p, ai, onChange, folded }) {
           ) : body && <HypixelPost p={{ ...body, id: p.id, date: p.date, stage, source: p.source }} open />}
         </>
       )}
-      {!edit && <PostTouched t={p.touched} review={p.review} onDecide={(rid, act) => run('review', () => send('POST', `/${p.id}/review/${rid}/${act}`))} />}
+      {!edit && <PostTouched t={p.touched} review={p.review} onDecide={can('catalog.review') && ((rid, act) => run('review', () => send('POST', `/${p.id}/review/${encodeURIComponent(rid)}/${act}`)))} />}
       {err && <p className="small hna-warn">{err}</p>}
       <div className="hna-btns">
         {edit ? (
@@ -85,13 +86,13 @@ function PostCard({ p, ai, onChange, folded }) {
           </>
         ) : (
           <>
-            {p.ru && p.status !== 'published' && <button type="button" className="btn" disabled={!!busy} onClick={() => run('publish', () => send('POST', `/${p.id}/publish`))}>{busy === 'publish' ? 'Публикую…' : 'Опубликовать'}</button>}
-            {p.status === 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('unpublish', () => send('POST', `/${p.id}/unpublish`))}>Снять с сайта</button>}
-            {p.ru && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setEdit(true)}>Править текст</button>}
-            <button type="button" className="btn ghost" disabled={!!busy || !ai} title={ai ? '' : 'Нет ключа Claude на сервере'} onClick={() => run('draft', () => send('POST', `/${p.id}/draft`))}>
+            {can('hnews.publish') && p.ru && p.status !== 'published' && <button type="button" className="btn" disabled={!!busy} onClick={() => run('publish', () => send('POST', `/${p.id}/publish`))}>{busy === 'publish' ? 'Публикую…' : 'Опубликовать'}</button>}
+            {can('hnews.publish') && p.status === 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('unpublish', () => send('POST', `/${p.id}/unpublish`))}>Снять с сайта</button>}
+            {can('hnews.edit') && (p.status !== 'published' || can('hnews.publish')) && p.ru && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setEdit(true)}>Править текст</button>}
+            {can('hnews.ai') && (p.status !== 'published' || can('hnews.publish')) && <button type="button" className="btn ghost" disabled={!!busy || !ai} title={ai ? '' : 'Нет ключа Claude на сервере'} onClick={() => run('draft', () => send('POST', `/${p.id}/draft`))}>
               {busy === 'draft' ? 'Пишу, около минуты…' : p.ru ? 'Написать заново' : 'Написать черновик'}
-            </button>
-            {p.status !== 'skipped' && p.status !== 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('skip', () => send('POST', `/${p.id}/skip`))}>Пропустить</button>}
+            </button>}
+            {can('hnews.publish') && p.status !== 'skipped' && p.status !== 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('skip', () => send('POST', `/${p.id}/skip`))}>Пропустить</button>}
           </>
         )}
       </div>
@@ -116,7 +117,7 @@ export default function HypixelNewsAdmin() {
 
   return (
     <RefsProvider refs={null}>
-      <Card title="Новости Hypixel" icon="📰" right={<button type="button" className="btn" disabled={checking || d.running} onClick={check}>{checking || d.running ? 'Проверяю, до пары минут…' : 'Проверить сейчас'}</button>}>
+      <Card title="Новости Hypixel" icon="📰" right={can('hnews.check') && <button type="button" className="btn" disabled={checking || d.running} onClick={check}>{checking || d.running ? 'Проверяю, до пары минут…' : 'Проверить сейчас'}</button>}>
         <p className="muted small">
           {d.autoPublish
             ? 'Раз в 15 минут сайт проверяет данные Hypixel и новые посты о SkyBlock: при обновлении пересобирает справочник и пишет пересказ. Пересказ без замечаний выходит на сайт сам, посты с замечаниями ждут кнопки «Опубликовать».'
@@ -124,7 +125,7 @@ export default function HypixelNewsAdmin() {
           {' '}Последняя проверка: {when(d.checkedAt)}.
           {d.reviewedAt ? <> Claude сверил посты со справочником: {when(d.reviewedAt)}.</> : null}
         </p>
-        {d.aiMode && (
+        {d.aiMode && me.admin && (
           <div className="hna-btns">
             <span className="small"><b>Кто пишет пересказ:</b></span>
             <button type="button" className={`btn small${d.aiMode === 'key' ? '' : ' ghost'}`} onClick={() => setAi('key')}>Ключ сервера</button>
