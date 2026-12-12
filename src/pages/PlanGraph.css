@@ -75,3 +75,19 @@
   .pg-side { position: static; max-height: none; }
   .pg-cols { grid-template-columns: 1fr; }
 }
+
+/* Отдельная страница редактора: на весь экран, холст и карточка занимают высоту окна */
+.pgx-shell { min-height: 100vh; padding: 10px 16px 24px; background: var(--bg); color: var(--text); }
+.pgx-top { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.pgx-top h1 { margin: 0; font: 600 18px var(--mc); }
+.pgx-top .btn { text-decoration: none; }
+.pgx-shell .db-page.pg-page { max-width: none; }
+.pgx-shell .pg-main { grid-template-columns: minmax(0, 1fr) 420px; }
+.pgx-shell .pg-canvas { max-height: none; height: calc(100vh - 240px); min-height: 420px; }
+.pgx-shell .pg-side { max-height: calc(100vh - 240px); }
+@media (max-width: 900px) {
+  .pgx-shell { padding: 8px 10px 20px; }
+  .pgx-shell .pg-main { grid-template-columns: minmax(0, 1fr); }
+  .pgx-shell .pg-canvas { height: 62vh; }
+  .pgx-shell .pg-side { max-height: none; }
+}
