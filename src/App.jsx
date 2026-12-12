@@ -123,8 +123,8 @@ const PAGES = [
     { id: 'catalog', label: 'Справочник', icon: 'enchanted_book', fb: '📚', C: CatalogAdmin, free: true },
     { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', C: HypixelNewsAdmin, free: true },
   ] : []),
-  // Роль «просмотр сервера»: только страница «Сервер», без действий и без почты
-  ...(me.viewer && !me.admin && !me.guest ? [
+  // Право «Страница „Сервер“» (роль на странице /account): только страница «Сервер», без действий и без почты
+  ...(me.serverView && !me.admin && !me.guest ? [
     { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: Status, free: true },
   ] : []),
 ];
