@@ -1,7 +1,7 @@
 // Редактор нод «Что делать» (только владельцу): холст с нодами и связями, карточка ноды, правки слоем поверх автографа,
 // проверка до сохранения, предпросмотр маршрута на профиле, история и откат. Данные и проверки — у api (/api/admin/plan-graph).
 // Правки владельца — отдельный слой (список операций add/edit/disable): автограф из core они не затирают и переживают пересборку.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { LOCALE } from '../i18n.js';
 import './PlanGraph.css';
@@ -12,7 +12,6 @@ const post = (path, body, method = 'POST') => fetch(URL + path, { method, header
 
 const BRANCHES = { combat: 'Combat', dungeons: 'Dungeons', slayers: 'Slayers', kuudra: 'Kuudra', mining: 'Mining' };
 const STAGES = { novice: 'новичок', early: 'начало', mid: 'середина', late: 'поздняя', endgame: 'Endgame' };
-const KINDS = { state: 'уровень или победа', access: 'доступ', milestone: 'рубеж', unknown: 'нода' };
 const NW = 224, NH = 84, GX = 20, GY = 64; // ноды в ряду — GX, между рядами — GY
 const needIds = n => (typeof n === 'string' ? [n] : n.any);
 const when = t => new Date(t).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -54,6 +53,8 @@ function layout(nodes, edges) {
 const keyOf = (kind, v) => (kind === 'opens' ? `${v.from}>${v.to}` : kind === 'requires' ? v.to : v.id);
 const touches = (e, id) => e.key === id || (e.kind === 'opens' && (e.key.startsWith(id + '>') || e.key.endsWith('>' + id)));
 
+const XIcon = () => <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
+
 export default function PlanGraph() {
   const [snap, setSnap] = useState(null);
   const [err, setErr] = useState(null);
@@ -72,12 +73,12 @@ export default function PlanGraph() {
   const [msg, setMsg] = useState(null);
   const [preview, setPreview] = useState(null);
   const [hist, setHist] = useState(null);
-  const [zoom, setZoom] = useState(0.8); // null — вписать по ширине
-  const [boxW, setBoxW] = useState(0);
+  const [zoom, setZoom] = useState(null); // null — вписать всё дерево в окно
+  const [box, setBox] = useState({ w: 0, h: 0 });
 
   const load = useCallback(() => fetch(URL, { cache: 'no-store' })
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status === 403 ? 'Раздел только для владельца сайта' : `Ошибка ${r.status}`))))
-    .then(j => { setSnap(j); setOverlay(j.overlay); setDraft({ graph: j.graph, nodes: j.nodes }); setErrors(j.errors || []); }), []);
+    .then(j => { setSnap(j); setOverlay(j.overlay); setDraft({ graph: j.graph, nodes: j.nodes, tree: j.tree }); setErrors(j.errors || []); }), []);
   useEffect(() => { load().catch(e => setErr(e.message)); }, [load]);
 
   const dirty = snap && JSON.stringify(overlay) !== JSON.stringify(snap.overlay);
@@ -87,7 +88,7 @@ export default function PlanGraph() {
     if (!snap) return undefined;
     let live = true;
     const t = setTimeout(() => {
-      post('/check', { overlay }).then(j => { if (!live) return; setErrors(j.errors || []); if (j.ok) setDraft({ graph: j.graph, nodes: j.nodes }); }).catch(e => live && setErrors([e.message]));
+      post('/check', { overlay }).then(j => { if (!live) return; setErrors(j.errors || []); if (j.ok) setDraft({ graph: j.graph, nodes: j.nodes, tree: j.tree }); }).catch(e => live && setErrors([e.message]));
     }, 350);
     return () => { live = false; clearTimeout(t); };
   }, [overlay, snap]);
@@ -104,36 +105,21 @@ export default function PlanGraph() {
   }, [overlay, player, snap, errors.length]);
 
   const info = useMemo(() => new Map((draft?.nodes || []).map(n => [n.id, n])), [draft]);
-  const edges = useMemo(() => {
-    if (!draft) return [];
-    const m = new Map();
-    const add = (from, to, k) => { const key = `${from}>${to}`; const e = m.get(key) || { from, to, need: false, open: false }; e[k] = true; m.set(key, e); };
-    for (const r of draft.graph.requires) for (const n of r.needs) needIds(n).forEach(x => add(x, r.to, 'need'));
-    for (const o of draft.graph.opens) add(o.from, o.to, 'open');
-    return [...m.values()].filter(e => info.has(e.from) && info.has(e.to));
-  }, [draft, info]);
-
-  // Уровни и накопления («Combat 15», «Catacombs 24») — условия, а не цели: по умолчанию они не ноды, а галочки в карточке цели.
-  // Скрываем ноды-состояния, у которых нет входящих связей (чистые условия); цели и рубежи остаются деревом.
-  const [levelsAsNodes, setLevelsAsNodes] = useState(false);
+  // Дерево строит core (goalTree): ноды — только цели и рубежи; уровни, деньги и доступ — условия на цели (значки на ноде)
   const view = useMemo(() => {
     if (!draft) return null;
-    const hasIn = new Set(edges.map(e => e.to));
-    const hidden = levelsAsNodes ? new Set() : new Set(draft.nodes.filter(n => n.kind === 'state' && !hasIn.has(n.id)).map(n => n.id));
-    const nodes = draft.nodes.filter(n => !hidden.has(n.id));
-    const es0 = edges.filter(e => !hidden.has(e.from) && !hidden.has(e.to));
-    const chips = new Map();
-    for (const r of draft.graph.requires) for (const x of r.needs) needIds(x).forEach(id => { if (hidden.has(id)) (chips.get(r.to) || chips.set(r.to, []).get(r.to)).push(id); });
+    const goals = Object.values(draft.tree.nodes);
+    const edges = draft.tree.edges.map(e => ({ from: e.from, to: e.to, need: e.kind === 'requires', open: e.kind === 'opens' }));
     const inBranch = n => !branch || n.branch === branch;
     const hit = n => !q.trim() || `${n.id} ${n.title.ru} ${n.title.en}`.toLowerCase().includes(q.trim().toLowerCase());
-    const core = new Set(nodes.filter(n => inBranch(n) && hit(n)).map(n => n.id));
+    const core = new Set(goals.filter(n => inBranch(n) && hit(n)).map(n => n.id));
     const near = new Set();
-    if (branch || q.trim()) for (const e of es0) { if (core.has(e.from) && !core.has(e.to)) near.add(e.to); if (core.has(e.to) && !core.has(e.from)) near.add(e.from); }
-    const shown = nodes.filter(n => core.has(n.id) || near.has(n.id));
+    if (branch || q.trim()) for (const e of edges) { if (core.has(e.from) && !core.has(e.to)) near.add(e.to); if (core.has(e.to) && !core.has(e.from)) near.add(e.from); }
+    const shown = goals.filter(n => core.has(n.id) || near.has(n.id));
     const ids = new Set(shown.map(n => n.id));
-    const es = es0.filter(e => ids.has(e.from) && ids.has(e.to));
-    return { shown, near, edges: es, chips, hidden, ...layout(shown, es) };
-  }, [draft, edges, branch, q, levelsAsNodes]);
+    const es = edges.filter(e => ids.has(e.from) && ids.has(e.to));
+    return { shown, near, edges: es, ...layout(shown, es) };
+  }, [draft, branch, q]);
 
   // ---- правки слоя ----
   const why = reason.trim();
@@ -162,10 +148,45 @@ export default function PlanGraph() {
 
   const node = sel && info.get(sel);
   const canvasRef = useRef(null);
+  const zRef = useRef(1);
+  const anchor = useRef(null);
+  // Трекпад: два пальца двигают холст (родная прокрутка), щипок (wheel с ctrlKey, в Safari — gesture*) масштабирует вокруг курсора
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return undefined;
-    const f = () => setBoxW(el.clientWidth - 24);
+    let acc = 1; let at = null; let raf = 0; let last = 1;
+    const apply = () => {
+      raf = 0;
+      const z0 = zRef.current; const z1 = Math.min(1.5, Math.max(0.15, z0 * acc)); acc = 1;
+      const fit = el.querySelector('.pg-fit');
+      if (!at || !fit || z1 === z0) return;
+      anchor.current = { u: (at.x - fit.getBoundingClientRect().left) / z0, v: (at.y - fit.getBoundingClientRect().top) / z0, x: at.x, y: at.y };
+      setZoom(+z1.toFixed(3));
+    };
+    const pinch = (f, x, y) => { at = { x, y }; acc *= f; if (!raf) raf = requestAnimationFrame(apply); };
+    const onWheel = e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); pinch(Math.exp(-Math.max(-30, Math.min(30, e.deltaY)) * 0.012), e.clientX, e.clientY); };
+    const onStart = e => { e.preventDefault(); last = 1; };
+    const onChange = e => { e.preventDefault(); pinch(e.scale / last, e.clientX, e.clientY); last = e.scale; };
+    const stop = e => e.preventDefault();
+    el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('gesturestart', onStart); el.addEventListener('gesturechange', onChange); el.addEventListener('gestureend', stop);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('gesturestart', onStart); el.removeEventListener('gesturechange', onChange); el.removeEventListener('gestureend', stop);
+    };
+  }, [snap && 1]);
+  useLayoutEffect(() => {
+    const a = anchor.current; const el = canvasRef.current; const fit = el?.querySelector('.pg-fit');
+    if (!a || !fit) return;
+    anchor.current = null;
+    const r = fit.getBoundingClientRect(); const z = zRef.current;
+    el.scrollLeft += r.left + a.u * z - a.x; el.scrollTop += r.top + a.v * z - a.y;
+  }, [zoom]);
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return undefined;
+    const f = () => setBox({ w: el.clientWidth - 24, h: el.clientHeight - 24 });
     f();
     const ro = new ResizeObserver(f); ro.observe(el);
     return () => ro.disconnect();
@@ -188,7 +209,7 @@ export default function PlanGraph() {
     setBusy(true); setMsg(null);
     try {
       const j = await post('', { overlay, note, rev: snap.rev }, 'PUT');
-      setSnap(j); setOverlay(j.overlay); setDraft({ graph: j.graph, nodes: j.nodes }); setNote(''); setPreview(null);
+      setSnap(j); setOverlay(j.overlay); setDraft({ graph: j.graph, nodes: j.nodes, tree: j.tree }); setNote(''); setPreview(null);
       setMsg({ ok: true, text: `Сохранено, правка №${j.rev}. План на сайте уже строится по новому графу` });
     } catch (e) { setMsg({ ok: false, text: e.message }); } finally { setBusy(false); }
   };
@@ -199,14 +220,15 @@ export default function PlanGraph() {
   const openHist = async () => { try { setHist((await fetch(URL + '/history', { cache: 'no-store' }).then(r => r.json())).history); } catch (e) { setMsg({ ok: false, text: e.message }); } };
   const rollback = async rev => {
     if (!window.confirm(`Вернуть слой правок, каким он был после записи №${rev}? Сейчас сохранённый слой заменится (откат тоже попадёт в историю).`)) return;
-    try { const j = await post('/rollback', { rev }); setSnap(j); setOverlay(j.overlay); setDraft({ graph: j.graph, nodes: j.nodes }); setHist(null); setMsg({ ok: true, text: `Слой возвращён к записи №${rev}` }); } catch (e) { setMsg({ ok: false, text: e.message }); }
+    try { const j = await post('/rollback', { rev }); setSnap(j); setOverlay(j.overlay); setDraft({ graph: j.graph, nodes: j.nodes, tree: j.tree }); setHist(null); setMsg({ ok: true, text: `Слой возвращён к записи №${rev}` }); } catch (e) { setMsg({ ok: false, text: e.message }); }
   };
 
   if (err) return <div className="card warn-card">{err}</div>;
   if (!snap || !draft || !view) return <div className="muted small"><div className="spinner" /> Читаю граф…</div>;
 
-  const fit = Math.max(0.2, Math.min(1, boxW / view.width || 1));
+  const fit = Math.max(0.15, Math.min(1, box.w / view.width || 1, box.h / Math.max(view.height, 120) || 1));
   const z = zoom ?? fit;
+  zRef.current = z;
   const empty = Object.entries(BRANCHES).filter(([k]) => !draft.nodes.some(n => n.branch === k)).map(([, v]) => v);
   const title = id => info.get(id)?.title.ru || id;
   const mark = id => { const s = states[id]; return !s ? null : s.done ? 'ok' : s.ready ? 'go' : 'no'; };
@@ -224,9 +246,8 @@ export default function PlanGraph() {
           </select>
           <input className="pg-in" value={q} onChange={e => setQ(e.target.value)} placeholder="Найти ноду" aria-label="Поиск ноды" />
           <input className="pg-in" value={player} onChange={e => setPlayer(e.target.value)} placeholder="Профиль для ✓/✕ (пусто — свой)" aria-label="Профиль" />
-          <label className="pg-tg"><input type="checkbox" checked={levelsAsNodes} onChange={e => setLevelsAsNodes(e.target.checked)} /> Уровни отдельными нодами</label>
           <span className="pg-zoom" role="group" aria-label="Масштаб">
-            <button onClick={() => setZoom(Math.max(0.3, +(z - 0.15).toFixed(2)))} aria-label="Меньше">−</button>
+            <button onClick={() => setZoom(Math.max(0.15, +(z - 0.15).toFixed(2)))} aria-label="Меньше">−</button>
             <button onClick={() => setZoom(null)} title="Вписать всё дерево в окно">Вписать</button>
             <button onClick={() => setZoom(Math.min(1.5, +(z + 0.15).toFixed(2)))} aria-label="Больше">+</button>
           </span>
@@ -305,7 +326,7 @@ export default function PlanGraph() {
                     <b>{n.title.ru}</b>
                     <i>{n.title.en}</i>
                     <small>{[BRANCHES[n.branch] || n.branch, STAGES[n.stage] || n.stage, n.kind === 'milestone' ? 'рубеж' : n.kind === 'access' ? 'доступ' : null].filter(Boolean).join(' · ')}</small>
-                    {view.chips.get(n.id) && <em className="pg-chips">{view.chips.get(n.id).map(c => <span key={c} className={states[c] ? (states[c].done ? 'ok' : 'no') : ''}>{states[c] ? (states[c].done ? '✓' : '✕') : ''} {info.get(c)?.title.ru}</span>)}</em>}
+                    {n.conditions?.length > 0 && <em className="pg-chips">{n.conditions.map(c => <span key={c.id} className={states[c.id] ? (states[c.id].done ? 'ok' : 'no') : ''} title={c.via ? `через ${info.get(c.via)?.title.ru || c.via}` : undefined}>{states[c.id] ? (states[c.id].done ? '✓' : '✕') : ''} {info.get(c.id)?.title.ru || c.id}</span>)}</em>}
                   </span>
                   <span className="pg-flags">
                     {m && <span className={`pg-mark ${m}`} title={m === 'ok' ? 'Выполнено' : m === 'go' ? 'Можно делать сейчас' : 'Пока закрыто'}>{m === 'ok' ? '✓' : m === 'go' ? '▶' : '✕'}</span>}
@@ -323,10 +344,10 @@ export default function PlanGraph() {
         <aside className="pg-side card" aria-live="polite">
           {!node ? <p className="muted">Нажми на ноду, чтобы увидеть её требования, источник и поправить. Пунктир — решение о маршруте («зачем»), сплошная — требование игры.</p> : (
             <NodePanel key={node.id} n={node} snap={snap} info={info} states={states} edits={ownerEdits(node.id)} req={reqOf(node.id)}
-              opens={draft.graph.opens.filter(o => o.from === node.id)} ids={[...info.keys()].sort()}
+              opens={draft.graph.opens.filter(o => o.from === node.id)} ids={[...info.keys()].sort()} goalIds={Object.keys(draft.tree.nodes).sort()}
               api={{ put, drop, revert, select: setSel, why, stamp, setOverlay, title }} />
           )}
-          {!node && <NewGoal ids={[...info.keys()].sort()} title={title} onAdd={addGoal} />}
+          {!node && <NewGoal ids={Object.keys(draft.tree.nodes).sort()} title={title} onAdd={addGoal} />}
         </aside>
       </div>
     </div>
@@ -354,7 +375,7 @@ function NewGoal({ ids, title, onAdd }) {
 
 function Field({ label, children }) { return <label className="pg-f"><span>{label}</span>{children}</label>; }
 
-function NodePanel({ n, snap, info, states, edits, req, opens, ids, api }) {
+function NodePanel({ n, snap, info, states, edits, req, opens, ids, goalIds, api }) {
   const s = states[n.id];
   const isMs = n.kind === 'milestone';
   const metaKind = isMs ? 'milestones' : 'nodes';
@@ -374,7 +395,7 @@ function NodePanel({ n, snap, info, states, edits, req, opens, ids, api }) {
         <div><h3>{n.title.ru}</h3><p className="muted">{n.title.en}</p></div>
       </header>
       <p className="pg-tags">
-        <span className="db-pill off">{KINDS[n.kind] || n.kind}</span>
+        <span className="db-pill off">{n.role === 'condition' ? 'условие' : 'цель'}</span>
         {n.branch && <span className="db-pill off">{BRANCHES[n.branch] || n.branch}</span>}
         {n.stage && <span className="db-pill off">{STAGES[n.stage] || n.stage}</span>}
         <span className={`db-pill ${edits.length ? 'ok' : 'off'}`}>{edits.length ? 'правка владельца' : 'авто'}</span>
@@ -393,7 +414,7 @@ function NodePanel({ n, snap, info, states, edits, req, opens, ids, api }) {
       <ul className="pg-list">{needs.map((x, i) => (
         <li key={i}>
           {typeof x === 'string' ? link(x) : <span>любое из: {x.any.map(a => <span key={a}>{link(a)} </span>)}</span>}
-          <button className="pg-x" title="Убрать требование" onClick={() => setNeeds(needs.filter((_, j) => j !== i))}>×</button>
+          <button className="pg-x" title="Убрать требование" onClick={() => setNeeds(needs.filter((_, j) => j !== i))}><XIcon /></button>
         </li>))}
       </ul>
       <div className="pg-add">
@@ -415,22 +436,22 @@ function NodePanel({ n, snap, info, states, edits, req, opens, ids, api }) {
         const k = `${o.from}>${o.to}`;
         return (
           <li key={k} className="col">
-            <div>{link(o.to)}<button className="pg-x" title="Убрать связь" onClick={() => api.drop('opens', k)}>×</button></div>
+            <div>{link(o.to)}<button className="pg-x" title="Убрать связь" onClick={() => api.drop('opens', k)}><XIcon /></button></div>
             <input className="pg-in wide" value={o.why} maxLength={100} onChange={e => api.put('opens', k, { why: e.target.value })} aria-label={`Зачем: ${o.to}`} />
             <small className="muted">{o.by}</small>
           </li>);
       })}</ul>
-      <div className="pg-add col">
+      {n.role === 'condition' ? <p className="muted small">Это условие, а не цель: связи «открывает» ведут только между целями.</p> : <div className="pg-add col">
         <select value={newOpen} onChange={e => setNewOpen(e.target.value)} aria-label="Открывает">
           <option value="">Связать с нодой…</option>
-          {ids.filter(i => i !== n.id && !opens.some(o => o.to === i)).map(i => <option key={i} value={i}>{api.title(i)} ({i})</option>)}
+          {goalIds.filter(i => i !== n.id && !opens.some(o => o.to === i)).map(i => <option key={i} value={i}>{api.title(i)} ({i})</option>)}
         </select>
         <input className="pg-in wide" value={newWhy} maxLength={100} onChange={e => setNewWhy(e.target.value)} placeholder="Зачем (до 100 знаков)" aria-label="Зачем связь" />
         <button disabled={!newOpen || !newWhy.trim()} onClick={() => {
           api.put('opens', `${n.id}>${newOpen}`, { from: n.id, to: newOpen, why: newWhy.trim(), by: api.stamp() }, { from: n.id, to: newOpen, why: newWhy.trim(), by: api.stamp() });
           setNewOpen(''); setNewWhy('');
         }}>Связать</button>
-      </div>
+      </div>}
 
       <h4>Описание ноды</h4>
       <Field label="Название"><input className="pg-in wide" value={n.title.ru} onChange={e => meta({ title: e.target.value }, { })} /></Field>
