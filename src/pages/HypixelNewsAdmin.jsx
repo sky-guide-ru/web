@@ -67,8 +67,8 @@ function PostCard({ p, ai, onChange }) {
           <>
             {can('hnews.publish') && p.ru && p.status !== 'published' && <button type="button" className="btn" disabled={!!busy} onClick={() => run('publish', () => send('POST', `/${p.id}/publish`))}>{busy === 'publish' ? 'Публикую…' : 'Опубликовать'}</button>}
             {can('hnews.publish') && p.status === 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('unpublish', () => send('POST', `/${p.id}/unpublish`))}>Снять с сайта</button>}
-            {can('hnews.edit') && p.ru && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setEdit(true)}>Править текст</button>}
-            {can('hnews.ai') && <button type="button" className="btn ghost" disabled={!!busy || !ai} title={ai ? '' : 'Нет ключа Claude на сервере'} onClick={() => run('draft', () => send('POST', `/${p.id}/draft`))}>
+            {can('hnews.edit') && (p.status !== 'published' || can('hnews.publish')) && p.ru && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setEdit(true)}>Править текст</button>}
+            {can('hnews.ai') && (p.status !== 'published' || can('hnews.publish')) && <button type="button" className="btn ghost" disabled={!!busy || !ai} title={ai ? '' : 'Нет ключа Claude на сервере'} onClick={() => run('draft', () => send('POST', `/${p.id}/draft`))}>
               {busy === 'draft' ? 'Пишу, около минуты…' : p.ru ? 'Написать заново' : 'Написать черновик'}
             </button>}
             {can('hnews.publish') && p.status !== 'skipped' && p.status !== 'published' && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => run('skip', () => send('POST', `/${p.id}/skip`))}>Пропустить</button>}

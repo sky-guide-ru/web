@@ -28,10 +28,10 @@ function ChannelSelect({ value, channels, onChange, id, auto }) {
   );
 }
 
-function RoleSelect({ value, roles, onChange, id, empty = '— выбрать роль —', small }) {
+function RoleSelect({ value, roles, onChange, id, empty = '— выбрать роль —', small, disabled }) {
   const known = !value || roles.some(r => r.id === value);
   return (
-    <select id={id} value={value || ''} className={small ? 'small' : ''} onChange={e => onChange(e.target.value)}>
+    <select id={id} value={value || ''} disabled={disabled} className={small ? 'small' : ''} onChange={e => onChange(e.target.value)}>
       <option value="">{empty}</option>
       {!known && <option value={value}>роль удалена</option>}
       {roles.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
@@ -49,8 +49,9 @@ function Field({ f, feat, d, save, act }) {
     </>;
   } else if (f.type === 'role') {
     ctl = <>
-      <RoleSelect id={id} value={f.value} roles={d.roles} onChange={v => save({ values: { [f.k]: v } })} />
-      {f.create && can('discord.create') && !d.roles.some(r => r.id === f.value) && <button type="button" onClick={() => act(`/api/admin/discord/feature/${feat.id}/roles`, {}, 'Создаю роль…')}>Создать роль {f.create}</button>}
+      {/* Роль, которую бот выдаёт игрокам, выбирает только владелец */}
+      <RoleSelect id={id} value={f.value} roles={d.roles} disabled={!me.admin} onChange={v => save({ values: { [f.k]: v } })} />
+      {f.create && me.admin && !d.roles.some(r => r.id === f.value) && <button type="button" onClick={() => act(`/api/admin/discord/feature/${feat.id}/roles`, {}, 'Создаю роль…')}>Создать роль {f.create}</button>}
     </>;
   } else if (f.type === 'choice') {
     ctl = <select id={id} value={f.value} onChange={e => save({ values: { [f.k]: e.target.value } })}>{f.opts.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select>;
