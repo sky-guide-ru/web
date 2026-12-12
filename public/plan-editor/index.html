@@ -283,7 +283,7 @@ function iconSrc(key) {
     if (!c) { headImg.set(m.hash, 1); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, 8, 8, 8, 8, 0, 0, 64, 64); x.drawImage(im, 40, 8, 8, 8, 0, 0, 64, 64); headImg.set(m.hash, cv.toDataURL()); soonRender(); }; im.onerror = () => headImg.set(m.hash, BLANK); im.src = '/api/skin/' + m.hash; }
     return BLANK;
   }
-  return `/api/texture/${m.name}?r=4`;
+  return `/api/texture/${encodeURIComponent(m.name)}?r=4`;
 }
 let renderTimer = 0;
 const soonRender = () => { if (!renderTimer) renderTimer = setTimeout(() => { renderTimer = 0; render(); }, 120); };
@@ -297,7 +297,7 @@ async function loadIcons() {
   soonRender();
 }
 const iconKey = n => (n.iconWiki ? 'wiki:' + n.iconWiki : n.icon);
-const ico = n => iconSrc(iconKey(n));
+const ico = n => esc(iconSrc(iconKey(n)));
 const START = 'ms:start';
 let CROSS = 0;
 const REVIEW = /на согласование/;
@@ -792,7 +792,7 @@ function condForm() {
 function iconGrid() {
   const q = ipq.toLowerCase(), set = new Set(); graph.forEach(n => { const k = iconKey(n); if (k) set.add(k); }); BASE.forEach(n => { const k = iconKey(n); if (k) set.add(k); });
   const keys = [...set].filter(k => !q || k.toLowerCase().includes(q)).slice(0, 90);
-  return keys.map(k => `<button data-icon="${esc(k)}" title="${esc(k.replace('wiki:', ''))}"><img src="${iconSrc(k)}" alt=""></button>`).join('') || '<small class="m">Ничего не найдено</small>';
+  return keys.map(k => `<button data-icon="${esc(k)}" title="${esc(k.replace('wiki:', ''))}"><img src="${esc(iconSrc(k))}" alt=""></button>`).join('') || '<small class="m">Ничего не найдено</small>';
 }
 function renderSide() {
   const side = $('side'), map = byId(), n = sel && map.get(sel);
@@ -1001,7 +1001,7 @@ function nnPick(it) {
 }
 function nnRes() {
   const r = $('nnres'); if (!r) return;
-  r.innerHTML = (nn.res || []).map(x => `<button data-nnpick="${esc(x.id)}" data-nnname="${esc(x.name)}"><img src="${iconSrc(x.id)}" alt=""><span>${esc(x.name)} <small class="m">${esc(x.id)}</small></span></button>`).join('') || (nn.q.trim().length > 1 ? '<small class="m">В справочнике такого нет. Можно создать цель вручную.</small>' : '');
+  r.innerHTML = (nn.res || []).map(x => `<button data-nnpick="${esc(x.id)}" data-nnname="${esc(x.name)}"><img src="${esc(iconSrc(x.id))}" alt=""><span>${esc(x.name)} <small class="m">${esc(x.id)}</small></span></button>`).join('') || (nn.q.trim().length > 1 ? '<small class="m">В справочнике такого нет. Можно создать цель вручную.</small>' : '');
 }
 function showNN() {
   panelKind = 'nn';
