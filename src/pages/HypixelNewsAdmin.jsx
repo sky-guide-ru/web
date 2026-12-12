@@ -1,13 +1,14 @@
 // «Новости Hypixel» (только владелец): посты Hypixel о SkyBlock, найденные на вики, и черновики их пересказа.
 // Сервер сам находит новый пост и пишет черновик на русском и английском; здесь его читают, правят и публикуют.
 // Замечания — то, что автомат не смог сверить с оригиналом (например, число, которого в посте нет).
+import { LOCALE } from '../i18n.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Tabs } from '../components/ui.jsx';
 import { RefsProvider } from '../guides/Rich.jsx';
 import { HypixelPost, STAGE } from './HypixelNews.jsx';
 import { PostTouched } from './HypixelWatch.jsx';
 
-const when = t => (t ? new Date(t).toLocaleString() : '—');
+const when = t => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const STATUS = { new: 'Без черновика', draft: 'Черновик', published: 'На сайте', skipped: 'Пропущен' };
 const statusOf = p => (p.status !== 'published' ? STATUS[p.status] : pendingReview(p) ? `На сайте · правок на проверке: ${pendingReview(p)}` : p.autoPublished ? 'Вышел сам: замечаний нет' : STATUS.published);
 // Пост ждёт решения, пока у него черновик или есть правка справочника на проверке (даже если пересказ уже вышел сам).

@@ -1,5 +1,6 @@
 // «Справочник» (только владелец): отчёт о сборке единого справочника предметов и графа.
 // Сервер сам пересобирает его раз в сутки из Hypixel, NEU-REPO и SkyHanni-REPO; здесь видно, что заполнено, чего не хватает и что изменилось.
+import { LOCALE } from '../i18n.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Stat } from '../components/ui.jsx';
 import { CatalogWatch } from './HypixelWatch.jsx';
@@ -9,7 +10,7 @@ const FIELD_NAMES = {
   gameStage: 'Этап (Hypixel)', gemSlots: 'Слоты гемов', stars: 'Звёзды', abilities: 'Способности', sources: 'Способы получения',
   npcSell: 'Цена у NPC', museum: 'Музей', salvage: 'Разбор', minion: 'Миньон', obtainment: 'Текст «где взять»',
 };
-const when = t => (t ? new Date(t).toLocaleString() : '—');
+const when = t => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const num = n => (n == null ? '—' : Number(n).toLocaleString('ru-RU'));
 const entries = o => Object.entries(o || {});
 
