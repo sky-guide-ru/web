@@ -61,9 +61,6 @@ export default function PlanGraph() {
   const [overlay, setOverlay] = useState([]);
   const [draft, setDraft] = useState(null);   // { graph, nodes } с учётом несохранённых правок
   const [errors, setErrors] = useState([]);
-  const [states, setStates] = useState({});
-  const [player, setPlayer] = useState('');
-  const [who, setWho] = useState(null);
   const [branch, setBranch] = useState('');
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(null);
@@ -71,7 +68,6 @@ export default function PlanGraph() {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
-  const [preview, setPreview] = useState(null);
   const [hist, setHist] = useState(null);
   const [zoom, setZoom] = useState(null); // null — вписать всё дерево в окно
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -93,16 +89,6 @@ export default function PlanGraph() {
     return () => { live = false; clearTimeout(t); };
   }, [overlay, snap]);
 
-  // ✓/✕ на профиле
-  useEffect(() => {
-    if (!snap || errors.length) return undefined;
-    let live = true;
-    const t = setTimeout(() => {
-      post('/states', { overlay, player: player.trim() }).then(j => { if (live) { setStates(j.states); setWho(j.player); setMsg(m => (m?.profile ? null : m)); } })
-        .catch(e => live && setMsg({ ok: false, profile: true, text: `Профиль для ✓/✕: ${e.message}` }));
-    }, 500);
-    return () => { live = false; clearTimeout(t); };
-  }, [overlay, player, snap, errors.length]);
 
   const info = useMemo(() => new Map((draft?.nodes || []).map(n => [n.id, n])), [draft]);
   // Дерево строит core (goalTree): ноды — только цели и рубежи; уровни, деньги и доступ — условия на цели (значки на ноде)
@@ -209,13 +195,9 @@ export default function PlanGraph() {
     setBusy(true); setMsg(null);
     try {
       const j = await post('', { overlay, note, rev: snap.rev }, 'PUT');
-      setSnap(j); setOverlay(j.overlay); setDraft({ graph: j.graph, nodes: j.nodes, tree: j.tree }); setNote(''); setPreview(null);
+      setSnap(j); setOverlay(j.overlay); setDraft({ graph: j.graph, nodes: j.nodes, tree: j.tree }); setNote('');
       setMsg({ ok: true, text: `Сохранено, правка №${j.rev}. План на сайте уже строится по новому графу` });
     } catch (e) { setMsg({ ok: false, text: e.message }); } finally { setBusy(false); }
-  };
-  const runPreview = async () => {
-    setBusy(true); setMsg(null);
-    try { setPreview(await post('/preview', { overlay, player: player.trim() })); } catch (e) { setMsg({ ok: false, text: e.message }); } finally { setBusy(false); }
   };
   const openHist = async () => { try { setHist((await fetch(URL + '/history', { cache: 'no-store' }).then(r => r.json())).history); } catch (e) { setMsg({ ok: false, text: e.message }); } };
   const rollback = async rev => {
@@ -231,7 +213,6 @@ export default function PlanGraph() {
   zRef.current = z;
   const empty = Object.entries(BRANCHES).filter(([k]) => !draft.nodes.some(n => n.branch === k)).map(([, v]) => v);
   const title = id => info.get(id)?.title.ru || id;
-  const mark = id => { const s = states[id]; return !s ? null : s.done ? 'ok' : s.ready ? 'go' : 'no'; };
   const ownerEdits = id => overlay.filter(e => touches(e, id));
   const lacks = overlay.filter(e => !e.why).length;
 
@@ -245,18 +226,15 @@ export default function PlanGraph() {
             {Object.entries(BRANCHES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
           <input className="pg-in" value={q} onChange={e => setQ(e.target.value)} placeholder="Найти ноду" aria-label="Поиск ноды" />
-          <input className="pg-in" value={player} onChange={e => setPlayer(e.target.value)} placeholder="Профиль для ✓/✕ (пусто — свой)" aria-label="Профиль" />
           <span className="pg-zoom" role="group" aria-label="Масштаб">
             <button onClick={() => setZoom(Math.max(0.15, +(z - 0.15).toFixed(2)))} aria-label="Меньше">−</button>
             <button onClick={() => setZoom(null)} title="Вписать всё дерево в окно">Вписать</button>
             <button onClick={() => setZoom(Math.min(1.5, +(z + 0.15).toFixed(2)))} aria-label="Больше">+</button>
           </span>
-          <span className="muted small">{who ? `✓/✕ по профилю ${who}` : ''}</span>
         </div>
         <div className="pg-row">
           <input className="pg-in wide" value={reason} onChange={e => setReason(e.target.value)} placeholder="Причина правок (уйдёт в историю)" aria-label="Причина правок" maxLength={300} />
           <input className="pg-in" value={note} onChange={e => setNote(e.target.value)} placeholder="Подпись к сохранению" aria-label="Подпись" maxLength={300} />
-          <button onClick={runPreview} disabled={busy || !!errors.length}>Как изменится маршрут</button>
           <button className="pg-save" onClick={save} disabled={busy || !dirty || !!errors.length || lacks > 0}>Сохранить{dirty ? ` (${overlay.length})` : ''}</button>
           <button onClick={() => setOverlay(snap.overlay)} disabled={!dirty}>Сбросить несохранённое</button>
           <button onClick={openHist}>История</button>
@@ -268,22 +246,6 @@ export default function PlanGraph() {
         {snap.unverified.length > 0 && <p className="muted small">Факты без даты сверки с вики: {snap.unverified.map(u => title(u.to)).join(', ')}.</p>}
       </section>
 
-      {preview && (
-        <section className="card pg-preview">
-          <h3>Маршрут на профиле {preview.player}</h3>
-          <div className="pg-cols">
-            {[['Сейчас', preview.before], ['С правками', preview.after]].map(([h, p]) => (
-              <div key={h}>
-                <b>{h}</b>
-                <ol>{p.now.map(s => <li key={s.id} className={(h === 'С правками' ? preview.changes.added : preview.changes.removed).includes(s.id) ? 'chg' : ''}>{title(s.id)}</li>)}</ol>
-                {!p.now.length && <p className="muted small">Готовых шагов нет</p>}
-              </div>
-            ))}
-          </div>
-          <p className="muted small">{preview.changes.added.length || preview.changes.removed.length ? `Появилось: ${preview.changes.added.map(title).join(', ') || '—'}. Ушло: ${preview.changes.removed.map(title).join(', ') || '—'}.` : 'Шаги «Сделать сейчас» на этом профиле не меняются.'}</p>
-          <button onClick={() => setPreview(null)}>Закрыть</button>
-        </section>
-      )}
 
       {hist && (
         <section className="card pg-hist">
@@ -316,21 +278,19 @@ export default function PlanGraph() {
               })}
             </svg>
             {view.shown.map(n => {
-              const p = view.pos.get(n.id), m = mark(n.id), s = states[n.id];
+              const p = view.pos.get(n.id);
               const mine = ownerEdits(n.id).length > 0;
               return (
-                <button key={n.id} data-branch={n.branch} className={`pg-node ${sel === n.id ? 'sel' : ''} ${view.near.has(n.id) ? 'near' : ''} ${mine ? 'mine' : ''} m-${m || 'none'}`}
+                <button key={n.id} data-branch={n.branch} className={`pg-node ${sel === n.id ? 'sel' : ''} ${view.near.has(n.id) ? 'near' : ''} ${mine ? 'mine' : ''}`}
                   style={{ left: p.x, top: p.y, width: NW, height: NH }} onClick={() => setSel(n.id)} title={n.id}>
                   <span className="pg-ico">{n.icon ? <ItemIcon id={n.icon} size={34} /> : '◆'}</span>
                   <span className="pg-txt">
                     <b>{n.title.ru}</b>
                     <i>{n.title.en}</i>
                     <small>{[BRANCHES[n.branch] || n.branch, STAGES[n.stage] || n.stage, n.kind === 'milestone' ? 'рубеж' : n.kind === 'access' ? 'доступ' : null].filter(Boolean).join(' · ')}</small>
-                    {n.conditions?.length > 0 && <em className="pg-chips">{n.conditions.map(c => <span key={c.id} className={states[c.id] ? (states[c.id].done ? 'ok' : 'no') : ''} title={c.via ? `через ${info.get(c.via)?.title.ru || c.via}` : undefined}>{states[c.id] ? (states[c.id].done ? '✓' : '✕') : ''} {info.get(c.id)?.title.ru || c.id}</span>)}</em>}
+                    {n.conditions?.length > 0 && <em className="pg-chips">{n.conditions.map(c => <span key={c.id} title={c.via ? `через ${info.get(c.via)?.title.ru || c.via}` : undefined}>{info.get(c.id)?.title.ru || c.id}</span>)}</em>}
                   </span>
                   <span className="pg-flags">
-                    {m && <span className={`pg-mark ${m}`} title={m === 'ok' ? 'Выполнено' : m === 'go' ? 'Можно делать сейчас' : 'Пока закрыто'}>{m === 'ok' ? '✓' : m === 'go' ? '▶' : '✕'}</span>}
-                    {s && s.need != null && !s.done && <small>{s.have}/{s.need}</small>}
                     {mine && <span className="pg-own" title="Есть правка владельца">✎</span>}
                     {n.verified === false && <span className="pg-unv" title="Не сверено с вики">?</span>}
                   </span>
@@ -343,7 +303,7 @@ export default function PlanGraph() {
 
         <aside className="pg-side card" aria-live="polite">
           {!node ? <p className="muted">Нажми на ноду, чтобы увидеть её требования, источник и поправить. Пунктир — решение о маршруте («зачем»), сплошная — требование игры.</p> : (
-            <NodePanel key={node.id} n={node} snap={snap} info={info} states={states} edits={ownerEdits(node.id)} req={reqOf(node.id)}
+            <NodePanel key={node.id} n={node} snap={snap} info={info} edits={ownerEdits(node.id)} req={reqOf(node.id)}
               opens={draft.graph.opens.filter(o => o.from === node.id)} ids={[...info.keys()].sort()} goalIds={Object.keys(draft.tree.nodes).sort()}
               api={{ put, drop, revert, select: setSel, why, stamp, setOverlay, title }} />
           )}
@@ -375,8 +335,7 @@ function NewGoal({ ids, title, onAdd }) {
 
 function Field({ label, children }) { return <label className="pg-f"><span>{label}</span>{children}</label>; }
 
-function NodePanel({ n, snap, info, states, edits, req, opens, ids, goalIds, api }) {
-  const s = states[n.id];
+function NodePanel({ n, snap, info, edits, req, opens, ids, goalIds, api }) {
   const isMs = n.kind === 'milestone';
   const metaKind = isMs ? 'milestones' : 'nodes';
   const meta = (patch, full) => api.put(metaKind, n.id, patch, isMs ? undefined : full);
@@ -385,8 +344,7 @@ function NodePanel({ n, snap, info, states, edits, req, opens, ids, goalIds, api
   const [newWhy, setNewWhy] = useState('');
   const needs = req?.needs || [];
   const setNeeds = list => (list.length ? api.put('requires', n.id, { needs: list }, { to: n.id, src: 'решение владельца', checked: null }) : api.drop('requires', n.id));
-  const doneMark = id => (states[id] ? (states[id].done ? '✓' : '✕') : '');
-  const link = id => <button className="pg-link" onClick={() => api.select(id)}>{doneMark(id)} {api.title(id)}</button>;
+  const link = id => <button className="pg-link" onClick={() => api.select(id)}>{api.title(id)}</button>;
 
   return (
     <div className="pg-card">
@@ -404,10 +362,6 @@ function NodePanel({ n, snap, info, states, edits, req, opens, ids, goalIds, api
       </p>
       <p className="muted small">Код: <code>{n.id}</code></p>
 
-      {s && <p className={`pg-state ${s.done ? 'ok' : s.ready ? 'go' : 'no'}`}>
-        {s.done ? '✓ Выполнено' : s.ready ? '▶ Можно делать сейчас' : '✕ Пока закрыто'}{s.need != null ? ` · есть ${s.have} из ${s.need}` : ''}
-        {!s.done && s.blockers.length > 0 && <span> · мешает: {s.blockers.map(b => <span key={b}>{link(b)} </span>)}</span>}
-      </p>}
 
       <h4>Нужно для этой ноды</h4>
       {!needs.length && <p className="muted small">Требований нет: это начало ветки.</p>}
