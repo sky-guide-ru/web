@@ -60,6 +60,7 @@ const LOAD = {
   hypixelkey: (() => import('./pages/HypixelKey.jsx')),
   surveys: (() => import('./pages/SurveyAdmin.jsx')),
   catalog: (() => import('./pages/CatalogAdmin.jsx')),
+  plangraph: (() => import('./pages/PlanGraph.jsx')),
   hypixelnews: (() => import('./pages/HypixelNewsAdmin.jsx')),
   'progress-survey': (() => import('./pages/ProgressSurvey.jsx')),
   chat: (() => import('./components/LiveAdvisor.jsx')),
@@ -68,7 +69,7 @@ const L = id => lazy(chunk(LOAD[id]));
 const Overview = L('overview'), Roadmap = L('roadmap'), Skills = L('skills'), Gear = L('gear'), Accessories = L('accessories'), Greenhouse = L('greenhouse'), Pets = L('pets'),
   Museum = L('museum'), Stash = L('stash'), Collections = L('collections'), Minions = L('minions'), Guides = L('guides'), Events = L('events'),
   Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot'), HypixelKey = L('hypixelkey'),
-  SurveyAdmin = L('surveys'), CatalogAdmin = L('catalog'), HypixelNewsAdmin = L('hypixelnews'), ProgressSurvey = L('progress-survey');
+  SurveyAdmin = L('surveys'), CatalogAdmin = L('catalog'), PlanGraph = L('plangraph'), HypixelNewsAdmin = L('hypixelnews'), ProgressSurvey = L('progress-survey');
 const ItemModal = lazy(chunk(() => LOAD.wiki().then(m => ({ default: m.ItemModal }))));
 const ChatDock = lazy(chunk(() => LOAD.chat().then(m => ({ default: m.ChatDock }))));
 // Остальные страницы — в простое браузера, чтобы переход по меню был мгновенным. При экономии трафика не грузим заранее
@@ -121,7 +122,12 @@ const PAGES = [
     { id: 'feedback', label: 'Отзывы', icon: 'writable_book', fb: '✉', C: FeedbackAdmin, free: true },
     { id: 'surveys', label: 'Опросы', icon: 'paper', fb: '📝', C: SurveyAdmin, free: true },
     { id: 'catalog', label: 'Справочник', icon: 'enchanted_book', fb: '📚', C: CatalogAdmin, free: true },
+    { id: 'plangraph', label: 'Ноды плана', icon: 'repeater', fb: '🕸', C: PlanGraph, free: true },
     { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', C: HypixelNewsAdmin, free: true },
+  ] : []),
+  // Право «Редактор графа» (роль на странице /account): только редактор нод «Что делать»
+  ...(me.planEditor && !me.admin && !me.guest ? [
+    { id: 'plangraph', label: 'Ноды плана', icon: 'repeater', fb: '🕸', C: PlanGraph, free: true },
   ] : []),
   // Право «Страница „Сервер“» (роль на странице /account): только страница «Сервер», без действий и без почты
   ...(me.serverView && !me.admin && !me.guest ? [
@@ -348,6 +354,17 @@ export default function App() {
     setRefreshMsg(r?.status === 'ok' ? 'Обновлено ✓' : r?.status === 'limited' ? 'Лимит Hypixel' : 'Не вышло');
     setTimeout(() => setRefreshMsg(null), 2500);
   };
+
+  // Редактор нод «Что делать» — отдельная страница на весь экран, без меню и подвала сайта
+  if (P.id === 'plangraph') {
+    return (
+      <AppCtx.Provider value={{ state, openItem, sub, reload }}>
+        <TooltipProvider>
+          <PageBoundary resetKey="plangraph"><Suspense fallback={<PageSkeleton />}><PlanGraph state={state} /></Suspense></PageBoundary>
+        </TooltipProvider>
+      </AppCtx.Provider>
+    );
+  }
 
   return (
     <AppCtx.Provider value={{ state, openItem, sub, reload }}>
