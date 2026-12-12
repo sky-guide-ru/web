@@ -1,4 +1,4 @@
-// «Что делать» на графе справочника: шаги «сейчас» и «следующие этапы» (что сделать сначала, чтобы открылось остальное).
+// «Что делать» на графе справочника: игрок выбирает направления, шаги показываются только по ним; отдельно — дополнительные занятия.
 import { useState } from 'react';
 import { Card, Empty, Badge } from '../components/ui.jsx';
 import { useApi, coins } from '../api.js';
@@ -21,12 +21,12 @@ export function Progress({ have, need, thin }) {
 
 
 // шаблонные фразы, которые ничего не говорят игроку: не показываем
-const BOILER = [/^Каждый уровень даёт статы/i, /ступень заменяется старшей/i, /^До \d+\s*—\s*[\d\s]+опыта/i, /Skill Average сейчас/i, /^линия .+ → /i];
+const BOILER = [/^следующий тир/i, /^следующая ступень/i, /следующий шаг после/i, /следующий (рубеж|уровень)/i, /^Каждый уровень даёт статы/i, /ступень заменяется старшей/i, /^До \d+\s*—\s*[\d\s]+опыта/i, /Skill Average сейчас/i, /^линия .+ → /i];
 const clean = t => (t && !BOILER.some(r => r.test(t)) ? t : null);
 // «Откроет: A, B (ещё нужно C)» → чипы; иначе одна строка текста
 function whyOf(s) {
   const w = s.why?.[0]?.why || '';
-  const m = /^Откроет(?: на [^:]+)?:\s*(.+)$/.exec(w);
+  const m = /^Откроет:\s*(.+)$/.exec(w); // «Откроет на Mining 12: …» остаётся строкой: чип читался бы как «на этом шаге»
   if (m) return { opens: m[1].split(/,\s(?![^()]*\))/).slice(0, 3), text: null };
   return { opens: [], text: clean(w) };
 }
@@ -84,70 +84,86 @@ export function Step({ s, first = false, stage }) {
   );
 }
 
-function Tile({ m }) {
-  const [open, setOpen] = useState(false);
-  const icon = m.icon || (m.id.startsWith('item:') ? m.id.slice(5) : null);
-  const w = whyOf(m);
+const FOCUS_KEY = 'sb-plan-focus';
+const readFocus = () => { try { const v = JSON.parse(localStorage.getItem(FOCUS_KEY) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 12) : []; } catch { return []; } };
+
+/** Плитка направления: игрок сам отмечает, чем хочет заняться; под названием — ближайший шаг этой ветки */
+function Direction({ d, on, toggle }) {
   return (
-    <li className={`rp-tile ${open ? 'open' : ''}`}>
-      <button className="rp-tile-btn" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <ItemIcon id={icon || 'BARRIER'} size={32} />
-        <span className="rp-tile-t"><span className="rp-branch">{BRANCH[m.branch] || m.branch}</span><b>{title(m.title)}</b></span>
-        <Progress have={m.have} need={m.need} thin />{m.left && m.need == null && <span className="rp-left">{m.left}</span>}
+    <li>
+      <button className={`rp-dir${on ? ' on' : ''}`} aria-pressed={on} onClick={() => toggle(d.id)}>
+        <ItemIcon id={d.icon || 'BARRIER'} size={32} />
+        <span className="rp-dir-t"><b>{BRANCH[d.id] || d.id}</b><span>{title(d.title)}</span></span>
+        {d.hint && <span className="rp-dir-hint">ближе всего</span>}
+        <Progress have={d.have} need={d.need} thin />
       </button>
-      {open && <div className="rp-tile-more">{w.text && <p>{w.text}</p>}{w.opens.length > 0 && <div className="rp-opens"><span className="rp-arrow">→ откроет</span>{w.opens.map(o => <span key={o} className="rp-chip">{o}</span>)}</div>}</div>}
     </li>
   );
 }
 
 export default function RoutePlan() {
   const [style, setStyle] = useState('auto');
-  const { data, loading, error } = useApi(`/plan-view?style=${style}`, [style], { keep: true });
+  const [focus, setFocus] = useState(readFocus);
+  const { data, loading, error } = useApi(`/plan-view?style=${style}&focus=${focus.join(',')}`, [style, focus.join(',')], { keep: true });
   const [setupOpen, setSetupOpen] = useState(false);
   if (!data && loading) return <Empty>Считаю маршрут…</Empty>;
   if (!data) return <Empty>{error ? 'Маршрут пока недоступен.' : 'Маршрут появится после загрузки профиля.'}</Empty>;
   const locked = !data.mode.market;
-  const setup = data.now.filter(isSetup), steps = data.now.filter(s => !isSetup(s));
   const stage = data.stage?.label;
+  const toggle = id => setFocus(f => { const n = f.includes(id) ? f.filter(x => x !== id) : [...f, id]; try { localStorage.setItem(FOCUS_KEY, JSON.stringify(n)); } catch { /* приватный режим */ } return n; });
+  const chosen = new Set(data.focus || []);
+  const steps = data.now || [];
   return (
     <div className="rp">
       <div className="rp-top">
-        <div><h2 className="rp-title">Что делать сейчас</h2><span className="muted small">{stage} · профиль: {data.mode.label}</span></div>
+        <div><h2 className="rp-title">Что делать</h2><span className="muted small">{stage} · профиль: {data.mode.label}</span></div>
         <div className="chips" role="group" aria-label="Стиль">
           {STYLES.map(([id, label]) => <button key={id} className={(locked ? 'farm' : style) === id ? 'chip active' : 'chip'} disabled={locked && id !== 'farm'} onClick={() => setStyle(id)}>{label}</button>)}
         </div>
       </div>
       {data.mode.note && <p className="muted small rp-note"><Rich text={data.mode.note} /></p>}
-      {setup.map(s => (
+      {(data.setup || []).map(s => (
         <div key={s.id} className="rp-strip">
           <span>⚙ {title(s.title)}: {clean(s.legacy?.why) ? <Rich text={(s.legacy.why || '').split('. ')[0]} /> : 'нужна настройка в игре'}</span>
           {hasHow(s) && <button className="rp-how-btn" onClick={() => setSetupOpen(o => !o)}>{setupOpen ? 'Свернуть' : 'Как'}</button>}
           {setupOpen && <HowBlock s={s} />}
         </div>
       ))}
-      {data.tips?.length > 0 && <div className="rp-tips">{data.tips.map(t => <span key={t.id} className="rp-tip"><ItemIcon id={t.icon} size={20} /><b>Совет: {t.title}</b> {t.text}{t.cost > 0 && <> · ~{coins(t.cost)}</>}{t.bits > 0 && <> · {t.bits} Bits</>}</span>)}</div>}
-      {steps[0] && <ol className="rp-list"><Step s={steps[0]} first stage={stage} /></ol>}
-      {steps.length > 1 && <><h3 className="rp-h">Дальше</h3><ol className="rp-list">{steps.slice(1, 3).map(s => <Step key={s.id} s={s} stage={stage} />)}</ol></>}
-      {(steps.length > 3 || data.more?.length > 0) && (
-        <>
-          <h3 className="rp-h">Другие направления</h3>
-          <ul className="rp-tiles">{[...steps.slice(3).map(s => ({ ...s })), ...(data.more || [])].map(m => <Tile key={m.id} m={m} />)}</ul>
-        </>
+      <section data-news="directions">
+        <h3 className="rp-h">Чем хочешь заняться?</h3>
+        <p className="muted small rp-sub">Отметь одно или несколько направлений: шаги ниже будут только по ним.</p>
+        <ul className="rp-dirs">
+          {data.directions.map(d => <Direction key={d.id} d={d} on={chosen.has(d.id)} toggle={toggle} />)}
+          {!locked && <li><a className="rp-dir link-tile" href="#/money"><ItemIcon id="GOLD_INGOT" size={32} /><span className="rp-dir-t"><b>Деньги</b><span>Способы заработка под твой профиль →</span></span></a></li>}
+        </ul>
+      </section>
+      {steps.length > 0 && (
+        <section data-news="steps">
+          <h3 className="rp-h">Твои шаги</h3>
+          {data.tips?.length > 0 && <div className="rp-tips">{data.tips.map(t => <span key={t.id} className="rp-tip"><ItemIcon id={t.icon} size={20} /><b>Совет: {t.title}</b> {t.text}{t.cost > 0 && <> · ~{coins(t.cost)}</>}{t.bits > 0 && <> · {t.bits} Bits</>}</span>)}</div>}
+          <ol className="rp-list">{steps.map((s, i) => <Step key={s.id} s={s} first={i === 0} stage={stage} />)}</ol>
+        </section>
       )}
-      {data.next.length > 0 && (
-        <details className="rp-later">
-          <summary>Что откроется дальше ({data.next.length})</summary>
-          <ul className="rp-next">
-            {data.next.map(g => (
-              <li key={g.blocker.id} className="rp-gate">
-                <div className="rp-gate-head"><ItemIcon id={g.blocker.icon || 'BARRIER'} size={32} /><b>{title(g.blocker.title)}</b><Progress have={g.blocker.have} need={g.blocker.need} />{g.blocker.ready && g.blocker.need == null && !g.blocker.power && !g.blocker.link && <Badge>можно сейчас</Badge>}</div>
-                {g.blocker.needs?.length > 0 && <p className="rp-line">нужно сначала: {g.blocker.needs.map(n => `${title(n.title)}${n.need != null ? ` (${n.have ?? 0}/${n.need})` : ''}`).join(', ')}</p>}
-                {g.blocker.link === 'money' && <p className="rp-line"><a className="link" href="#/money">Способы заработка →</a></p>}
-                <div className="rp-opens"><span className="rp-arrow">→ откроет</span>{g.unlocks.map(u => <span key={u.id} className="rp-chip">{title(u.title)}</span>)}</div>
+      {chosen.size > 0 && steps.length === 0 && <p className="muted">По выбранным направлениям посильных шагов сейчас нет. Причины ниже.</p>}
+      {data.skipped?.length > 0 && (
+        <section className="rp-skipped">
+          <h4>Пока не по силам</h4>
+          <ul>{data.skipped.map(x => <li key={x.id}><span className="rp-extra-ico sm"><ItemIcon id={x.icon || 'BARRIER'} size={20} /></span><span><b>{title(x.title)}</b>: {x.reason}</span></li>)}</ul>
+        </section>
+      )}
+      {data.extras?.length > 0 && (
+        <section data-news="extras">
+          <h3 className="rp-h">Дополнительные занятия</h3>
+          <p className="muted small rp-sub">Полезны при любом пути, можно делать между делом.</p>
+          <ul className="rp-extras">
+            {data.extras.map(x => (
+              <li key={x.id} className="rp-extra">
+                <span className="rp-extra-ico"><ItemIcon id={x.icon || 'BARRIER'} size={32} /></span>
+                <div><b>{title(x.title)}</b><p><Rich text={x.gives} /></p><Progress have={x.have} need={x.need} thin />{x.howto && <a className="link" href={`#/guides/howto/${x.howto}`}>Пошагово →</a>}</div>
               </li>
             ))}
           </ul>
-        </details>
+        </section>
       )}
     </div>
   );
