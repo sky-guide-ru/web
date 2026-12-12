@@ -1,0 +1,77 @@
+/* Редактор нод «Что делать»: холст слева направо, карточка ноды справа (на телефоне — под холстом). Цвета — токены сайта. */
+.db-page.pg-page { max-width: 1400px; }
+.pg-bar { display: grid; gap: 10px; }
+.pg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pg-in { min-height: 40px; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--card-b); background: var(--bg2); color: var(--text); font: inherit; font-size: 14px; flex: 1 1 180px; min-width: 0; }
+.pg-in.wide { flex: 2 1 280px; width: 100%; }
+.pg-in:focus-visible { outline: none; box-shadow: var(--ring); }
+.pg-save { border-color: color-mix(in srgb, var(--gold) 60%, var(--card-b)) !important; color: var(--gold) !important; }
+.pg-errors { margin: 0; padding: 8px 12px 8px 28px; border-radius: var(--r-md); background: rgba(255,125,107,.1); color: var(--red); font-size: 13px; }
+.pg-warn { margin: 0; color: var(--gold); font-size: 13px; }
+.pg-ok { margin: 0; color: var(--green); font-size: 13px; }
+
+.pg-main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; align-items: start; margin-top: 10px; }
+.pg-canvas { overflow: auto; max-height: 76vh; padding: 16px; background: var(--bg2); }
+.pg-stage { position: relative; }
+.pg-stage svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.pg-edge { fill: none; stroke: currentColor; stroke-width: 1.4; color: rgba(255,255,255,.28); }
+.pg-edge.open { stroke-dasharray: 5 4; color: rgba(255,255,255,.2); }
+.pg-edge.both { stroke-dasharray: none; color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.pg-edge.on { color: var(--gold); stroke-width: 2.2; }
+
+.pg-node { position: absolute; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--card-b); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.pg-node:hover { border-color: color-mix(in srgb, var(--gold) 45%, var(--card-b)); }
+.pg-node:focus-visible { outline: none; box-shadow: var(--ring); }
+.pg-node.sel { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.pg-node.near { opacity: .5; }
+.pg-node.mine { border-style: dashed; border-color: color-mix(in srgb, var(--gold) 70%, var(--card-b)); }
+.pg-node.m-ok { background: color-mix(in srgb, var(--green) 9%, var(--card)); }
+.pg-node.m-go { background: color-mix(in srgb, var(--gold) 10%, var(--card)); }
+.pg-ico { display: grid; place-items: center; width: 38px; height: 38px; color: var(--muted); }
+.pg-ico.big { width: 52px; height: 52px; }
+.pg-txt { display: grid; min-width: 0; line-height: 1.2; }
+.pg-txt b { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-txt i { font-style: normal; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-txt small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-flags { display: grid; gap: 2px; justify-items: end; font-size: 11px; color: var(--muted); }
+.pg-mark { font-weight: 700; font-size: 14px; }
+.pg-mark.ok { color: var(--green); } .pg-mark.go { color: var(--gold); } .pg-mark.no { color: var(--red); }
+.pg-own { color: var(--gold); } .pg-unv { color: var(--red); font-weight: 700; }
+
+.pg-side { padding: 14px; position: sticky; top: 8px; max-height: 80vh; overflow: auto; }
+.pg-card header { display: flex; gap: 10px; align-items: center; }
+.pg-card h3 { margin: 0; font: 600 16px var(--mc); }
+.pg-card h4 { margin: 16px 0 6px; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.pg-card p { margin: 6px 0; }
+.pg-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-state { padding: 8px 10px; border-radius: var(--r-md); font-size: 13px; background: rgba(255,255,255,.05); }
+.pg-state.ok { color: var(--green); } .pg-state.go { color: var(--gold); } .pg-state.no { color: var(--red); }
+.pg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pg-list li { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
+.pg-list li.col, .pg-add.col { display: grid; gap: 4px; justify-content: stretch; }
+.pg-add { display: flex; gap: 6px; margin-top: 8px; }
+.pg-add select, .pg-new select { flex: 1; min-width: 0; min-height: 36px; padding: 6px 8px; border-radius: var(--r-md); border: 1px solid var(--card-b); background: var(--bg2); color: var(--text); font: inherit; font-size: 13px; }
+.pg-link { background: none; border: 0; padding: 2px 0; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; text-decoration: underline dotted var(--muted); }
+.pg-link:hover { color: var(--gold); }
+.pg-x { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--card-b); background: transparent; color: var(--muted); cursor: pointer; }
+.pg-x:hover { color: var(--red); }
+.pg-f { display: grid; gap: 3px; margin: 6px 0; font-size: 12px; color: var(--muted); }
+.pg-f select { min-height: 36px; padding: 6px 8px; border-radius: var(--r-md); border: 1px solid var(--card-b); background: var(--bg2); color: var(--text); font: inherit; font-size: 13px; }
+.pg-links { display: flex; gap: 14px; font-size: 13px; }
+.pg-links a { color: var(--gold); }
+.pg-new { display: grid; gap: 8px; margin-top: 14px; }
+.pg-new h4 { margin: 0; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+
+.pg-preview, .pg-hist { margin-top: 10px; }
+.pg-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pg-preview ol { margin: 6px 0; padding-left: 20px; }
+.pg-preview li.chg { color: var(--gold); font-weight: 600; }
+.pg-hist ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.pg-hist li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+@media (max-width: 900px) {
+  .pg-main { grid-template-columns: minmax(0, 1fr); }
+  .pg-canvas { max-height: 56vh; padding: 10px; }
+  .pg-side { position: static; max-height: none; }
+  .pg-cols { grid-template-columns: 1fr; }
+}
