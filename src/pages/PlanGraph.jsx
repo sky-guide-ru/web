@@ -13,11 +13,11 @@ const post = (path, body, method = 'POST') => fetch(URL + path, { method, header
 const BRANCHES = { combat: 'Combat', dungeons: 'Dungeons', slayers: 'Slayers', kuudra: 'Kuudra', mining: 'Mining' };
 const STAGES = { novice: 'новичок', early: 'начало', mid: 'середина', late: 'поздняя', endgame: 'Endgame' };
 const KINDS = { state: 'уровень или победа', access: 'доступ', milestone: 'рубеж', unknown: 'нода' };
-const NW = 224, NH = 72, GX = 96, GY = 18;
+const NW = 224, NH = 84, GX = 20, GY = 64; // ноды в ряду — GX, между рядами — GY
 const needIds = n => (typeof n === 'string' ? [n] : n.any);
 const when = t => new Date(t).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-/** Слои по длинному пути слева направо; ноды в слое — по ветке и id */
+/** Дерево сверху вниз: ряд = самый длинный путь от начала; в ряду ноды стоят под своими «родителями», чтобы ветки расходились видимо */
 function layout(nodes, edges) {
   const ids = nodes.map(n => n.id);
   const into = new Map(ids.map(i => [i, []]));
@@ -33,20 +33,22 @@ function layout(nodes, edges) {
     return v;
   };
   ids.forEach(i => d(i));
-  const layers = new Map();
-  for (const n of nodes) { const l = depth.get(n.id); (layers.get(l) || layers.set(l, []).get(l)).push(n); }
+  const rows = new Map();
+  for (const n of nodes) { const l = depth.get(n.id); (rows.get(l) || rows.set(l, []).get(l)).push(n); }
   const pos = new Map();
-  let height = 0;
-  // слой за слоем: ноды ставим ближе к тем, от кого они зависят (меньше пересечений), первый слой — по ветке и id
-  for (const l of [...layers.keys()].sort((a, b) => a - b)) {
-    const list = layers.get(l);
-    const bary = n => { const ys = (into.get(n.id) || []).map(p => pos.get(p)?.y).filter(y => y != null); return ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : null; };
+  const STEP = NW + GX;
+  for (const l of [...rows.keys()].sort((a, b) => a - b)) {
+    const list = rows.get(l);
+    const bary = n => { const xs = (into.get(n.id) || []).map(p => pos.get(p)?.x).filter(x => x != null); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; };
     list.sort((a, b) => (bary(a) ?? 1e9) - (bary(b) ?? 1e9) || (a.branch || '').localeCompare(b.branch || '') || a.id.localeCompare(b.id));
-    let y = 0;
-    list.forEach(n => { const want = bary(n); y = Math.max(y, want != null ? want : 0); pos.set(n.id, { x: l * (NW + GX), y }); y += NH + GY; });
-    height = Math.max(height, y);
+    let x = 0;
+    list.forEach(n => { const want = bary(n); x = Math.max(x, want != null ? want : 0); pos.set(n.id, { x, y: l * (NH + GY) }); x += STEP; });
   }
-  return { pos, width: (Math.max(0, ...layers.keys()) + 1) * (NW + GX) - GX, height };
+  const minX = Math.min(0, ...[...pos.values()].map(p => p.x));
+  for (const p of pos.values()) p.x -= minX;
+  const maxX = Math.max(0, ...[...pos.values()].map(p => p.x));
+  const maxY = Math.max(0, ...[...pos.values()].map(p => p.y));
+  return { pos, width: maxX + NW, height: maxY + NH };
 }
 
 const keyOf = (kind, v) => (kind === 'opens' ? `${v.from}>${v.to}` : kind === 'requires' ? v.to : v.id);
@@ -70,6 +72,8 @@ export default function PlanGraph() {
   const [msg, setMsg] = useState(null);
   const [preview, setPreview] = useState(null);
   const [hist, setHist] = useState(null);
+  const [zoom, setZoom] = useState(0.8); // null — вписать по ширине
+  const [boxW, setBoxW] = useState(0);
 
   const load = useCallback(() => fetch(URL, { cache: 'no-store' })
     .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status === 403 ? 'Раздел только для владельца сайта' : `Ошибка ${r.status}`))))
@@ -109,18 +113,27 @@ export default function PlanGraph() {
     return [...m.values()].filter(e => info.has(e.from) && info.has(e.to));
   }, [draft, info]);
 
-  // что показывать: ветка + соседи (соседей приглушаем)
+  // Уровни и накопления («Combat 15», «Catacombs 24») — условия, а не цели: по умолчанию они не ноды, а галочки в карточке цели.
+  // Скрываем ноды-состояния, у которых нет входящих связей (чистые условия); цели и рубежи остаются деревом.
+  const [levelsAsNodes, setLevelsAsNodes] = useState(false);
   const view = useMemo(() => {
     if (!draft) return null;
+    const hasIn = new Set(edges.map(e => e.to));
+    const hidden = levelsAsNodes ? new Set() : new Set(draft.nodes.filter(n => n.kind === 'state' && !hasIn.has(n.id)).map(n => n.id));
+    const nodes = draft.nodes.filter(n => !hidden.has(n.id));
+    const es0 = edges.filter(e => !hidden.has(e.from) && !hidden.has(e.to));
+    const chips = new Map();
+    for (const r of draft.graph.requires) for (const x of r.needs) needIds(x).forEach(id => { if (hidden.has(id)) (chips.get(r.to) || chips.set(r.to, []).get(r.to)).push(id); });
     const inBranch = n => !branch || n.branch === branch;
     const hit = n => !q.trim() || `${n.id} ${n.title.ru} ${n.title.en}`.toLowerCase().includes(q.trim().toLowerCase());
-    const core = new Set(draft.nodes.filter(n => inBranch(n) && hit(n)).map(n => n.id));
+    const core = new Set(nodes.filter(n => inBranch(n) && hit(n)).map(n => n.id));
     const near = new Set();
-    if (branch || q.trim()) for (const e of edges) { if (core.has(e.from) && !core.has(e.to)) near.add(e.to); if (core.has(e.to) && !core.has(e.from)) near.add(e.from); }
-    const shown = draft.nodes.filter(n => core.has(n.id) || near.has(n.id));
-    const es = edges.filter(e => shown.some(n => n.id === e.from) && shown.some(n => n.id === e.to));
-    return { shown, near, edges: es, ...layout(shown, es) };
-  }, [draft, edges, branch, q]);
+    if (branch || q.trim()) for (const e of es0) { if (core.has(e.from) && !core.has(e.to)) near.add(e.to); if (core.has(e.to) && !core.has(e.from)) near.add(e.from); }
+    const shown = nodes.filter(n => core.has(n.id) || near.has(n.id));
+    const ids = new Set(shown.map(n => n.id));
+    const es = es0.filter(e => ids.has(e.from) && ids.has(e.to));
+    return { shown, near, edges: es, chips, hidden, ...layout(shown, es) };
+  }, [draft, edges, branch, q, levelsAsNodes]);
 
   // ---- правки слоя ----
   const why = reason.trim();
@@ -149,6 +162,14 @@ export default function PlanGraph() {
 
   const node = sel && info.get(sel);
   const canvasRef = useRef(null);
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return undefined;
+    const f = () => setBoxW(el.clientWidth - 24);
+    f();
+    const ro = new ResizeObserver(f); ro.observe(el);
+    return () => ro.disconnect();
+  }, [snap && 1]);
   useEffect(() => {
     const el = canvasRef.current?.querySelector('.pg-node.sel');
     if (el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
@@ -184,6 +205,9 @@ export default function PlanGraph() {
   if (err) return <div className="card warn-card">{err}</div>;
   if (!snap || !draft || !view) return <div className="muted small"><div className="spinner" /> Читаю граф…</div>;
 
+  const fit = Math.max(0.2, Math.min(1, boxW / view.width || 1));
+  const z = zoom ?? fit;
+  const empty = Object.entries(BRANCHES).filter(([k]) => !draft.nodes.some(n => n.branch === k)).map(([, v]) => v);
   const title = id => info.get(id)?.title.ru || id;
   const mark = id => { const s = states[id]; return !s ? null : s.done ? 'ok' : s.ready ? 'go' : 'no'; };
   const ownerEdits = id => overlay.filter(e => touches(e, id));
@@ -200,6 +224,12 @@ export default function PlanGraph() {
           </select>
           <input className="pg-in" value={q} onChange={e => setQ(e.target.value)} placeholder="Найти ноду" aria-label="Поиск ноды" />
           <input className="pg-in" value={player} onChange={e => setPlayer(e.target.value)} placeholder="Профиль для ✓/✕ (пусто — свой)" aria-label="Профиль" />
+          <label className="pg-tg"><input type="checkbox" checked={levelsAsNodes} onChange={e => setLevelsAsNodes(e.target.checked)} /> Уровни отдельными нодами</label>
+          <span className="pg-zoom" role="group" aria-label="Масштаб">
+            <button onClick={() => setZoom(Math.max(0.3, +(z - 0.15).toFixed(2)))} aria-label="Меньше">−</button>
+            <button onClick={() => setZoom(null)} title="Вписать всё дерево в окно">Вписать</button>
+            <button onClick={() => setZoom(Math.min(1.5, +(z + 0.15).toFixed(2)))} aria-label="Больше">+</button>
+          </span>
           <span className="muted small">{who ? `✓/✕ по профилю ${who}` : ''}</span>
         </div>
         <div className="pg-row">
@@ -213,6 +243,7 @@ export default function PlanGraph() {
         {errors.length > 0 && <ul className="pg-errors" role="alert">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>}
         {lacks > 0 && !errors.length && <p className="pg-warn">У {lacks} правок нет причины: впиши её в поле «Причина правок», она подставится в новые правки. Для прежних открой их в карточке ноды.</p>}
         {msg && <p className={msg.ok ? 'pg-ok' : 'pg-warn'}>{msg.text}</p>}
+        {empty.length > 0 && <p className="muted small">Ветки {empty.join(', ')} в графе ещё не заполнены: их ноды появятся, когда граф дополнят. Сейчас в нём только боевые ветки.</p>}
         {snap.unverified.length > 0 && <p className="muted small">Факты без даты сверки с вики: {snap.unverified.map(u => title(u.to)).join(', ')}.</p>}
       </section>
 
@@ -251,14 +282,15 @@ export default function PlanGraph() {
 
       <div className="pg-main">
         <div className="pg-canvas card" ref={canvasRef} role="region" aria-label="Холст нод">
-          <div className="pg-stage" style={{ width: view.width, height: Math.max(view.height, 120) }}>
+          <div className="pg-fit" style={{ width: view.width * z, height: Math.max(view.height, 120) * z }}>
+          <div className="pg-stage" style={{ width: view.width, height: Math.max(view.height, 120), transform: `scale(${z})` }}>
             <svg width={view.width} height={Math.max(view.height, 120)} aria-hidden="true">
               <defs><marker id="pg-arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor" /></marker></defs>
               {view.edges.map(e => {
                 const a = view.pos.get(e.from), b = view.pos.get(e.to);
-                const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, dx = Math.max(30, (x2 - x1) / 2);
+                const x1 = a.x + NW / 2, y1 = a.y + NH, x2 = b.x + NW / 2, y2 = b.y, dy = Math.max(24, (y2 - y1) / 2);
                 const on = sel && (e.from === sel || e.to === sel);
-                return <path key={`${e.from}>${e.to}`} d={`M${x1} ${y1}C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`} markerEnd="url(#pg-arr)"
+                return <path key={`${e.from}>${e.to}`} d={`M${x1} ${y1}C${x1} ${y1 + dy} ${x2} ${y2 - dy} ${x2} ${y2}`} markerEnd="url(#pg-arr)"
                   className={`pg-edge ${e.need ? 'need' : 'open'} ${e.need && e.open ? 'both' : ''} ${on ? 'on' : ''}`} />;
               })}
             </svg>
@@ -266,13 +298,14 @@ export default function PlanGraph() {
               const p = view.pos.get(n.id), m = mark(n.id), s = states[n.id];
               const mine = ownerEdits(n.id).length > 0;
               return (
-                <button key={n.id} className={`pg-node ${sel === n.id ? 'sel' : ''} ${view.near.has(n.id) ? 'near' : ''} ${mine ? 'mine' : ''} m-${m || 'none'}`}
+                <button key={n.id} data-branch={n.branch} className={`pg-node ${sel === n.id ? 'sel' : ''} ${view.near.has(n.id) ? 'near' : ''} ${mine ? 'mine' : ''} m-${m || 'none'}`}
                   style={{ left: p.x, top: p.y, width: NW, height: NH }} onClick={() => setSel(n.id)} title={n.id}>
                   <span className="pg-ico">{n.icon ? <ItemIcon id={n.icon} size={34} /> : '◆'}</span>
                   <span className="pg-txt">
                     <b>{n.title.ru}</b>
                     <i>{n.title.en}</i>
-                    <small>{KINDS[n.kind] || n.kind}{n.stage ? ` · ${STAGES[n.stage] || n.stage}` : ''}{n.branch ? ` · ${BRANCHES[n.branch] || n.branch}` : ''}</small>
+                    <small>{[BRANCHES[n.branch] || n.branch, STAGES[n.stage] || n.stage, n.kind === 'milestone' ? 'рубеж' : n.kind === 'access' ? 'доступ' : null].filter(Boolean).join(' · ')}</small>
+                    {view.chips.get(n.id) && <em className="pg-chips">{view.chips.get(n.id).map(c => <span key={c} className={states[c] ? (states[c].done ? 'ok' : 'no') : ''}>{states[c] ? (states[c].done ? '✓' : '✕') : ''} {info.get(c)?.title.ru}</span>)}</em>}
                   </span>
                   <span className="pg-flags">
                     {m && <span className={`pg-mark ${m}`} title={m === 'ok' ? 'Выполнено' : m === 'go' ? 'Можно делать сейчас' : 'Пока закрыто'}>{m === 'ok' ? '✓' : m === 'go' ? '▶' : '✕'}</span>}
@@ -283,6 +316,7 @@ export default function PlanGraph() {
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
 

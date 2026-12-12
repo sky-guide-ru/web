@@ -12,7 +12,9 @@
 
 .pg-main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; align-items: start; margin-top: 10px; }
 .pg-canvas { overflow: auto; max-height: 76vh; padding: 16px; background: var(--bg2); }
-.pg-stage { position: relative; }
+.pg-fit { position: relative; margin: 0 auto; }
+.pg-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.pg-zoom { display: inline-flex; gap: 4px; }
 .pg-stage svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 .pg-edge { fill: none; stroke: currentColor; stroke-width: 1.4; color: rgba(255,255,255,.28); }
 .pg-edge.open { stroke-dasharray: 5 4; color: rgba(255,255,255,.2); }
@@ -101,3 +103,15 @@
 .pgx-shell .pg-canvas { height: calc(100vh - 150px); min-height: 360px; padding: 10px; }
 .pgx-shell .pg-side { max-height: calc(100vh - 150px); top: 0; }
 @media (max-width: 900px) { .pgx-shell .pg-canvas { height: 60vh; } }
+
+/* цвет ветки на ноде: расхождение веток видно сразу */
+.pg-node { border-top: 3px solid var(--bc, var(--card-b)); }
+.pg-node[data-branch=combat] { --bc: #e8a23b; }
+.pg-node[data-branch=dungeons] { --bc: #b07cf0; }
+.pg-node[data-branch=slayers] { --bc: #ef6b6b; }
+.pg-node[data-branch=kuudra] { --bc: #ff8a3d; }
+.pg-node[data-branch=mining] { --bc: #5ec4f0; }
+
+.pg-chips { display: flex; gap: 6px; font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.pg-chips .ok { color: var(--green); } .pg-chips .no { color: var(--red); }
+.pg-tg { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
