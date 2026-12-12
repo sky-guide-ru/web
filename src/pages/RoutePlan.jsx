@@ -8,7 +8,7 @@ import { useApp } from '../App.jsx';
 import { Rich } from '../guides/Rich.jsx';
 import './RoutePlan.css';
 
-const BRANCH = { combat: 'Combat', mining: 'Mining', farming: 'Farming', foraging: 'Foraging', fishing: 'Fishing', dungeons: 'Dungeons', slayers: 'Slayers', kuudra: 'Kuudra', dragons: 'Dragons', accessories: 'Accessories', rift: 'Rift', taming: 'Taming' };
+const BRANCH = { combat: 'Combat', mining: 'Mining', farming: 'Farming', foraging: 'Foraging', fishing: 'Fishing', dungeons: 'Dungeons', slayers: 'Slayers', kuudra: 'Kuudra', dragons: 'Dragons', accessories: 'Accessories', rift: 'Rift', taming: 'Taming', alchemy: 'Alchemy', enchanting: 'Enchanting', carpentry: 'Carpentry', hunting: 'Hunting', pets: 'Питомцы', bestiary: 'Bestiary', misc: 'Прочее', minions: 'Minions', museum: 'Museum', market: 'Деньги', essence: 'Essence' };
 const STYLES = [['auto', 'Авто'], ['buy', 'Покупать'], ['farm', 'Фармить сам']];
 const HOW = { buy: 'купить', farm: 'добыть самому', 'farm-or-buy': 'добыть или купить' };
 const title = t => t?.ru || t?.en || '';
@@ -72,6 +72,18 @@ export default function RoutePlan() {
         </div>
         <ol className="rp-list">{data.now.map((s, i) => <Step key={s.id} s={s} first={i === 0} />)}</ol>
       </Card>
+      {data.more?.length > 0 && (
+        <Card className="span-12" title="Другие направления" right={<span className="muted small">ближайший шаг каждой ветки — можно взять параллельно</span>}>
+          <ul className="rp-next">
+            {data.more.map(m => (
+              <li key={m.id} className="rp-gate">
+                <div className="rp-gate-head"><ItemIcon id={m.icon || 'BARRIER'} size={28} /><span className="rp-branch">{BRANCH[m.branch] || m.branch}</span><b>{title(m.title)}</b><Progress have={m.have} need={m.need} /></div>
+                {m.why?.[0]?.why && <p className="rp-why small muted"><Rich text={m.why[0].why} /></p>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {data.next.length > 0 && (
         <Card className="span-12" title="Следующие этапы" right={<span className="muted small">сделай шаг слева — откроется то, что справа</span>}>
           <ul className="rp-next">
