@@ -107,12 +107,3 @@
 /* блок под мутацией */
 .gh-soil-d { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; border: 1px solid rgba(255, 255, 255, .25); }
 .gh-soil-t { display: block; font-style: normal; font-size: 10px; color: var(--muted, #9a9a9a); font-weight: 400; }
-
-/* песочница */
-.gh-c.young { opacity: .75; }
-.gh-c.wild { border-color: #6fdc8c; box-shadow: 0 0 0 1px rgba(111, 220, 140, .5); }
-.gh-age { position: absolute; right: 1px; bottom: 0; font-size: 9px; line-height: 1; font-style: normal; padding: 1px 2px; border-radius: 3px; background: rgba(0, 0, 0, .7); color: #fff; }
-.gh-range { flex: 1; min-width: 0; accent-color: var(--gold); }
-.gh-check { display: inline-flex; align-items: center; gap: 6px; }
-.gh-chip.ev-spawn { border-color: rgba(111, 220, 140, .5); }
-.gh-chip.ev-decay, .gh-chip.ev-gone { border-color: rgba(255, 138, 122, .5); }
