@@ -4,7 +4,6 @@ import { Card, Progress, Badge, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { useApp } from '../App.jsx';
 import { Rich } from './Rich.jsx';
-import { BranchPlan, useBranchPlan } from './BranchPlan.jsx';
 import { DrillCard } from './DrillUpgrades.jsx';
 import { TreeView } from './Tree.jsx';
 import { MiningEventsLive } from './MiningEvents.jsx';
@@ -56,9 +55,7 @@ export const GuideListCtx = createContext([]);
  */
 export function NextSteps({ guide, next = guide?.next }) {
   const list = useContext(GuideListCtx);
-  const bp = useBranchPlan(guide?.id);
   if (guide?.status === 'done') return <DoneCard guide={guide} list={list} />;
-  if (bp) return <BranchPlan data={bp} />;
   if (!next?.length) return null;
   return (
     <Card title={guide?.almost ? 'Почти готово — осталось' : 'Что делать дальше'} className={`guide-next ${guide?.almost ? 'almost' : ''}`}>

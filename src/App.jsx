@@ -31,6 +31,7 @@ import { ElectionPopup } from './components/Election.jsx';
 import { useXmas } from './snow.js';
 import { LangSwitch } from './components/LangSwitch.jsx';
 import { DiscordButton } from './components/Discord.jsx';
+import OwnerHub, { OWNER_SECTIONS, canSee, Crumb } from './components/OwnerHub.jsx';
 
 // Страницы грузятся отдельными кусками, когда их открывают (раньше весь сайт — один файл 626 КБ).
 // На телефоне первым приходит только каркас и открытая страница; остальные подтягиваются в простое (prefetchPages).
@@ -60,7 +61,6 @@ const LOAD = {
   hypixelkey: (() => import('./pages/HypixelKey.jsx')),
   surveys: (() => import('./pages/SurveyAdmin.jsx')),
   catalog: (() => import('./pages/CatalogAdmin.jsx')),
-  plangraph: (() => import('./pages/PlanGraph.jsx')),
   hypixelnews: (() => import('./pages/HypixelNewsAdmin.jsx')),
   'progress-survey': (() => import('./pages/ProgressSurvey.jsx')),
   chat: (() => import('./components/LiveAdvisor.jsx')),
@@ -69,7 +69,7 @@ const L = id => lazy(chunk(LOAD[id]));
 const Overview = L('overview'), Roadmap = L('roadmap'), Skills = L('skills'), Gear = L('gear'), Accessories = L('accessories'), Greenhouse = L('greenhouse'), Pets = L('pets'),
   Museum = L('museum'), Stash = L('stash'), Collections = L('collections'), Minions = L('minions'), Guides = L('guides'), Events = L('events'),
   Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot'), HypixelKey = L('hypixelkey'),
-  SurveyAdmin = L('surveys'), CatalogAdmin = L('catalog'), PlanGraph = L('plangraph'), HypixelNewsAdmin = L('hypixelnews'), ProgressSurvey = L('progress-survey');
+  SurveyAdmin = L('surveys'), CatalogAdmin = L('catalog'), HypixelNewsAdmin = L('hypixelnews'), ProgressSurvey = L('progress-survey');
 const ItemModal = lazy(chunk(() => LOAD.wiki().then(m => ({ default: m.ItemModal }))));
 const ChatDock = lazy(chunk(() => LOAD.chat().then(m => ({ default: m.ChatDock }))));
 // Остальные страницы — в простое браузера, чтобы переход по меню был мгновенным. При экономии трафика не грузим заранее
@@ -114,26 +114,24 @@ const PAGES = [
   { id: 'market', label: 'Рынок', icon: 'emerald', fb: '💎', C: Market },
   { id: 'wiki', label: 'Вики', icon: 'book', fb: '📖', C: Wiki },
   { id: 'news', label: 'Новости', icon: 'bell', fb: '🔔', C: News, free: true },
-  // Панель сервера — только владельцу (гостю и друзьям пункта нет)
-  ...(me.admin && !me.guest ? [
-    { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: Status, free: true },
-    { id: 'discordbot', label: 'Discord-бот', icon: 'name_tag', fb: '🤖', C: DiscordBot, free: true },
-    { id: 'hypixelkey', label: 'Ключ Hypixel', icon: 'tripwire_hook', fb: '🔑', C: HypixelKey, free: true },
-    { id: 'feedback', label: 'Отзывы', icon: 'writable_book', fb: '✉', C: FeedbackAdmin, free: true },
-    { id: 'surveys', label: 'Опросы', icon: 'paper', fb: '📝', C: SurveyAdmin, free: true },
-    { id: 'catalog', label: 'Справочник', icon: 'enchanted_book', fb: '📚', C: CatalogAdmin, free: true },
-    { id: 'plangraph', label: 'Ноды плана', icon: 'repeater', fb: '🕸', C: PlanGraph, free: true },
-    { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', C: HypixelNewsAdmin, free: true },
-  ] : []),
-  // Право «Редактор графа» (роль на странице /account): только редактор нод «Что делать»
-  ...(me.planEditor && !me.admin && !me.guest ? [
-    { id: 'plangraph', label: 'Ноды плана', icon: 'repeater', fb: '🕸', C: PlanGraph, free: true },
-  ] : []),
-  // Право «Страница „Сервер“» (роль на странице /account): только страница «Сервер», без действий и без почты
-  ...(me.serverView && !me.admin && !me.guest ? [
-    { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: Status, free: true },
+  // Разделы владельца: в меню один пункт «Сервер», остальные — плитками на нём (OWNER_SECTIONS). Видит владелец,
+  // друг с правом «Сервер: смотреть» и тот, кому роль на /account открыла хоть один раздел
+  ...(!me.guest && (me.admin || me.serverView || OWNER_SECTIONS.some(canSee)) ? [
+    { id: 'status', label: 'Сервер', icon: 'redstone', fb: '🖥', C: ServerHome, free: true },
   ] : []),
 ];
+
+// Страница «Сервер»: состояние сервера (если открыто) и плитки разделов сразу под заголовком
+function ServerHome() {
+  if (me.admin || me.serverView) return <Status><OwnerHub /></Status>;
+  return <div className="grid status-page"><OwnerHub /></div>;
+}
+// Разделы владельца без пунктов в меню: открываются с плиток «Сервера», в меню подсвечен «Сервер»
+const SECTION_C = { hypixelkey: HypixelKey, discordbot: DiscordBot, feedback: FeedbackAdmin, surveys: SurveyAdmin, catalog: CatalogAdmin, hypixelnews: HypixelNewsAdmin };
+const SECTION_PAGES = OWNER_SECTIONS.filter(canSee).map(sec => {
+  const C = SECTION_C[sec.id];
+  return { id: sec.id, label: sec.label, icon: sec.icon, fb: sec.fb, free: true, parent: 'status', C: props => <><Crumb label={sec.label} /><C {...props} /></> };
+});
 
 // Страницы по ссылке, без пункта в меню: опрос «Этапы прогресса» (/#/progress-survey)
 const LINK_PAGES = [
@@ -328,7 +326,7 @@ export default function App() {
   }, []);
   const newsUnread = useNewsUnread(); // число непрочитанных новостей: на кнопке «Новости» и в заголовке вкладки
   const [refreshing, setRefreshing] = useState(false);
-  const P = PAGES.find(p => p.id === page) || LINK_PAGES.find(p => p.id === page) || PAGES[0];
+  const P = PAGES.find(p => p.id === page) || SECTION_PAGES.find(p => p.id === page) || LINK_PAGES.find(p => p.id === page) || PAGES[0];
   const landing = me.guest && !view && !GUEST_FREE.has(P.id); // гость ещё не ввёл ник
   // Заголовок вкладки браузера: видно, что открыто, в истории и среди вкладок
   useEffect(() => { document.title = `${newsUnread ? `(${newsUnread}) ` : ''}${P.label} · Sky Guide`; }, [P.label, newsUnread]);
@@ -355,17 +353,6 @@ export default function App() {
     setTimeout(() => setRefreshMsg(null), 2500);
   };
 
-  // Редактор нод «Что делать» — отдельная страница на весь экран, без меню и подвала сайта
-  if (P.id === 'plangraph') {
-    return (
-      <AppCtx.Provider value={{ state, openItem, sub, reload }}>
-        <TooltipProvider>
-          <PageBoundary resetKey="plangraph"><Suspense fallback={<PageSkeleton />}><PlanGraph state={state} /></Suspense></PageBoundary>
-        </TooltipProvider>
-      </AppCtx.Provider>
-    );
-  }
-
   return (
     <AppCtx.Provider value={{ state, openItem, sub, reload }}>
       <TooltipProvider>
@@ -380,7 +367,7 @@ export default function App() {
             </div>
             <nav>
               {PAGES.map(p => (
-                <a key={p.id} href={`#/${p.id}`} className={p.id === P.id ? 'active' : ''} onPointerEnter={() => LOAD[p.id]?.().catch(() => {})} onTouchStart={() => LOAD[p.id]?.().catch(() => {})}>
+                <a key={p.id} href={`#/${p.id}`} className={p.id === (P.parent || P.id) ? 'active' : ''} onPointerEnter={() => LOAD[p.id]?.().catch(() => {})} onTouchStart={() => LOAD[p.id]?.().catch(() => {})}>
                   <span className="nav-ico" data-fb={p.fb}><img src={`/api/texture/${p.icon}`} alt="" /></span>{p.label}
                   {p.id === 'news' && <NewsBadge n={newsUnread} />}
                 </a>
@@ -449,7 +436,7 @@ export default function App() {
             <SiteFooter />
           </main>
         </div>
-        <BottomNav pages={PAGES} current={P.id} badges={{ news: newsUnread }} prefetch={id => LOAD[id]?.().catch(() => {})}>
+        <BottomNav pages={PAGES} current={P.parent || P.id} badges={{ news: newsUnread }} prefetch={id => LOAD[id]?.().catch(() => {})}>
           <Account />
           <div className="more-actions"><DonateButton className="small" /><FeedbackButton /></div>
           <LiteToggle />

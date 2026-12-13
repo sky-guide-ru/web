@@ -333,8 +333,8 @@ export default function Roadmap({ state, sub }) {
   const a = state.analysis;
   return (
     <div className="grid">
-      <Card className="span-12" title="Персональный план прогрессии" right={<Tabs value={view} onChange={setView} tabs={[{ id: 'route', label: 'Маршрут' }, { id: 'steps', label: 'Шаги' }, { id: 'map', label: 'Карта прогрессии' }, { id: 'plan', label: state.member?.mode?.market === false ? 'План добычи' : 'План покупок' }]} />}>
-        {a?.summary?.headline && <div className="plan-summary"><Ico name="target" size={18} className="plan-summary-ico" /><span><Rich text={a.summary.headline} />{a.summary.quickWins ? ` · быстрых побед: ${a.summary.quickWins}` : ''}</span></div>}
+      <Card className="span-12" title="Персональный план прогрессии" right={<Tabs value={view} onChange={setView} tabs={[{ id: 'route', label: 'Путь' }, { id: 'steps', label: 'Шаги' }, { id: 'map', label: 'Карта прогрессии' }, { id: 'plan', label: state.member?.mode?.market === false ? 'План добычи' : 'План покупок' }]} />}>
+        {view !== 'route' && a?.summary?.headline && <div className="plan-summary"><Ico name="target" size={18} className="plan-summary-ico" /><span><Rich text={a.summary.headline} />{a.summary.quickWins ? ` · быстрых побед: ${a.summary.quickWins}` : ''}</span></div>}
         {view === 'map' && <><PartStatus part={mapPart} />{(map || !state.parts?.map) && <ProgressMap map={map} goStep={goStep} />}</>}
         {view === 'plan' && <PurchasePlan state={state} onStep={goStep} />}
         {view === 'steps' && <div className="chips">

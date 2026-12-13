@@ -11,6 +11,9 @@ import { readLocal, saveLocal } from './storage.js';
 export { readLocal, saveLocal };
 
 // ---------- Кто вошёл ----------
+const LEGACY = { 'server.view': ['server.status', 'server.visits', 'server.errors'], 'plan.edit': ['plan.view', 'plan.edit'] };
+// Хоть одно из них открывает страницу «Сервер»
+const SERVER_VIEW = ['server.status', 'server.visits', 'server.errors', 'server.hypixel'];
 // Сервер кладёт ник в читаемую cookie sb_me при загрузке страницы (вход — по нику и паролю сайта).
 // Без неё (старый сервер, dev-режим) считаем, что это владелец.
 function readMe() {
@@ -20,15 +23,19 @@ function readMe() {
     const j = JSON.parse(decodeURIComponent(raw.slice(6)));
     if (j?.g) return { guest: true, name: null, role: 'guest', admin: false, profile: '' }; // гость без входа: смотрит профили по нику
     if (!j?.n) return null;
-    // x — права из ролей, которые владелец выдал на странице /account. Старая cookie без x: права по прежней роли
-    const admin = j.r === 'admin', x = Array.isArray(j.x) ? j.x : j.r === 'viewer' ? ['server.view'] : j.r === 'friend' ? ['advisor.use'] : [];
-    return { name: j.n, role: j.r, admin, viewer: !admin && x.includes('server.view') && !x.includes('advisor.use'), serverView: admin || x.includes('server.view'),
-      planEditor: admin || x.includes('plan.edit'), advisor: admin || (!j.d && x.includes('advisor.use')), profile: j.p || '', uuid: j.u || null, publicAccount: !!j.d, local: !!j.l };
+    // x — права из ролей, которые владелец выдал на странице /account. Старая cookie без x: права по прежней роли.
+    // Прежние общие права (server.view, plan.edit без plan.view) раскладываем так же, как сервер (api src/roles.js LEGACY)
+    const admin = j.r === 'admin', given = Array.isArray(j.x) ? j.x : j.r === 'viewer' ? ['server.view'] : j.r === 'friend' ? ['advisor.use'] : [];
+    const x = [...new Set(given.flatMap(p => LEGACY[p] || [p]))];
+    return { name: j.n, role: j.r, admin, viewer: !admin && SERVER_VIEW.some(p => x.includes(p)) && !x.includes('advisor.use'), serverView: admin || SERVER_VIEW.some(p => x.includes(p)),
+      planEditor: admin || x.includes('plan.edit'), perms: x, advisor: admin || (!j.d && x.includes('advisor.use')), profile: j.p || '', uuid: j.u || null, publicAccount: !!j.d, local: !!j.l };
   } catch { return null; }
 }
 // Без cookie считаем владельцем только на самом ПК (dev-режим); где угодно ещё — гость с пустыми данными
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 export const me = readMe() || (LOCAL ? { name: null, role: 'admin', admin: true, profile: '' } : { guest: true, name: null, role: 'guest', admin: false, profile: '' });
+/** Есть ли право (роль на странице /account): у владельца есть всё, у гостя — ничего */
+export const can = p => !me.guest && (!!me.admin || (me.perms || []).includes(p));
 
 // Вход на сайт пока только для своих (владелец и его друзья): гостям кнопку «Войти» не показываем.
 // Кто уже входил в этом браузере, видит её и после выхода; остальные входят по прямому адресу /login.

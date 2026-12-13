@@ -14,7 +14,7 @@ const GROUPS = [
   { title: 'Мой профиль', ids: ['skills', 'gear', 'accessories', 'pets', 'museum', 'stash', 'collections', 'minions', 'greenhouse'] },
   { title: 'Справочник', ids: ['news', 'wiki', 'guides', 'events'] },
   { title: 'Игроки', ids: ['compare', 'top'] },
-  { title: 'Владельцу', ids: ['status', 'discordbot', 'hypixelkey', 'feedback', 'surveys', 'catalog', 'plangraph', 'hypixelnews'] },
+  { title: 'Владельцу', ids: ['status'] }, // остальные разделы владельца — плитками на «Сервере»
 ];
 
 export function groupPages(pages) {

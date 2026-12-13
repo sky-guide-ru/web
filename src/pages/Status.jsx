@@ -1,7 +1,7 @@
 import { LOCALE, DEC } from '../i18n.js';
 // Панель состояния сервера — только владельцу сайта: жив ли сервер, нагрузка, лимит Hypixel, обновления и откаты.
 import { Fragment, useEffect, useState } from 'react';
-import { ago, me } from '../api.js';
+import { ago, me, can } from '../api.js';
 import StatusMonitor from './StatusMonitor.jsx';
 
 const LOAD = { low: ['Спокойно', 'ok'], medium: ['Занят', 'mid'], high: ['Перегружен', 'bad'] };
@@ -57,9 +57,18 @@ export function useServerStatus(path = '/api/status', every = 30_000) {
 
 const kb = b => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', DEC)} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
 
-export default function Status() {
-  const { s, down } = useServerStatus('/api/admin/status', 5000);
+export default function Status({ children }) {
+  // Права ролей: состояние сайта, расход ключа Hypixel, посещения и ошибки — по отдельности
+  const full = can('server.status'), keyUse = can('server.hypixel'), mon = can('server.visits') || can('server.errors');
+  const { s, down } = useServerStatus(full || keyUse ? '/api/admin/status' : '/api/status', 5000);
   if (!(me.admin || me.serverView) || me.guest) return <div className="card warn-card"><h3>Это страница владельца сайта</h3><p>Здесь видно состояние сервера. Игрокам она не нужна: нагрузку показывает лампочка вверху.</p></div>;
+  if (!full) return (
+    <div className="grid status-page">
+      {children}
+      {keyUse && s?.hypixel && <div className="span-6 st-col"><KeyUsageCard h={s.hypixel} /></div>}
+      {mon && <StatusMonitor />}
+    </div>
+  );
   if (!s) return <div className="card">{down ? 'Сервер не отвечает' : <><div className="spinner" /> Загружаю…</>}</div>;
   const [loadLabel, loadCls] = LOAD[s.load] || LOAD.low;
   const last = s.deploy.last;
@@ -73,8 +82,11 @@ export default function Status() {
         </div>
         <span className={`st-chip ${loadCls}`} title={s.why}>Нагрузка: {loadLabel}</span>
       </div>
+      {children}
 
-      <div className="card span-6">
+      {/* Две колонки карточек друг под другом: карточки разной высоты не оставляют пустот в ряду */}
+      <div className="span-6 st-col">
+      <div className="card">
         <h3>Нагрузка</h3>
         <p className="muted small">{s.why[0].toUpperCase() + s.why.slice(1)}. Обновляется раз в 5 секунд.</p>
         <Meter label="Запросы к Hypixel за 5 минут" value={s.hypixel.used5m} max={s.hypixel.limit5m} hint="Лимит ключа — 300 запросов за 5 минут. Ближе к пределу чужие профили обновляются реже" />
@@ -87,14 +99,15 @@ export default function Status() {
         </div>
       </div>
 
-      {s.stalls && <StallsCard st={s.stalls} />}
       {s.perf && <PerfCard p={s.perf} />}
-      <MemoryCard m={s.memory} disk={s.disk} />
       <ApiCard api={s.api} />
-      <KeyUsageCard h={s.hypixel} />
-      {s.apiKeys && <ApiKeysCard keys={s.apiKeys} total={s.hypixel?.usage?.today?.total || 0} />}
+      </div>
 
-      <div className="card span-6">
+      <div className="span-6 st-col">
+      {s.stalls && <StallsCard st={s.stalls} />}
+      <MemoryCard m={s.memory} disk={s.disk} />
+      <KeyUsageCard h={s.hypixel} />
+      <div className="card">
         <h3>Данные</h3>
         <div className="st-kv">
           <span>Свой профиль</span><b className={s.profile.status === 'ok' ? 'pos' : 'neg'}>{({ ok: 'обновляется', error: 'ошибка', loading: 'загружается', starting: 'запускается' })[s.profile.status] || s.profile.status || '—'}{s.profile.updatedAt ? ` · ${ago(s.profile.updatedAt)}` : ''}</b>
@@ -120,8 +133,10 @@ export default function Status() {
           </ul>
         ) : <p className="muted small">Пока не было: журнал ведёт контейнер автообновления (updater).</p>}
       </div>
+      </div>
 
-      <StatusMonitor />
+      {s.apiKeys && <ApiKeysCard keys={s.apiKeys} total={s.hypixel?.usage?.today?.total || 0} />}
+      {mon && <StatusMonitor />}
     </div>
   );
 }
