@@ -221,6 +221,7 @@ function Grid({ D, M, name, target, setTarget, st, patch, auto }) {
                 <div className="gh-list-h">Посадить на этом этапе</div>
                 <div className="gh-chips">{stg.plants.map(p => <span key={p.id} className="gh-chip"><ItemIcon id={p.id} size={20} /> {p.count}× {p.name}{p.mutation ? <i className="tiny muted"> · этап {path.stages.findIndex(s => s.id === p.id) + 1}{M[p.id]?.surface ? `, на ${soilOf(M[p.id])}` : ''}</i> : null}</span>)}</div>
                 <div className="small muted gh-top">Мест под {stg.name}: {stg.spots}{stg.spots < stg.need ? `, нужное число наберётся за несколько сборов` : ''}. В среднем около {stg.cycles} циклов ({hours(stg.cycles * D.personal.cycleHours)}): ожидание появления и рост.</div>
+                {stg.rivals?.length > 0 && <div className="small gh-neg gh-top">В этих же местах может вырасти {stg.rivals.map(r => r.name).join(', ')}: соседи подходят и ему. Часть мест уйдёт ему, {stg.name} появится не с первого раза.</div>}
                 <div className="gh-row gh-top"><button className="btn" onClick={putStage}>Поставить этап в мою сетку</button></div>
               </>}
             <div className="tiny muted">Урожай этапа идёт соседями в следующие. Расчёт по вики, в игре не проверено: 1 предмет за сбор, соседи доживают до конца этапа.</div>
