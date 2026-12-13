@@ -4,10 +4,14 @@
 
 ## Unreleased
 
-- RU: в редакторе нод у цели появился раздел «Факты справочника» (только владельцу): правка и удаление требований и добавление новых с причиной, источником и датой; правка сразу видна во всех разделах сайта.
-- EN: the node editor has a "Catalog facts" section on each goal (owner only): edit or remove requirements and add new ones with a reason, source and check date; the change shows across the site at once.
-- RU: страница «Ноды плана» для владельца (`src/pages/PlanGraph.jsx`): холст нод и связей «Что делать», карточка ноды, правки слоем поверх автографа, проверка и предпросмотр маршрута до сохранения, история и откат. Нужен api с `/api/admin/plan-graph`.
-- EN: owner-only "Plan nodes" page: node canvas, node card, overlay edits, validation and route preview before saving, history and rollback.
+- RU: «Что делать»: вкладка «Путь» — выбор одного направления и дорожки шагов по веткам (на телефоне ветки переключаются кнопками); прежний план остался на вкладке «Шаги».
+- EN: “What to do”: new “Path” tab — pick one direction and follow step lanes per branch (on phones branches switch with buttons); the previous plan stays under “Steps”.
+
+- Слежение за Hypixel на страницах «Новости Hypixel» и «Справочник»: что затронул пост, правки на проверке, кто пишет пересказ (ключ или Claude по расписанию); core v0.5.58. / Hypixel watch on the Hypixel News and Catalog pages: what a post touches, edits under review, who writes retells; core v0.5.58.
+
+- RU: «Сервер» → «Почта, Discord и тревоги»: видны 10 последних тревог и сводка «сколько ушло письмом и в Discord», остальное по кнопке «Показать все»; список условий тревог свёрнут.
+- EN: Server → mail, Discord and alerts shows the last 10 alerts with a sent-by-mail/Discord summary; the rest is behind "Show all", and the alert conditions are collapsed.
+
 - RU: Меню «Сервер», чат советчика и редактор «Что делать» открываются по правам из ролей, которые владелец выдаёт на `/account`.
 - EN: The Server page, advisor chat and the "What to do" editor follow the permissions of roles the owner grants on `/account`.
 

@@ -1,7 +1,7 @@
 import { LOCALE, DEC } from '../i18n.js';
 // Панель состояния сервера — только владельцу сайта: жив ли сервер, нагрузка, лимит Hypixel, обновления и откаты.
 import { Fragment, useEffect, useState } from 'react';
-import { ago, me } from '../api.js';
+import { ago, me, can } from '../api.js';
 import StatusMonitor from './StatusMonitor.jsx';
 
 const LOAD = { low: ['Спокойно', 'ok'], medium: ['Занят', 'mid'], high: ['Перегружен', 'bad'] };
@@ -57,9 +57,18 @@ export function useServerStatus(path = '/api/status', every = 30_000) {
 
 const kb = b => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', DEC)} МБ` : `${Math.max(1, Math.round(b / 1024))} КБ`;
 
-export default function Status() {
-  const { s, down } = useServerStatus('/api/admin/status', 5000);
+export default function Status({ children }) {
+  // Права ролей: состояние сайта, расход ключа Hypixel, посещения и ошибки — по отдельности
+  const full = can('server.status'), keyUse = can('server.hypixel'), mon = can('server.visits') || can('server.errors');
+  const { s, down } = useServerStatus(full || keyUse ? '/api/admin/status' : '/api/status', 5000);
   if (!(me.admin || me.serverView) || me.guest) return <div className="card warn-card"><h3>Это страница владельца сайта</h3><p>Здесь видно состояние сервера. Игрокам она не нужна: нагрузку показывает лампочка вверху.</p></div>;
+  if (!full) return (
+    <div className="grid status-page">
+      {children}
+      {keyUse && s?.hypixel && <div className="span-6 st-col"><KeyUsageCard h={s.hypixel} /></div>}
+      {mon && <StatusMonitor />}
+    </div>
+  );
   if (!s) return <div className="card">{down ? 'Сервер не отвечает' : <><div className="spinner" /> Загружаю…</>}</div>;
   const [loadLabel, loadCls] = LOAD[s.load] || LOAD.low;
   const last = s.deploy.last;
@@ -73,8 +82,11 @@ export default function Status() {
         </div>
         <span className={`st-chip ${loadCls}`} title={s.why}>Нагрузка: {loadLabel}</span>
       </div>
+      {children}
 
-      <div className="card span-6">
+      {/* Две колонки карточек друг под другом: карточки разной высоты не оставляют пустот в ряду */}
+      <div className="span-6 st-col">
+      <div className="card">
         <h3>Нагрузка</h3>
         <p className="muted small">{s.why[0].toUpperCase() + s.why.slice(1)}. Обновляется раз в 5 секунд.</p>
         <Meter label="Запросы к Hypixel за 5 минут" value={s.hypixel.used5m} max={s.hypixel.limit5m} hint="Лимит ключа — 300 запросов за 5 минут. Ближе к пределу чужие профили обновляются реже" />
@@ -87,13 +99,15 @@ export default function Status() {
         </div>
       </div>
 
-      {s.stalls && <StallsCard st={s.stalls} />}
       {s.perf && <PerfCard p={s.perf} />}
-      <MemoryCard m={s.memory} disk={s.disk} />
       <ApiCard api={s.api} />
-      <KeyUsageCard h={s.hypixel} />
+      </div>
 
-      <div className="card span-6">
+      <div className="span-6 st-col">
+      {s.stalls && <StallsCard st={s.stalls} />}
+      <MemoryCard m={s.memory} disk={s.disk} />
+      <KeyUsageCard h={s.hypixel} />
+      <div className="card">
         <h3>Данные</h3>
         <div className="st-kv">
           <span>Свой профиль</span><b className={s.profile.status === 'ok' ? 'pos' : 'neg'}>{({ ok: 'обновляется', error: 'ошибка', loading: 'загружается', starting: 'запускается' })[s.profile.status] || s.profile.status || '—'}{s.profile.updatedAt ? ` · ${ago(s.profile.updatedAt)}` : ''}</b>
@@ -119,8 +133,10 @@ export default function Status() {
           </ul>
         ) : <p className="muted small">Пока не было: журнал ведёт контейнер автообновления (updater).</p>}
       </div>
+      </div>
 
-      <StatusMonitor />
+      {s.apiKeys && <ApiKeysCard keys={s.apiKeys} total={s.hypixel?.usage?.today?.total || 0} />}
+      {mon && <StatusMonitor />}
     </div>
   );
 }
@@ -241,6 +257,63 @@ const KEY = {
 const SRC = { ok: 'ok', error: 'bad', none: 'idle' };
 
 const KINDS = { profiles: 'профили', garden: 'Garden', museum: 'музей', player: 'ранг игрока', guild: 'гильдия', status: 'онлайн', other: 'прочее' };
+
+/** Ключи API по людям: кто сколько взял сегодня и за 7 дней и сколько из этого ушло в Hypixel. Счётчики те же, что на «Аккаунте» */
+function ApiKeysCard({ keys, total }) {
+  const [open, setOpen] = useState(null);
+  const state = k => (k.revokedAt ? ['отозван', 'neg'] : k.paused ? ['пауза', 'neg'] : k.autoCut ? ['игроки отключены', 'neg'] : ['работает', 'pos']);
+  const rows = [...keys].sort((a, b) => (b.today?.hypixel || 0) - (a.today?.hypixel || 0) || (b.today?.req || 0) - (a.today?.req || 0));
+  return (
+    <div className="card span-12">
+      <h3>Расход по ключам API</h3>
+      <p className="muted small">Сутки по UTC. «В Hypixel» — сколько раз сайт ходил в Hypixel ради этого ключа; доля — от всего расхода ключа Hypixel за сутки. Выдать, ограничить или отключить ключ — на странице <a href="/account">Аккаунт</a>.</p>
+      {!rows.length ? <p className="muted small">Ключей пока нет.</p> : (
+        <div style={{ overflowX: 'auto' }}><table className="st-table" style={{ whiteSpace: 'nowrap' }}>
+          <thead><tr><th>Ключ</th><th>Сегодня</th><th>7&nbsp;дней</th><th>В&nbsp;Hypixel</th><th>Доля</th><th>Статус</th></tr></thead>
+          <tbody>
+            {rows.map(k => {
+              const [label, cls] = state(k);
+              const t = k.today || {};
+              const share = total ? Math.round((t.hypixel || 0) / total * 1000) / 10 : 0;
+              const near = k.players && k.hypixelCap && t.hypixel >= k.hypixelCap * 0.8;
+              return (
+                <Fragment key={k.id}>
+                  <tr onClick={() => setOpen(open === k.id ? null : k.id)} style={{ cursor: 'pointer' }} title="Нажми: история по дням и последние запросы">
+                    <td style={{ whiteSpace: 'normal', minWidth: 120 }}>{open === k.id ? '▾' : '▸'} <b>{k.name}</b>{k.who ? <span className="muted"> · {k.who}</span> : null}</td>
+                    <td>{num(t.req)}{k.perDay ? <span className="muted"> / {num(k.perDay)}</span> : null}</td>
+                    <td>{num(k.week?.req)}</td>
+                    <td className={near ? 'neg' : ''}>{num(t.hypixel)}{k.players ? <span className="muted"> / {num(k.hypixelCap)}</span> : null}</td>
+                    <td>{share ? `${String(share).replace('.', DEC)}%` : '—'}</td>
+                    <td className={cls}>{label}</td>
+                  </tr>
+                  {open === k.id && (
+                    <tr><td colSpan={6} style={{ textAlign: 'left', whiteSpace: 'normal' }}>
+                      <div className="st-kv">
+                        <span>Данные игроков</span><b>{k.players ? 'открыты' : 'закрыты'}</b>
+                        <span>Последний запрос</span><b>{k.lastUsedAt ? ago(k.lastUsedAt) : 'ещё не было'}</b>
+                        {k.autoCut && <><span>Отключено автоматически</span><b className="neg">{ago(k.autoCut.at)}: {num(k.autoCut.n)} походов в Hypixel при лимите {num(k.autoCut.cap)}</b></>}
+                      </div>
+                      <table className="st-table" style={{ marginTop: 8 }}>
+                        <thead><tr><th>День</th><th>Запросов</th><th>В Hypixel</th></tr></thead>
+                        <tbody>{(k.days || []).map(d => <tr key={d.day}><td>{d.day.slice(8, 10)}.{d.day.slice(5, 7)}</td><td>{num(d.req)}</td><td>{num(d.hypixel)}</td></tr>)}</tbody>
+                      </table>
+                      {k.journal?.length > 0 && (
+                        <table className="st-table" style={{ marginTop: 8 }}>
+                          <thead><tr><th>Последние запросы</th><th>Код</th><th>Время</th><th>Когда</th></tr></thead>
+                          <tbody>{k.journal.map((j, i) => <tr key={i}><td style={{ wordBreak: 'break-all' }}>{j.path}</td><td className={j.status >= 400 ? 'neg' : ''}>{j.status}</td><td>{j.ms} мс</td><td>{ago(j.at)}</td></tr>)}</tbody>
+                        </table>
+                      )}
+                    </td></tr>
+                  )}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table></div>
+      )}
+    </div>
+  );
+}
 
 /** Расход ключа Hypixel за сутки (UTC): на что и чьё, пауза после лимита */
 function KeyUsageCard({ h }) {

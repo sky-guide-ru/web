@@ -40,7 +40,7 @@
 .gh-stats { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 8px; }
 .gh-stats b { font-size: 17px; }
 .gh-board-wrap { overflow-x: auto; }
-.gh-board { display: grid; grid-template-columns: repeat(10, 40px); gap: 3px; padding: 8px; border-radius: var(--r-md); background: rgba(0, 0, 0, .28); width: max-content; }
+.gh-board { --cell: 40px; --gap: 3px; display: grid; grid-template-columns: repeat(10, 40px); gap: 3px; padding: 8px; border-radius: var(--r-md); background: rgba(0, 0, 0, .28); width: max-content; }
 .gh-c { width: 40px; height: 40px; padding: 0; cursor: pointer; position: relative; }
 .gh-c.locked { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, .02) 0 4px, transparent 4px 8px); border-style: dashed; opacity: .55; }
 .gh-c.out { border-width: 1px; opacity: .9; }
@@ -74,7 +74,7 @@
   .gh-two, .gh-two-grid { grid-template-columns: minmax(0, 1fr); }
   .gh-ctl { grid-template-columns: 1fr; }
   .gh-hero-st { margin-left: 0; gap: 14px; }
-  .gh-board { grid-template-columns: repeat(10, 31px); gap: 2px; padding: 5px; }
+  .gh-board { --cell: 31px; --gap: 2px; grid-template-columns: repeat(10, 31px); gap: 2px; padding: 5px; }
   .gh-c { width: 31px; height: 31px; }
 }
 
@@ -90,3 +90,20 @@
 .gh-ctl4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .gh-row { align-items: center; }
 @media (max-width: 860px) { .gh-ctl4 { grid-template-columns: 1fr 1fr; } }
+
+/* путь до цели по этапам */
+.gh-path { padding: 10px; margin-bottom: 12px; border-radius: var(--r-sm); border: 1px solid rgba(255, 196, 64, .35); background: rgba(255, 196, 64, .05); }
+.gh-path-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.gh-path-b { width: 34px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1; }
+.gh-path-dots { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; }
+.gh-path-dots .gh-pal-b { flex: 0 0 auto; }
+.gh-path-dots .gh-pal-b.done { opacity: .45; }
+.gh-clear { color: var(--neg, #ff8a8a); }
+
+/* большое растение 2×2 и 3×3: один значок на весь блок */
+.gh-c.bigpart { opacity: 0; }
+.gh-bigbox { position: absolute; left: -1px; top: -1px; z-index: 2; width: calc(var(--s) * var(--cell) + (var(--s) - 1) * var(--gap)); height: calc(var(--s) * var(--cell) + (var(--s) - 1) * var(--gap)); display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .22); background: #2a2a2e; pointer-events: none; }
+.gh-bigbox .tiny { position: absolute; right: 4px; top: 2px; opacity: .7; font-style: normal; }
+/* блок под мутацией */
+.gh-soil-d { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; border: 1px solid rgba(255, 255, 255, .25); }
+.gh-soil-t { display: block; font-style: normal; font-size: 10px; color: var(--muted, #9a9a9a); font-weight: 400; }

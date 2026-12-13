@@ -1,14 +1,17 @@
 // «Справочник» (только владелец): отчёт о сборке единого справочника предметов и графа.
 // Сервер сам пересобирает его раз в сутки из Hypixel, NEU-REPO и SkyHanni-REPO; здесь видно, что заполнено, чего не хватает и что изменилось.
+import { LOCALE } from '../i18n.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Card, Empty, Stat } from '../components/ui.jsx';
+import { CatalogWatch } from './HypixelWatch.jsx';
+import { can } from '../api.js';
 
 const FIELD_NAMES = {
   name: 'Название', rarity: 'Редкость', category: 'Тип', stats: 'Статы', tieredStats: 'Статы по редкости', requires: 'Требования',
   gameStage: 'Этап (Hypixel)', gemSlots: 'Слоты гемов', stars: 'Звёзды', abilities: 'Способности', sources: 'Способы получения',
   npcSell: 'Цена у NPC', museum: 'Музей', salvage: 'Разбор', minion: 'Миньон', obtainment: 'Текст «где взять»',
 };
-const when = t => (t ? new Date(t).toLocaleString() : '—');
+const when = t => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const num = n => (n == null ? '—' : Number(n).toLocaleString('ru-RU'));
 const entries = o => Object.entries(o || {});
 
@@ -137,10 +140,11 @@ export default function CatalogAdmin() {
   return (
     <>
       <Card title="Справочник предметов" icon="📚" right={
-        <button type="button" className="btn" disabled={busy} onClick={rebuild}>{busy ? 'Собираю…' : 'Пересобрать сейчас'}</button>
+        can('catalog.rebuild') && <button type="button" className="btn" disabled={busy} onClick={rebuild}>{busy ? 'Собираю…' : 'Пересобрать сейчас'}</button>
       }>
         {!d.version ? <Empty>Справочник ещё не собран. Первая сборка идёт через несколько минут после запуска сервера, или нажмите «Пересобрать сейчас».</Empty> : (
-          <p className="muted small">Версия <b>{d.version}</b> · собран {when(d.builtAt)} · следующая сборка {when(d.nextAt)}</p>
+          <p className="muted small">Версия <b>{d.version}</b> · собран {when(d.builtAt)} · следующая сборка {when(d.nextAt)}
+            {d.hypixel?.updatedAt ? <><br />Данные Hypixel обновлены {when(d.hypixel.updatedAt)}. Раз в {d.hypixel.everyMin} мин сайт проверяет данные и посты Hypixel и при обновлении сразу пересобирает справочник.</> : null}</p>
         )}
         {d.lastError ? <p className="small" style={{ color: 'var(--bad, #e66)' }}>Последняя сборка не удалась ({when(d.lastError.at)}): {d.lastError.message}. Сайт работает на прошлой версии.</p> : null}
         {r ? (
@@ -153,6 +157,8 @@ export default function CatalogAdmin() {
           </div>
         ) : null}
       </Card>
+
+      {d.watch ? <CatalogWatch w={d.watch} onDecide={can('catalog.review') && ((id, act) => fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}/${act}`, { method: 'POST' }).then(load))} /> : null}
 
       {r ? (
         <>
@@ -199,7 +205,7 @@ export default function CatalogAdmin() {
 
           {r.labels ? <LabelsCard l={r.labels} /> : null}
 
-          {r.diff ? (
+          {r.diff && !d.watch ? (
             <Card title={`Что изменилось с ${r.diff.from}`} icon="🔄">
               <p className="small">Новых вещей: <b>{num(r.diff.addedCount)}</b> · пропало: <b>{num(r.diff.removedCount)}</b> · изменилось: <b>{num(r.diff.changedCount)}</b></p>
               {r.diff.added?.length ? <p className="muted small">Новые: {r.diff.added.slice(0, 60).join(', ')}</p> : null}

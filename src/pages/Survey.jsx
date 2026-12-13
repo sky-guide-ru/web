@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, Empty } from '../components/ui.jsx';
 import { Rich } from '../guides/Rich.jsx';
-import { me } from '../api.js';
+import { me, can } from '../api.js';
 
 export const SURVEY_DONE_KEY = 'sb-survey-done';
 const mark = n => { try { if (n >= 10) localStorage.setItem(SURVEY_DONE_KEY, '1'); } catch { /* приватный режим */ } };
@@ -72,7 +72,7 @@ function Question({ q, n, value, onSave }) {
   );
 }
 
-function Results() {
+export function Results() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   useEffect(() => { fetch('/api/survey/results').then(r => r.json()).then(j => (j.error ? setErr(j.error) : setD(j))).catch(e => setErr(e.message)); }, []);
@@ -81,7 +81,7 @@ function Results() {
   let group = '';
   return (
     <div className="sv-results">
-      <p className="muted">Прошли опрос (10+ ответов): <b>{d.respondents}</b> из {d.goal}{d.byLang ? ` (RU ${d.byLang.ru} · EN ${d.byLang.en})` : ''} · начали: {d.started} · <a className="link" href="/api/survey/results.csv" download>⬇ Скачать CSV</a> (откроется в Excel и Google Таблицах)</p>
+      <p className="muted">Прошли опрос (10+ ответов): <b>{d.respondents}</b> из {d.goal}{d.byLang ? ` (RU ${d.byLang.ru} · EN ${d.byLang.en})` : ''} · начали: {d.started}{can('surveys.export') && <> · <a className="link" href="/api/survey/results.csv" download>⬇ Скачать CSV</a> (откроется в Excel и Google Таблицах)</>}</p>
       {d.questions.map(q => {
         const head = q.group !== group ? (group = q.group) : null;
         return (

@@ -1,0 +1,57 @@
+/* «Что делать», вид «Путь»: на ПК дорожки веток колонками с переносом, на телефоне одна ветка и кнопки выбора (без листания вбок) */
+.rp { display: flex; flex-direction: column; gap: var(--sp-4); }
+.rp-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); }
+.rp-title { margin: 0; font-size: 24px; line-height: 1.15; }
+.rp-note { margin: 0; }
+.rp-style { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rp-dirs { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.rp-dir { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--card-b); border-radius: var(--r-sm); cursor: pointer; }
+.rp-dir:hover { border-color: var(--gold); }
+.rp-dir.on { border-color: var(--gold); color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, var(--card)); }
+.rp-hint { font-size: var(--fs-xs); color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); border-radius: var(--r-pill); padding: 0 7px; }
+.rp-tips { display: flex; flex-direction: column; gap: var(--sp-2); }
+.rp-tip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: 1px dashed var(--card-b); border-radius: var(--r-lg); font-size: var(--fs-md); color: var(--text2); }
+
+.rp-bsel { display: none; flex-wrap: wrap; gap: 6px; }
+.rp-lanes { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-5) var(--sp-4); align-items: start; }
+.rp-lane { min-width: 0; }
+.rp-lane-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-3); font-size: 15px; color: var(--gold); }
+.rp-path { position: relative; list-style: none; margin: 0; padding: 0 0 0 34px; }
+.rp-path::before { content: ""; position: absolute; left: 15px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: linear-gradient(var(--gold), color-mix(in srgb, var(--gold) 35%, var(--card-b)) 55%, var(--card-b) 55%); }
+.rp-node { position: relative; margin-bottom: var(--sp-3); }
+.rp-dot { position: absolute; left: -34px; top: 8px; width: 33px; height: 33px; display: grid; place-items: center; font-size: var(--fs-sm); color: var(--muted); background: var(--bg); border: 3px solid color-mix(in srgb, var(--gold) 35%, var(--card-b)); border-radius: 50%; }
+.rp-node.here .rp-dot { border-color: var(--gold); color: var(--gold); font-weight: 700; box-shadow: 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent); }
+.rp-node.locked .rp-dot { border-color: var(--line2); border-style: dashed; }
+.rp-card { margin-left: 10px; padding: 10px var(--sp-3); background: var(--card); border: 1px solid var(--card-b); border-radius: var(--r-md); cursor: pointer; }
+.rp-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.rp-node.here .rp-card { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 6%, var(--card)); }
+.rp-node.locked .rp-card { background: none; border-style: dashed; cursor: default; color: var(--muted); }
+.rp-ttl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-weight: 600; }
+.rp-name { flex: 1; min-width: 120px; }
+.rp-num { font-weight: 400; font-size: var(--fs-md); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-here { flex: none; padding: 0 6px; font-size: var(--fs-xs); font-weight: 700; color: #1a1400; background: var(--gold); border-radius: 4px; white-space: nowrap; }
+.rp-why { margin-top: 4px; font-size: var(--fs-md); color: var(--muted); }
+.rp-detail { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: var(--fs-base); }
+.rp-prog { height: 6px; background: var(--bg2); border-radius: 4px; overflow: hidden; }
+.rp-prog i { display: block; height: 100%; background: var(--gold); }
+.rp-how { margin: 4px 0 0; padding-left: 18px; }
+.rp-how li { margin: 2px 0; }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.rp-chip { padding: 1px var(--sp-2); font-size: var(--fs-sm); color: var(--muted); border: 1px solid var(--card-b); border-radius: var(--r-pill); }
+.rp-chip.gold { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 40%, transparent); }
+.rp-links { display: flex; flex-wrap: wrap; gap: var(--sp-3); font-size: var(--fs-md); }
+.rp-links button.link { padding: 0; font: inherit; color: var(--link); background: none; border: 0; cursor: pointer; }
+.rp-more { margin: var(--sp-2) 0 0 44px; }
+.rp-sec { margin-top: var(--sp-3); }
+.rp-h { margin: 0 0 var(--sp-2); font-size: 16px; color: var(--gold); }
+.rp-closed, .rp-extras { list-style: none; margin: 0; padding: 0; }
+.rp-closed li { display: flex; gap: var(--sp-3); margin: var(--sp-2) 0; color: var(--text2); }
+.rp-extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--sp-2); }
+.rp-extras li { display: flex; gap: var(--sp-3); padding: 10px; background: var(--card); border: 1px solid var(--card-b); border-radius: var(--r-md); }
+
+@media (max-width: 760px) {
+  .rp-bsel { display: flex; }
+  .rp-lanes { grid-template-columns: 1fr; }
+  .rp-lanes.multi .rp-lane:not(.sel) { display: none; }
+  .rp-lanes.multi .rp-lane-h { display: none; }
+}

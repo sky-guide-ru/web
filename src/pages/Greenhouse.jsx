@@ -11,8 +11,12 @@ import './greenhouse.css';
 const RAR = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'];
 const RNAME = { COMMON: 'Common', UNCOMMON: 'Uncommon', RARE: 'Rare', EPIC: 'Epic', LEGENDARY: 'Legendary' };
 const RCOL = { COMMON: '#b9b9b9', UNCOMMON: '#55ff55', RARE: '#6a8dff', EPIC: '#c05cff', LEGENDARY: '#ffaa00' };
+// блок под растением: факт вики (Mutations, «Growth Surface»); у обычных культур вики требования не даёт
+const soilOf = m => [m.surface, ...(m.surfaceAlt || [])].filter(Boolean).join(' / ');
+const SOIL_C = { farmland: '#5a3d24', soul_sand: '#4b3a2e', mycelium: '#6a5a70', sand: '#b9ad7c', end_stone: '#b4b47a' };
 const SOIL = { Farmland: 'farmland', 'Soul Sand': 'soul_sand', Mycelium: 'mycelium', Sand: 'sand', 'End Stone': 'end_stone' };
 const N = 10;
+const ALL = Array.from({ length: N * N }, (_, i) => i);
 const one = v => String(Math.round(v * 10) / 10).replace('.', DEC);
 const hours = h => (h >= 48 ? `${one(h / 24)} дн.` : h >= 10 ? `${Math.round(h)} ч` : `${Math.floor(h)} ч ${Math.round((h % 1) * 60)} мин`);
 const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -35,9 +39,9 @@ function Path({ D, M, name, have, game, toggle, pick }) {
             <Ico id={next.id} size={44} />
             <div className="gh-next-body">
               <b>{next.name}</b> <Rar r={next.rarity} />
-              <div className="small muted">{next.tier > 1 ? 'Все нужные мутации уже изучены. ' : 'Растёт от обычных культур. '}Рядом: {needOf(next).map(i => `${i.plants}× ${name(i.id)}`).join(', ')}. Почва {next.surface}{next.stages ? `, рост ${next.stages} стадий (${hours(next.stages * D.personal.cycleHours)})` : ', готова сразу'}.</div>
+              <div className="small muted">{next.tier > 1 ? 'Все нужные мутации уже изучены. ' : 'Растёт от обычных культур. '}Рядом: {needOf(next).map(i => `${i.plants}× ${name(i.id)}`).join(', ')}. Блок под ней: {soilOf(next)}{next.stages ? `, рост ${next.stages} стадий (${hours(next.stages * D.personal.cycleHours)})` : ', готова сразу'}.</div>
             </div>
-            <button className="btn primary" onClick={() => pick(next.id)}>Что посадить</button>
+            <button className="btn primary" onClick={() => pick(next.id)}>Путь по этапам</button>
           </div>
         ) : <div className="muted">Все доступные мутации изучены.</div>}
         {ready.length > 1 && <div className="gh-also small muted">Тоже можно прямо сейчас: {ready.slice(1, 7).map(m => <button key={m.id} className="chip" onClick={() => pick(m.id)}><ItemIcon id={m.id} size={16} /> {m.name}</button>)}</div>}
@@ -52,7 +56,7 @@ function Path({ D, M, name, have, game, toggle, pick }) {
                 {list.map(m => (
                   <button key={m.id} className={`gh-mut${have.has(m.id) ? ' done' : ready.includes(m) ? ' next' : ' off'}`} onClick={() => toggle(m.id)} title={game.has(m.id) ? 'Изучена в игре' : have.has(m.id) ? 'Изучена. Нажми, чтобы снять отметку' : 'Отметить изученной'}>
                     <ItemIcon id={m.id} size={28} />
-                    <span className="gh-mut-n" style={{ color: RCOL[m.rarity] }}>{m.name}</span>
+                    <span className="gh-mut-n" style={{ color: RCOL[m.rarity] }}>{m.name}{m.surface ? <i className="gh-soil-t"><i className="gh-soil-d" style={{ background: SOIL_C[SOIL[m.surface]] }} />{soilOf(m)}</i> : null}</span>
                     {have.has(m.id) ? <span className="gb-ok">✓</span> : ready.includes(m) ? <span className="gh-dot" /> : null}
                   </button>
                 ))}
@@ -67,91 +71,36 @@ function Path({ D, M, name, have, game, toggle, pick }) {
 }
 
 // ---------- Что посадить ----------
-function Tree({ D, M, name, target, setTarget, have, toGrid }) {
-  const m = M[target];
-  const known = [...have].filter(id => id !== target).sort().join(',');
-  const { data: list } = useApi(`/greenhouse/list?target=${encodeURIComponent(target)}&have=${encodeURIComponent(known)}`, [], { keep: true });
-  const cyc = D.personal.cycleHours;
-  const row = (id, qty, d, key) => {
-    const x = M[id], got = x && have.has(id) && d > 0;
-    return (
-      <div key={key}>
-        <div className={`gh-node${got ? ' have' : ''}`} style={{ marginLeft: d * 22 }}>
-          <span className="gh-node-q">{qty}×</span><Ico id={id} size={22} />
-          <b style={x ? { color: RCOL[x.rarity] } : undefined}>{name(id)}</b>
-          {x ? <span className="muted tiny">{x.surface}{x.size > 1 ? `, место ${x.size}×${x.size}` : ''}{x.stages ? ` · ${hours(x.stages * cyc)}` : ''}</span> : <span className="muted tiny">семена</span>}
-          {got && <span className="gb-ok">✓ есть</span>}
-        </div>
-        {x && !got && d < 8 && needOf(x).map((i, k) => row(i.id, i.plants, d + 1, `${key}.${k}`))}
-      </div>
-    );
-  };
-  const todo = (list?.steps || []).filter(s => !s.have || s.id === target);
-  return (
-    <div className="gh-two">
-      <Card title="Что нужно до семян" news="tree" right={
-        <select className="gh-sel" value={target} onChange={e => setTarget(e.target.value)}>
-          {RAR.map(r => <optgroup key={r} label={RNAME[r]}>{D.mutations.filter(x => x.rarity === r).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}
-        </select>}>
-        <div className="gh-target"><Ico id={m.id} size={40} /><div><b>{m.name}</b> <Rar r={m.rarity} />
-          <div className="small muted">{m.condition ? m.condition : `Шанс появиться ${m.chance}% за цикл роста`}{m.effects?.length ? ` · эффекты: ${m.effects.map(e => e.name).join(', ')}` : ''}</div></div></div>
-        <div className="gh-tree">{row(m.id, 1, 0, 'r')}</div>
-        <div className="tiny muted">Число — сколько растений поставить рядом. Изученные ветки свёрнуты: их сажают готовыми.</div>
-        {m.inputs.length > 0 && <div className="gh-row gh-top"><button className="btn primary" onClick={() => toGrid(m.id)}>Подобрать расстановку на сетке</button></div>}
-      </Card>
-      <div>
-        <Card title="Общий список посадки" news="list">
-          <div className="small muted gh-gap">Соседи не уходят с урожаем: одну грядку собирают один раз, и она даёт мутацию снова и снова, пока соседи не увянут.</div>
-          {list?.seeds?.length > 0 && <>
-            <div className="gh-list-h">Семена на одну грядку каждой</div>
-            <div className="gh-chips">{list.seeds.map(s => <span key={s.id} className="gh-chip"><ItemIcon id={s.id} size={20} /> {s.count}× {s.name}</span>)}</div>
-          </>}
-          <div className="gh-list-h">Вырастить по порядку</div>
-          {todo.map((s, i) => (
-            <div key={s.id} className="gh-step"><span className="gh-step-n">{i + 1}</span><ItemIcon id={s.id} size={22} /><b>{s.name}</b><span className="muted small">нужно {s.qty} шт. · {M[s.id]?.surface}</span></div>
-          ))}
-        </Card>
-        <Card title="Сколько ждать">
-          <div className="gh-stats">
-            <div><b>{list ? hours(list.stages * cyc) : '…'}</b><span className="muted tiny">только рост по самой длинной ветке</span></div>
-            <div><b>{hours(cyc)}</b><span className="muted tiny">цикл роста</span></div>
-            <div><b>{todo.length}</b><span className="muted tiny">мутаций вырастить</span></div>
-          </div>
-          <div className="tiny muted">Появление мутации — шанс за цикл (обычно 25%), поэтому настоящий срок больше.</div>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-// ---------- Сетка ----------
-const ALL = Array.from({ length: N * N }, (_, i) => i);
-function Grid({ D, M, name, target, setTarget, st, patch }) {
+function Grid({ D, M, name, target, setTarget, st, patch, auto }) {
   const [brush, setBrush] = useState(() => needOf(M[target])[0]?.id || D.plants[0]?.id);
   const [mode, setMode] = useState('plant');
   const [more, setMore] = useState([]); // ещё цели для подбора
-  const [demo, setDemo] = useState(null); // лучшая посадка на 100 клетках: только посмотреть
+  const [demo, setDemo] = useState(null); // посадка только посмотреть: лучшая на 100 клетках или этап пути ({ id, cells, open? })
+  const [path, setPath] = useState(null); // путь до цели по этапам
+  const [si, setSi] = useState(0);
+  const [undo, setUndo] = useState(null); // расстановка до «Очистить всё»
   const [check, setCheck] = useState(null);
   const [plan, setPlan] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const cells = demo ? demo.cells : st.cells;
-  const openList = demo ? ALL : st.open;
+  const openList = demo ? demo.open || ALL : st.open;
   const open = useMemo(() => new Set(openList), [openList]);
   const t = M[target];
+  const vt = demo?.id || target, tv = M[vt]; // что проверяем на показанной сетке
   const size = id => M[id]?.size || 1;
 
   // проверка расстановки на сервере: с небольшой задержкой, чтобы не слать запрос на каждую клетку подряд
   const seq = useRef(0);
   useEffect(() => {
     const my = ++seq.current;
-    const timer = setTimeout(() => post('/greenhouse/check', { cells, open: openList, target }).then(r => { if (seq.current === my) setCheck(r); }).catch(() => {}), 150);
+    const timer = setTimeout(() => post('/greenhouse/check', { cells, open: openList, target: vt }).then(r => { if (seq.current === my) setCheck(r); }).catch(() => {}), 150);
     return () => clearTimeout(timer);
-  }, [cells, openList, target]);
+  }, [cells, openList, vt]);
 
   const click = i => {
     if (demo) return;
-    setPlan(null);
+    setPlan(null); setUndo(null);
     if (mode === 'open') { const n = new Set(st.open); if (n.has(i)) n.delete(i); else n.add(i); return patch({ open: [...n].sort((a, b) => a - b) }); }
     if (!open.has(i)) return;
     const n = { ...st.cells }, x = i % N, y = (i - x) / N;
@@ -177,15 +126,36 @@ function Grid({ D, M, name, target, setTarget, st, patch }) {
     setPlan(null); patch({ cells: n });
   };
   const runPlan = async () => {
-    setBusy(true); setErr(null); setDemo(null);
+    setBusy(true); setErr(null); setDemo(null); setPath(null); setUndo(null);
     try { const r = await post('/greenhouse/plan', { targets: [target, ...more], open: st.open }); setPlan(r); if (Object.keys(r.cells).length) patch({ cells: r.cells }); }
     catch (e) { setErr(e.serverMessage || e.message); }
     setBusy(false);
   };
-  const showBest = id => { const b = M[id]?.best; if (!b) return; setTarget(id); setPlan(null); const c = {}; b.cells.forEach((v, i) => { if (v) c[i] = v; }); setDemo({ id, cells: c }); };
+  const showBest = id => { const b = M[id]?.best; if (!b) return; setTarget(id); setPlan(null); setPath(null); const c = {}; b.cells.forEach((v, i) => { if (v) c[i] = v; }); setDemo({ id, cells: c }); };
 
+  // этап пути показывается на сетке как пример: своя расстановка не меняется, пока не нажато «Поставить»
+  const showStage = (r, k) => { const s = r.stages[k]; setSi(k); setDemo(s.cells ? { id: s.id, cells: s.cells, open: st.open, stage: true } : null); };
+  const runPath = async () => {
+    setBusy(true); setErr(null); setPlan(null); setUndo(null);
+    try { const r = await post('/greenhouse/stages', { target, open: st.open, stock: D.personal.inSacks }); setPath(r); showStage(r, Math.max(0, r.stages.findIndex(s => !s.skip))); }
+    catch (e) { setErr(e.serverMessage || e.message); }
+    setBusy(false);
+  };
+  const putStage = () => { const s = path.stages[si]; if (!s?.cells) return; patch({ cells: s.cells }); setDemo(null); setUndo(null); };
+  const clearAll = () => { if (!Object.keys(st.cells).length) return; setUndo(st.cells); setPlan(null); patch({ cells: {} }); };
+  const stg = path?.stages[si];
+  // пришли с «Развития» по кнопке «Путь по этапам»: сразу считаем путь
+  useEffect(() => { if (auto) runPath(); }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // блоки больших растений: клетка → левый верхний угол её блока
+  const blocks = useMemo(() => {
+    const b = {};
+    for (const i of ALL) { const id = cells[i]; const sz = id ? (M[id]?.size || 1) : 1; if (sz < 2 || b[i] != null) continue; const x = i % N, y = (i - x) / N; for (let dy = 0; dy < sz; dy++) for (let dx = 0; dx < sz; dx++) { const k = (y + dy) * N + x + dx; if (x + dx < N && y + dy < N && cells[k] === id && b[k] == null) b[k] = i; } }
+    return b;
+  }, [cells, M]);
   const spawn = check?.spawn || {};
-  const tg = check?.target?.id === target ? check.target : null;
+  const soils = [...new Set([...Object.values(cells).map(id => M[id]?.surface), ...Object.values(spawn).flat().map(id => M[id]?.surface)].filter(Boolean))];
+  const tg = check?.target?.id === vt ? check.target : null;
   const hint = tg?.missing?.cell;
   const grows = [...new Set(Object.values(spawn).flat())];
   const used = Object.keys(cells).length;
@@ -196,20 +166,27 @@ function Grid({ D, M, name, target, setTarget, st, patch }) {
   const extra = D.mutations.filter(x => x.inputs.length && x.id !== target && !more.includes(x.id));
   return (
     <div className="gh-two gh-two-grid">
-      <Card title="Сетка Greenhouse" news="grid" right={<div className="tabs gh-modes">{[['plant', 'Сажать'], ['erase', 'Убирать'], ...(D.fromGame?.open ? [] : [['open', 'Открытые клетки']])].map(([k, l]) => <button key={k} className={mode === k ? 'active' : ''} disabled={!!demo} onClick={() => setMode(k)}>{l}</button>)}</div>}>
-        {demo && <div className="gh-demo small"><span>Пример на всех 100 клетках: {M[demo.id].name}, мест: {M[demo.id].best.spots}. Твоя расстановка не тронута.</span><button className="btn" onClick={() => setDemo(null)}>Вернуться к своей</button></div>}
+      <Card title="Сетка Greenhouse" news="grid" right={<div className="tabs gh-modes">{[['plant', 'Сажать'], ['erase', 'Убирать'], ...(D.fromGame?.open ? [] : [['open', 'Открытые клетки']])].map(([k, l]) => <button key={k} className={mode === k ? 'active' : ''} disabled={!!demo} onClick={() => setMode(k)}>{l}</button>)}<button className="gh-clear" disabled={!!demo || !used} onClick={clearAll}>Очистить всё</button></div>}>
+        {demo && !demo.stage && <div className="gh-demo small"><span>Пример на всех 100 клетках: {M[demo.id].name}, мест: {M[demo.id].best.spots}. Твоя расстановка не тронута.</span><button className="btn" onClick={() => setDemo(null)}>Вернуться к своей</button></div>}
+        {demo?.stage && <div className="gh-demo small"><span>Этап {si + 1} из {path.stages.length}: {M[demo.id].name}. Твоя расстановка не тронута.</span><button className="btn" onClick={() => setDemo(null)}>Вернуться к своей</button></div>}
+        {undo && !demo && <div className="gh-demo small"><span>Сетка очищена.</span><button className="btn" onClick={() => { patch({ cells: undo }); setUndo(null); }}>Вернуть посадки</button></div>}
         <div className="gh-board-wrap"><div className="gh-board">
           {ALL.map(i => {
-            const id = cells[i], sp = spawn[i], isT = sp?.includes(target), first = sp && (isT ? t : M[sp[0]]);
+            const id = cells[i], sp = spawn[i], isT = sp?.includes(vt), first = sp && (isT ? tv : M[sp[0]]);
+            const big = id && size(id) > 1 ? blocks[i] : null; // большое растение рисуем одним значком на весь блок
+            const soil = id && M[id]?.surface ? SOIL[M[id].surface] : null;
             return (
-              <button key={i} className={`gb-cell gh-c${open.has(i) ? '' : ' locked'}${id ? ' in' : ''}${sp ? ` out soil-${SOIL[first.surface] || 'farmland'}` : ''}${isT ? ' target' : ''}${hint === i && !isT ? ' hint' : ''}`} onClick={() => click(i)}
-                title={id ? name(id) : sp ? `Может вырасти: ${sp.map(name).join(', ')}` : open.has(i) ? '' : 'Клетка закрыта'}>
-                {id ? <ItemIcon id={id} size={26} /> : sp ? <span className="gh-ghost"><ItemIcon id={first.id} size={22} /></span> : null}
+              <button key={i} className={`gb-cell gh-c${open.has(i) ? '' : ' locked'}${id ? ' in' : ''}${big != null && big !== i ? ' bigpart' : ''}${sp ? ` out soil-${SOIL[first.surface] || 'farmland'}` : ''}${isT ? ' target' : ''}${hint === i && !isT ? ' hint' : ''}`} onClick={() => click(i)}
+                style={soil && big == null ? { boxShadow: `inset 0 -4px 0 ${SOIL_C[soil]}` } : undefined}
+                title={id ? `${name(id)}${M[id]?.surface ? `, блок под ним: ${soilOf(M[id])}` : ''}` : sp ? `Может вырасти: ${sp.map(x => `${name(x)} (блок: ${soilOf(M[x])})`).join(', ')}` : open.has(i) ? '' : 'Клетка закрыта'}>
+                {big === i ? <span className="gh-bigbox" style={{ '--s': size(id), boxShadow: soil ? `inset 0 -5px 0 ${SOIL_C[soil]}` : undefined }}><ItemIcon id={id} size={size(id) * 24} /><i className="tiny">{size(id)}×{size(id)}</i></span>
+                  : id && big == null ? <ItemIcon id={id} size={26} /> : !id && sp ? <span className="gh-ghost"><ItemIcon id={first.id} size={22} /></span> : null}
               </button>
             );
           })}
         </div></div>
         <div className="gh-legend tiny muted"><span><i className="gb-cell in" /> посажено</span><span><i className="gb-cell out" /> здесь вырастет мутация</span><span><i className="gb-cell gh-c locked" /> клетка закрыта</span></div>
+        {soils.length > 0 && <div className="gh-legend tiny muted"><span>Блок под мутацией:</span>{soils.map(x => <span key={x}><i className="gh-soil-d" style={{ background: SOIL_C[SOIL[x]] }} /> {x}</span>)}<span>у обычных культур вики требования не даёт</span></div>}
         {mode === 'open' && !demo && <div className="gh-row small"><span className="muted">Отметь клетки, которые открыты в игре.</span><button className="btn" onClick={() => patch({ open: ALL })}>Открыть все 100</button></div>}
         <div className="gh-palette">
           <div className="gh-list-h">Что сажать</div>
@@ -221,13 +198,39 @@ function Grid({ D, M, name, target, setTarget, st, patch }) {
         <Card title="Проверка и подбор" news="check">
           <div className="gh-gap small muted">Цель</div>
           <div className="gh-row">
-            <select className="gh-sel" value={target} onChange={e => { setTarget(e.target.value); setMore(l => l.filter(x => x !== e.target.value)); setPlan(null); setDemo(null); }}>{RAR.map(r => <optgroup key={r} label={RNAME[r]}>{D.mutations.filter(x => x.rarity === r && x.inputs.length).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}</select>
-            {t.layout?.length > 0 && <button className="btn" onClick={putWiki} disabled={!!demo}>Поставить схему вики</button>}
+            <select className="gh-sel" value={target} onChange={e => { setTarget(e.target.value); setMore(l => l.filter(x => x !== e.target.value)); setPlan(null); setDemo(null); setPath(null); }}>{RAR.map(r => <optgroup key={r} label={RNAME[r]}>{D.mutations.filter(x => x.rarity === r && x.inputs.length).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}</select>
+            {t.layout?.length > 0 && t.inputs.every(i => size(i.id) === 1) && <button className="btn" onClick={putWiki} disabled={!!demo}>Поставить схему вики</button>}
           </div>
+          <div className="gh-row">
+            <button className="btn primary" onClick={runPath} disabled={busy}>{busy ? 'Считаю…' : 'Путь до цели по этапам'}</button>
+          </div>
+          {path && stg && <div className="gh-path" data-news="stages">
+            <div className="gh-path-h">
+              <button className="btn gh-path-b" disabled={!si} onClick={() => showStage(path, si - 1)} aria-label="Прошлый этап">‹</button>
+              <b>Этап {si + 1} из {path.stages.length}</b>
+              <button className="btn gh-path-b" disabled={si >= path.stages.length - 1} onClick={() => showStage(path, si + 1)} aria-label="Следующий этап">›</button>
+            </div>
+            <div className="gh-path-dots">{path.stages.map((s, k) => <button key={s.id} className={`gh-pal-b${k === si ? ' active' : ''}${s.skip ? ' done' : ''}`} title={`Этап ${k + 1}: ${s.name}`} onClick={() => showStage(path, k)}><ItemIcon id={s.id} size={22} /></button>)}</div>
+            {si === 0 && path.seeds.length > 0 && <div className="small muted gh-gap">Семена на весь путь: {path.seeds.map(x => `${x.count}× ${x.name}`).join(', ')}.</div>}
+            <div className="gh-step"><ItemIcon id={stg.id} size={24} /><b>Вырастить {stg.need}× {stg.name}</b></div>
+            {stg.skip ? <div className="small muted">В Sacks уже лежит {stg.have} шт. Этап можно пропустить.</div>
+              : stg.condition ? <div className="small muted">Растёт без соседей: {stg.condition}.{stg.plants.length ? ` Нужны: ${stg.plants.map(p => p.name).join(', ')}.` : ''}</div>
+              : !stg.spots ? <div className="small gh-neg">Не помещается на открытых клетках{stg.vinesShort ? `: открой ещё ${stg.vinesShort} кл. (${stg.vinesShort} Ethereal Vine)` : ''}.</div>
+              : <>
+                {stg.surface && <div className="small gh-gap"><i className="gh-soil-d" style={{ background: SOIL_C[SOIL[stg.surface]] }} /> Блок под {stg.name}: <b>{soilOf(M[stg.id])}</b></div>}
+                <div className="gh-list-h">Посадить на этом этапе</div>
+                <div className="gh-chips">{stg.plants.map(p => <span key={p.id} className="gh-chip"><ItemIcon id={p.id} size={20} /> {p.count}× {p.name}{p.mutation ? <i className="tiny muted"> · этап {path.stages.findIndex(s => s.id === p.id) + 1}{M[p.id]?.surface ? `, на ${soilOf(M[p.id])}` : ''}</i> : null}</span>)}</div>
+                <div className="small muted gh-top">Мест под {stg.name}: {stg.spots}{stg.spots < stg.need ? `, нужное число наберётся за несколько сборов` : ''}. В среднем около {stg.cycles} циклов ({hours(stg.cycles * D.personal.cycleHours)}): ожидание появления и рост.</div>
+                {stg.rivals?.length > 0 && <div className="small gh-neg gh-top">В этих же местах может вырасти {stg.rivals.map(r => r.name).join(', ')}: соседи подходят и ему. Часть мест уйдёт ему, {stg.name} появится не с первого раза.</div>}
+                <div className="gh-row gh-top"><button className="btn" onClick={putStage}>Поставить этап в мою сетку</button></div>
+              </>}
+            <div className="tiny muted">Урожай этапа идёт соседями в следующие. Расчёт по вики, в игре не проверено: 1 предмет за сбор, соседи доживают до конца этапа.</div>
+          </div>}
+          <div className="gh-gap small muted">Ферма цели</div>
           {more.length > 0 && <div className="gh-chips gh-gap">{more.map(id => <button key={id} className="gh-chip gh-chip-x" onClick={() => setMore(l => l.filter(x => x !== id))} title="Убрать цель"><ItemIcon id={id} size={18} /> {name(id)} ×</button>)}</div>}
           {more.length < 3 && <div className="gh-row"><select className="gh-sel" value="" onChange={e => e.target.value && setMore(l => [...l, e.target.value])}><option value="">+ ещё цель в ту же сетку</option>{extra.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>}
           <div className="gh-row">
-            <button className="btn primary" onClick={runPlan} disabled={busy}>{busy ? 'Подбираю…' : `Подобрать под мои клетки (${st.open.length})`}</button>
+            <button className="btn" onClick={runPlan} disabled={busy}>{busy ? 'Подбираю…' : `Засадить целью мои клетки (${st.open.length})`}</button>
             {t.best && <button className="btn" onClick={() => showBest(target)}>Лучшая на 100 клетках</button>}
           </div>
           {err && <div className="small gh-neg gh-gap">{err}</div>}
@@ -237,8 +240,8 @@ function Grid({ D, M, name, target, setTarget, st, patch }) {
             <div className="tiny muted">{plan.ready ? 'Готовая посадка из расчёта по всем 100 клеткам.' : 'Посадка подобрана перебором: рабочая, но не обязательно лучшая из возможных.'}</div>
           </div>}
           {tg && (spotsOf
-            ? <div className="gh-verdict ok"><Ico id={target} size={28} /><div><b>{t.name} вырастет</b><div className="small muted">Мест, где она появится: {spotsOf}. Шанс {t.chance}% за цикл на место, почва {t.surface}{t.size > 1 ? `, место ${t.size}×${t.size}` : ''}.</div></div></div>
-            : <div className="gh-verdict bad"><Ico id={target} size={28} /><div><b>{t.name} пока не вырастет</b><div className="small muted">{tg.missing ? <>В клетке с пунктирной рамкой не хватает рядом: {tg.missing.need.map(q => `${q.cells} кл. ${name(q.id)}`).join(', ')}.</> : 'Нет свободного открытого места.'}</div></div></div>)}
+            ? <div className="gh-verdict ok"><Ico id={vt} size={28} /><div><b>{tv.name} вырастет</b><div className="small muted">Мест, где она появится: {spotsOf}. Шанс {tv.chance}% за цикл на место, блок под ней: {soilOf(tv)}{tv.size > 1 ? `, место ${tv.size}×${tv.size}` : ''}.</div></div></div>
+            : <div className="gh-verdict bad"><Ico id={vt} size={28} /><div><b>{tv.name} пока не вырастет</b><div className="small muted">{tg.missing ? <>В клетке с пунктирной рамкой не хватает рядом: {tg.missing.need.map(q => `${q.cells} кл. ${name(q.id)}`).join(', ')}.</> : 'Нет свободного открытого места.'}</div></div></div>)}
           {grows.length > 0 && <>
             <div className="gh-list-h">Что вырастет на этой расстановке</div>
             <div className="gh-chips">{grows.map(id => <span key={id} className="gh-chip"><ItemIcon id={id} size={20} /> {name(id)}</span>)}</div>
@@ -253,17 +256,6 @@ function Grid({ D, M, name, target, setTarget, st, patch }) {
             <div><b>{hours(cyc)}</b><span className="muted tiny">цикл роста</span></div>
           </div>
           <div className="tiny muted">Клетку открывает 1 Ethereal Vine. {D.fromGame?.open ? 'Открытые клетки взяты из игры. ' : ''}{D.canSave ? 'Расстановка сохраняется в профиле и видна на всех устройствах.' : 'Расстановка хранится в этом браузере.'} Что посажено в клетках, игра не отдаёт: расстановку ставь сам.</div>
-        </Card>
-        <Card title="Лучшая посадка по каждой мутации" news="best" right={<span className="tiny muted">все 100 клеток открыты</span>}>
-          <div className="gh-best">
-            <div className="gh-best-r gh-th"><span>Мутация</span><span>Мест</span><span>Схема вики</span><span>Соседей</span></div>
-            {D.mutations.filter(m => m.best).map(m => (
-              <button key={m.id} className={`gh-best-r${demo?.id === m.id ? ' active' : ''}`} onClick={() => showBest(m.id)}>
-                <span className="gh-td-n"><ItemIcon id={m.id} size={22} /><b style={{ color: RCOL[m.rarity] }}>{m.name}</b></span>
-                <span><b>{m.best.spots}</b></span><span className="muted">{m.wikiSpots ?? '—'}</span><span className="muted">{m.best.used} кл.</span>
-              </button>))}
-          </div>
-          <div className="tiny muted">Мест — сколько мест одновременно ждут эту мутацию. «Схема вики» — та же схема 3×3, повторённая по сетке. Для растений 2×2 и 3×3 число найдено перебором и может быть не предельным.</div>
         </Card>
       </div>
     </div>
@@ -315,11 +307,12 @@ function Profit({ D, have }) {
 
 export default function Greenhouse() {
   const { data: D, error, loading, reload } = useApi('/greenhouse', [], { keep: true });
-  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get('gh') || 'path');
+  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('gh') || 'path').replace('tree', 'grid'));
   const [target, setTarget] = useState(() => new URLSearchParams(location.search).get('m') || '');
   const [local, setLocal] = useProfileStore('greenhouse', null);
   const [mine, setMine] = useState(null); // отметки, сохранённые на сервере, с правками этой вкладки
   const timer = useRef(null), pending = useRef({});
+  const [auto, setAuto] = useState(0); // счётчик «посчитать путь сразу» для вкладки с сеткой
   useEffect(() => { setMine(null); }, [D]);
   const M = useMemo(() => Object.fromEntries((D?.mutations || []).map(m => [m.id, m])), [D]);
   const names = useMemo(() => Object.fromEntries([...(D?.plants || []), ...(D?.mutations || [])].map(x => [x.id, x.name])), [D]);
@@ -343,12 +336,12 @@ export default function Greenhouse() {
   const firstTarget = D.mutations.find(m => !have.has(m.id) && m.inputs.length && m.inputs.every(i => !M[i.id] || have.has(i.id)))?.id || D.mutations.find(m => m.inputs.length)?.id;
   const tgt = M[target] ? target : firstTarget;
   const gridTarget = M[tgt]?.inputs.length ? tgt : D.mutations.find(m => m.inputs.length)?.id;
-  const pick = id => { setTarget(id); setTab('tree'); };
+  const pick = id => { setTarget(id); setTab('grid'); setAuto(n => n + 1); };
   const p = D.personal;
   return (
     <div className="gh">
       <Card className="gh-head">
-        <div className="gh-hero"><ItemIcon id="GREENHOUSE_BLUEPRINT" size={48} /><div><h2>Greenhouse</h2><div className="muted small">Мутации: что растить дальше, что посадить и где, сколько это приносит.</div></div>
+        <div className="gh-hero"><ItemIcon id="GREENHOUSE_BLUEPRINT" size={48} /><div><h2>Greenhouse</h2><div className="muted small">Мутации: что растить дальше, путь до цели по этапам и сколько это приносит.</div></div>
           <div className="gh-hero-st">
             <div><b>{have.size}/{D.mutations.length}</b><span className="tiny muted">мутаций изучено</span></div>
             <div><b>{st.open.length}/100</b><span className="tiny muted">клеток открыто</span></div>
@@ -357,10 +350,9 @@ export default function Greenhouse() {
           </div>
         </div>
       </Card>
-      <Tabs tabs={[{ id: 'path', label: 'Развитие' }, { id: 'tree', label: 'Что посадить' }, { id: 'grid', label: 'Сетка' }, { id: 'profit', label: 'Прибыль' }]} value={tab} onChange={setTab} />
+      <Tabs tabs={[{ id: 'path', label: 'Развитие' }, { id: 'grid', label: 'Цель и сетка' }, { id: 'profit', label: 'Прибыль' }]} value={tab} onChange={setTab} />
       {tab === 'path' && <Path D={D} M={M} name={name} have={have} game={game} toggle={toggle} pick={pick} />}
-      {tab === 'tree' && <Tree D={D} M={M} name={name} target={tgt} setTarget={setTarget} have={have} toGrid={id => { setTarget(id); setTab('grid'); }} />}
-      {tab === 'grid' && <Grid D={D} M={M} name={name} target={gridTarget} setTarget={setTarget} st={st} patch={patch} />}
+      {tab === 'grid' && <Grid D={D} M={M} name={name} target={gridTarget} setTarget={setTarget} st={st} patch={patch} auto={auto} />}
       {tab === 'profit' && <Profit D={D} have={have} />}
     </div>
   );
