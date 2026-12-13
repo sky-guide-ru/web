@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- RU: «Что делать»: вкладка «Путь» — выбор одного направления и дорожки шагов по веткам (на телефоне ветки переключаются кнопками); прежний план остался на вкладке «Шаги».
+- EN: “What to do”: new “Path” tab — pick one direction and follow step lanes per branch (on phones branches switch with buttons); the previous plan stays under “Steps”.
+
 - Слежение за Hypixel на страницах «Новости Hypixel» и «Справочник»: что затронул пост, правки на проверке, кто пишет пересказ (ключ или Claude по расписанию); core v0.5.58. / Hypixel watch on the Hypixel News and Catalog pages: what a post touches, edits under review, who writes retells; core v0.5.58.
 
 - RU: «Сервер» → «Почта, Discord и тревоги»: видны 10 последних тревог и сводка «сколько ушло письмом и в Discord», остальное по кнопке «Показать все»; список условий тревог свёрнут.
