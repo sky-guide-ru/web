@@ -61,6 +61,7 @@ const LOAD = {
   hypixelkey: (() => import('./pages/HypixelKey.jsx')),
   surveys: (() => import('./pages/SurveyAdmin.jsx')),
   catalog: (() => import('./pages/CatalogAdmin.jsx')),
+  plangraph: (() => import('./pages/PlanGraph.jsx')),
   hypixelnews: (() => import('./pages/HypixelNewsAdmin.jsx')),
   'progress-survey': (() => import('./pages/ProgressSurvey.jsx')),
   chat: (() => import('./components/LiveAdvisor.jsx')),
@@ -69,7 +70,7 @@ const L = id => lazy(chunk(LOAD[id]));
 const Overview = L('overview'), Roadmap = L('roadmap'), Skills = L('skills'), Gear = L('gear'), Accessories = L('accessories'), Greenhouse = L('greenhouse'), Pets = L('pets'),
   Museum = L('museum'), Stash = L('stash'), Collections = L('collections'), Minions = L('minions'), Guides = L('guides'), Events = L('events'),
   Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot'), HypixelKey = L('hypixelkey'),
-  SurveyAdmin = L('surveys'), CatalogAdmin = L('catalog'), HypixelNewsAdmin = L('hypixelnews'), ProgressSurvey = L('progress-survey');
+  SurveyAdmin = L('surveys'), CatalogAdmin = L('catalog'), PlanGraph = L('plangraph'), HypixelNewsAdmin = L('hypixelnews'), ProgressSurvey = L('progress-survey');
 const ItemModal = lazy(chunk(() => LOAD.wiki().then(m => ({ default: m.ItemModal }))));
 const ChatDock = lazy(chunk(() => LOAD.chat().then(m => ({ default: m.ChatDock }))));
 // Остальные страницы — в простое браузера, чтобы переход по меню был мгновенным. При экономии трафика не грузим заранее
@@ -127,7 +128,7 @@ function ServerHome() {
   return <div className="grid status-page"><OwnerHub /></div>;
 }
 // Разделы владельца без пунктов в меню: открываются с плиток «Сервера», в меню подсвечен «Сервер»
-const SECTION_C = { hypixelkey: HypixelKey, discordbot: DiscordBot, feedback: FeedbackAdmin, surveys: SurveyAdmin, catalog: CatalogAdmin, hypixelnews: HypixelNewsAdmin };
+const SECTION_C = { hypixelkey: HypixelKey, discordbot: DiscordBot, feedback: FeedbackAdmin, surveys: SurveyAdmin, catalog: CatalogAdmin, plangraph: PlanGraph, hypixelnews: HypixelNewsAdmin };
 const SECTION_PAGES = OWNER_SECTIONS.filter(canSee).map(sec => {
   const C = SECTION_C[sec.id];
   return { id: sec.id, label: sec.label, icon: sec.icon, fb: sec.fb, free: true, parent: 'status', C: props => <><Crumb label={sec.label} /><C {...props} /></> };
@@ -352,6 +353,17 @@ export default function App() {
     setRefreshMsg(r?.status === 'ok' ? 'Обновлено ✓' : r?.status === 'limited' ? 'Лимит Hypixel' : 'Не вышло');
     setTimeout(() => setRefreshMsg(null), 2500);
   };
+
+  // Редактор нод «Что делать» — отдельная страница на весь экран, без меню и подвала сайта
+  if (P.id === 'plangraph') {
+    return (
+      <AppCtx.Provider value={{ state, openItem, sub, reload }}>
+        <TooltipProvider>
+          <PageBoundary resetKey="plangraph"><Suspense fallback={<PageSkeleton />}><PlanGraph state={state} /></Suspense></PageBoundary>
+        </TooltipProvider>
+      </AppCtx.Provider>
+    );
+  }
 
   return (
     <AppCtx.Provider value={{ state, openItem, sub, reload }}>
