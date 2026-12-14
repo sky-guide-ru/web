@@ -13,6 +13,7 @@ import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 import { Ico, Px } from '../components/Icons.jsx';
 import { isNoMarket, noMarketMoney } from '../noMarket.js';
+import { availGroup } from './moneyFilters.js';
 import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick, setPaceOwner } from './playTime.jsx';
 
 // ---------- общие помощники вкладки ----------
@@ -502,6 +503,7 @@ const methodState = mt => (mt.ready ? 'ready' : mt.available ? 'soft' : mt.missi
 const STATE_TEXT = { ready: 'Можно начинать', soft: 'Можно, но с докупкой', near: 'Не хватает одного', locked: 'Пока закрыт' };
 const RISK_ORDER = { low: 1, mid: 2, high: 3 };
 
+
 const METHOD_SORTS = {
   '': ['как советует сайт', null],
   income: ['доход в час', (a, b) => (b.coinsPerHour || 0) - (a.coinsPerHour || 0)],
@@ -961,7 +963,7 @@ function MoneyMethods({ openItem, mode }) {
   const methods = data?.methods || [];
   const rows = useMemo(() => {
     const list = methods.filter(mt => (!cat || mt.tag === cat)
-      && (!avail || (avail === 'now' ? mt.available : avail === 'near' ? !mt.available && mt.missingHard <= 1 : !mt.available))
+      && (!avail || availGroup(mt) === avail)
       && (!effort || mt.effort === effort) && (!risk || mt.risk === risk)
       && (!q || lc(mt.title + ' ' + mt.desc + ' ' + mt.tag).includes(lc(q))));
     const fn = METHOD_SORTS[sort]?.[1];
