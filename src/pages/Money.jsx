@@ -627,6 +627,34 @@ function BarRows({ rows, openItem, unit = '/ч' }) {
   );
 }
 
+// Гемы: «сейчас надето» против «лучшего из имеющегося», статы по источникам, порог тиков, продажа по каналам, чувствительность
+function GemDetails({ gem, now }) {
+  const n = v => Math.round(v || 0).toLocaleString('ru-RU');
+  const s = gem.sensitivity || {};
+  return (
+    <Fold ic="emerald" title="Гемы: вещи, статы и продажа">
+      {gem.worn && <p className="small"><Rich text={`Сейчас надето (${[gem.worn.tool, gem.worn.armor, gem.worn.pet].filter(Boolean).join(', ')}): ≈${coins(gem.worn.perHour)}/ч. Расчёт выше — с лучшими вещами из всех мест хранения.`} /></p>}
+      {gem.sources?.length > 0 && (
+        <table className="tiny mm-gem-src"><thead><tr><th>Откуда</th><th>Mining Speed</th><th>Fortune</th><th>Pristine</th></tr></thead>
+          <tbody>{gem.sources.map((r, i) => <tr key={i}><td><Rich text={r.label} /></td><td>{n(r.mining_speed)}</td><td>{n((r.mining_fortune || 0) + (r.gemstone_fortune || 0))}</td><td>{r.pristine ? r.pristine.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : '—'}</td></tr>)}</tbody>
+        </table>
+      )}
+      {gem.tick && <p className="small"><Rich text={`Блок ломается за ${gem.tick.ticks} тиков; до ${gem.tick.next} не хватает ${n(gem.tick.missing)} Mining Speed. Меньше этого прибавка скорости дохода не даёт.`} /></p>}
+      {gem.channels?.length > 0 && (
+        <div className="small">Продажа: {gem.channels.map((c, i) => <div key={i} className="mm-cr"><span><Rich text={`${c.name} — ${c.units.toLocaleString('ru-RU')} шт./ч (${c.market})`} /></span><b>{coins(c.perHour)}/ч</b></div>)}</div>
+      )}
+      {(s.normalPrice != null || s.halfDemand != null) && (
+        <p className="muted tiny">
+          {s.normalPrice != null && s.priceChange != null && Math.abs(s.priceChange) >= 5 && <>При обычной за неделю цене ({s.priceChange > 0 ? 'сейчас выше' : 'сейчас ниже'} на {Math.abs(s.priceChange)}%): ≈{coins(s.normalPrice)}/ч. </>}
+          {s.halfDemand != null && s.halfDemand < now && <>Если рынок возьмёт вдвое меньше: ≈{coins(s.halfDemand)}/ч. </>}
+          Доля рынка — оценка, цена меняется каждый час.
+        </p>
+      )}
+      <p className="muted tiny">{gem.uptimeAssumed ? `Считаем, что копаешь ${Math.round(gem.uptime * 100)}% часа (допущение). Своё значение — в «Подобрать вещи» → «Темп».` : `Копаешь ${Math.round(gem.uptime * 100)}% часа — по твоей оценке.`}</p>
+    </Fold>
+  );
+}
+
 function MethodView({ mt, openItem, onClose }) {
   // Вкладка «Подобрать вещи» — у способов с расчётом по вещам (гемы, фарм, слееры по Magic Find)
   const [tab, setTab] = useState('over');
@@ -732,6 +760,7 @@ function MethodView({ mt, openItem, onClose }) {
               <p className="muted tiny mm2-foot">Шансы с вики × цены сейчас. «Удача» — шанс меньше 5%: в среднем за долгий срок, а не каждый час.</p>
             </Sec>
           )}
+          {mt.gem && <GemDetails gem={mt.gem} now={mt.coinsPerHour} />}
           {mt.detail && <Fold ic="paper" title="Как посчитано"><p className="small"><Rich text={mt.detail} /></p></Fold>}
           {mt.steps?.length > 0 && (
             <Sec ic="compass" title="Как делать">
