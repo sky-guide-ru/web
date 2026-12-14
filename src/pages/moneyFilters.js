@@ -12,10 +12,18 @@ export function sessionsQuery(list, now = Date.now()) {
   const sum = new Map();
   for (const s of list) {
     if (s.ts < now - MONTH) continue;
-    const a = sum.get(s.m) || [0, 0];
-    sum.set(s.m, [a[0] + s.min, a[1] + s.c]);
+    const a = sum.get(s.m) || { min: 0, c: 0, n: 0, actMin: 0, act: 0 };
+    a.min += s.min; a.c += s.c; a.n += 1;
+    if (s.a > 0) { a.actMin += s.min; a.act += s.a; }
+    sum.set(s.m, a);
   }
-  return [...sum].slice(0, 100).map(([m, [min, c]]) => `${m}:${Math.min(43200, Math.round(min))}:${Math.round(c)}`).join(',');
+  // id:минуты:монеты:сессий[:действий]. Действия записаны не у всех сессий — темп берём по тем, где записаны (≥30 минут),
+  // и переводим на все минуты способа: сервер делит действия на общие минуты
+  return [...sum].slice(0, 100).map(([m, a]) => {
+    const min = Math.min(43200, Math.round(a.min));
+    const act = a.actMin >= 30 ? Math.round(a.act * a.min / a.actMin) : 0;
+    return `${m}:${min}:${Math.round(a.c)}:${Math.min(9999, a.n)}${act > 0 ? `:${Math.min(9999999, act)}` : ''}`;
+  }).join(',');
 }
 
 // «12.5m», «800k», «1,2 млн», «3 400 000» → число монет; NaN — не разобрать

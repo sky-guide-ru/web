@@ -529,7 +529,8 @@ const pctDone = mt => (mt.future && mt.coinsPerHour ? Math.max(1, Math.min(100, 
 
 function LuckBar({ mt }) {
   const p = luckParts(mt);
-  if (!p) return null;
+  // доля удачи неизвестна (нет разбора «откуда деньги») — не выдаём её за «весь стабильный»
+  if (!p) return mt.coinsPerHour > 0 && mt.luckShare == null ? <div className="mc-luck-t tiny muted mc-luck-unk">доля удачи неизвестна</div> : null;
   const st = Math.round((1 - mt.luckShare) * 100);
   return (
     <>
@@ -563,10 +564,10 @@ function MethodCard({ mt, onOpen }) {
       <div className="method-head"><h4>{mt.title}</h4><Badge>{mt.tag}</Badge></div>
       {mt.coinsPerHour ? (
         <div className="mc-nums">
-          <div><div className="mc-l">Сейчас</div><div className="mc-v">{coins(mt.coinsPerHour)}</div></div>
+          <div title={METRIC_TEXT}><div className="mc-l">Сейчас, в час ⓘ</div><div className="mc-v">≈{coins(mt.coinsPerHour)}</div></div>
           {mt.future
             ? <div className="mc-f"><div className="mc-l">После первого шага</div><div className="mc-v">{coins(mt.coinsPerHour + (mt.upgrades?.[0]?.gainPerHour || 0))}</div><div className="mc-s">{mt.upgrades?.[0]?.title}{mt.future > mt.coinsPerHour + (mt.upgrades?.[0]?.gainPerHour || 0) ? ` · весь набор ${coins(mt.future)}` : ''}</div></div>
-            : <div className="mc-f"><div className="mc-l">в час</div><div className="mc-s">{range ? `от ${coins(mt.coinsPerHourRange[0])} до ${coins(mt.coinsPerHourRange[1])}` : mt.source === 'personal' ? 'по твоим сессиям' : mt.source === 'estimate' ? 'ориентир' : ''}</div></div>}
+            : <div className="mc-f"><div className="mc-l">{range ? 'разброс' : 'в час'}</div><div className="mc-s">{range ? `от ${coins(mt.coinsPerHourRange[0])} до ${coins(mt.coinsPerHourRange[1])}` : mt.source === 'personal' ? 'по твоим сессиям' : mt.source === 'estimate' ? 'ориентир' : ''}</div></div>}
         </div>
       ) : <div className="mc-nums"><div><div className="mc-l">Доход</div><div className="mc-v muted">зависит от дня</div></div></div>}
       <LuckBar mt={mt} />
@@ -664,27 +665,33 @@ function MySessions({ mt }) {
   const [list, add, remove, ok] = useMoneySessions();
   const [min, setMin] = useState('');
   const [got, setGot] = useState('');
+  const [act, setAct] = useState('');
   if (!ok) return null;
   const now = Date.now();
   const mine = list.filter(s => s.m === mt.id && s.ts >= now - 30 * 24 * 3600_000);
   const minutes = mine.reduce((a, s) => a + s.min, 0);
   const total = mine.reduce((a, s) => a + s.c, 0);
   const need = mt.sessionsNeed || 30;
-  const save = () => { if (add(mt.id, min, parseCoins(got))) { setMin(''); setGot(''); } };
+  // способ на удаче: можно записать число действий — тогда считается свой темп, а редкие дропы — по шансам, и хватает 30 минут
+  const actLabel = mt.action?.label;
+  const actMin = mine.filter(s => s.a > 0).reduce((a, s) => a + s.min, 0);
+  const byPace = actLabel && actMin >= 30;
+  const save = () => { if (add(mt.id, min, parseCoins(got), act)) { setMin(''); setGot(''); setAct(''); } };
   return (
     <Fold ic="clock" title="Мои сессии" badge={mine.length ? `${mine.length} · ${minutes} мин` : null} open={mine.length > 0}>
-      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). Когда за 30 дней наберётся {need} мин, доход считается по твоим сессиям{need > 30 ? ' (у способа много удачи, поэтому нужно дольше)' : ''}. Записи хранятся в этом браузере.</p>
+      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). Когда за 30 дней наберётся {need >= 120 ? `${Math.round(need / 60)} ч` : `${need} мин`} игры, доход считается по твоим сессиям{need > 30 ? ` (у способа много удачи: редкий дроп выпадает в среднем реже, чем раз за ${Math.round(need / 180)} ч, поэтому нужно дольше)` : ''}.{actLabel ? ` Если записывать ещё и число ${actLabel}, хватит 30 минут: доход посчитается по твоему темпу, а редкие дропы — по их шансам (в среднем ≈${num(Math.round(mt.action.rate?.[0] || 0))}–${num(Math.round(mt.action.rate?.[1] || 0))} ${actLabel} в час в типичном расчёте).` : ''} Записи хранятся в этом браузере.</p>
       <div className="mm-sess-form small">
         <label>Минут <input type="number" min="1" max="1440" inputMode="numeric" value={min} onChange={e => setMin(e.target.value)} /></label>
         <label>Заработал <input type="text" inputMode="decimal" placeholder="напр. 12.5m" value={got} onChange={e => setGot(e.target.value)} /></label>
+        {actLabel && <label>{actLabel[0].toUpperCase() + actLabel.slice(1)} <input type="number" min="0" max="100000" inputMode="numeric" placeholder="необяз." value={act} onChange={e => setAct(e.target.value)} /></label>}
         <button className="btn sm" disabled={!(Number(min) >= 1) || !Number.isFinite(parseCoins(got))} onClick={save}>Записать</button>
       </div>
       {mine.length > 0 && (
         <div className="mm-calc">
           {mine.slice(-5).reverse().map(s => (
-            <div key={s.ts} className="mm-cr"><span>{new Date(s.ts).toLocaleDateString(LOCALE)} · {s.min} мин</span><b>{coins(s.c)}</b><button className="link-btn" aria-label="Удалить запись" onClick={() => remove(s.ts)}>×</button></div>
+            <div key={s.ts} className="mm-cr"><span>{new Date(s.ts).toLocaleDateString(LOCALE)} · {s.min} мин{s.a > 0 ? ` · ${s.a} ${actLabel || ''}` : ''}</span><b>{coins(s.c)}</b><button className="link-btn" aria-label="Удалить запись" onClick={() => remove(s.ts)}>×</button></div>
           ))}
-          <div className="mm-cr tot"><span>{minutes >= need ? 'В час по твоим сессиям' : `Ещё ${need - minutes} мин до своего расчёта`}</span><b>{minutes >= need ? coins(total / (minutes / 60)) : '—'}</b></div>
+          <div className="mm-cr tot"><span>{byPace ? `Твой темп: ${num(Math.round(mine.filter(s => s.a > 0).reduce((a, s) => a + s.a, 0) / (actMin / 60)))} ${actLabel} в час — доход в шапке по нему` : minutes >= need ? 'В час по твоим сессиям' : `Ещё ${need - minutes} мин до своего расчёта`}</span><b>{byPace ? '' : minutes >= need ? coins(total / (minutes / 60)) : '—'}</b></div>
         </div>
       )}
     </Fold>
@@ -979,6 +986,75 @@ function MethodModal({ mt, refs, onClose, openItem }) {
   );
 }
 
+/** Что значит главная цифра дохода — одна и та же в подсказке, подборках и карточках */
+const METRIC_TEXT = 'Главная цифра — середина между осторожной и хорошей оценкой (среднее геометрическое). Редкие дропы входят в неё по среднему ожиданию: за час их обычно нет, за много часов — набегает.';
+const luckChip = l => (l == null ? 'доля удачи неизвестна' : l >= 0.95 ? 'почти всё — удача' : l > 0 ? `удача ${Math.round(l * 100)}%` : 'весь доход стабильный');
+const PERSP_SORTS = { gain: ['по приросту', (a, b) => b.gainPerHour - a.gainPerHour], payback: ['по окупаемости', (a, b) => (a.paybackHours ?? (a.coins ? Infinity : 0)) - (b.paybackHours ?? (b.coins ? Infinity : 0)) || b.gainPerHour - a.gainPerHour] };
+const KIND_TEXT = { upgrades: 'улучшения', buy: 'докупить вещи', unlock: 'открыть способ' };
+
+/** «Что выбрать сейчас»: три подборки плана (core moneyPlan → picks). Сворачивается, состояние помнит браузер. */
+function MoneyPicks({ picks, methods, onOpen }) {
+  const [open, setOpen] = useStored('picks-open', true);
+  const [tab, setTab] = useStored('picks-tab', 'best');
+  const [psort, setPsort] = useStored('picks-sort', 'gain');
+  const [fit, setFit] = useStored('picks-fit', false);
+  if (!picks) return null;
+  const byId = id => methods.find(m => m.id === id) || { id };
+  const b = picks.budget || {};
+  const persp = (picks.perspective || []).filter(p => !fit || p.affordable).sort((PERSP_SORTS[psort] || PERSP_SORTS.gain)[1]).slice(0, 3);
+  const Row = ({ id, title, main, sub, chips }) => (
+    <button className="mp-row" onClick={() => onOpen(id)}>
+      <ItemIcon id={methodIcon(byId(id))} size={30} />
+      <span className="mp-txt"><span className="mp-t">{title}</span>{sub && <span className="mp-s">{sub}</span>}</span>
+      <b className="mp-v">{main}</b>
+      {chips?.length > 0 && <span className="mp-c">{chips.filter(Boolean).map((c, i) => <i key={i} className={c.cls || ''}>{c.t || c}</i>)}</span>}
+    </button>
+  );
+  const cols = {
+    best: ['Выгодное', 'Готово к старту, порядок — по главной цифре.', picks.best.map(x => <Row key={x.id} id={x.id} title={x.title} main={`≈${coins(x.coinsPerHour)}/ч`}
+      sub={x.range && x.range[1] > x.range[0] * 1.1 ? `разброс ${coins(x.range[0])}–${coins(x.range[1])}` : null} chips={[luckChip(x.luckShare), fitLabel(byId(x.id))]} />)],
+    reliable: ['Надёжное', `Готово к старту, удача известна и не больше ${Math.round((picks.reliableLuck || 0.2) * 100)}%, риск не высокий.`, [
+      ...picks.reliable.map(x => <Row key={x.id} id={x.id} title={x.title} main={`${coins(x.stablePerHour)}/ч`} sub={`стабильно; осторожно от ${coins(x.carefulPerHour)}/ч`}
+        chips={[luckChip(x.luckShare), x.risk === 'low' ? 'риск низкий' : x.risk === 'mid' ? 'риск средний' : null]} />),
+      picks.unknownLuck?.length ? <div key="unk" className="mp-note">Ещё {picks.unknownLuck.length} готовых: доля удачи неизвестна, сюда не попали ({picks.unknownLuck.slice(0, 3).map(x => x.title).join(', ')}{picks.unknownLuck.length > 3 ? '…' : ''}).</div> : null]],
+    persp: ['Перспективное', null, [
+      <div key="ctl" className="mp-ctl">
+        <span className="mp-budget" title={b.bank == null ? 'Банк в API закрыт настройкой профиля' : 'Банк кооператива общий для всех участников'}>Бюджет: {coins(b.total || 0)}{b.bank != null ? ` (кошелёк ${coins(b.purse || 0)} + банк ${coins(b.bank)})` : ' (только кошелёк)'}</span>
+        <span className="mp-sw">{Object.entries(PERSP_SORTS).map(([k, [l]]) => <button key={k} className={psort === k ? 'on' : ''} onClick={() => setPsort(k)}>{l}</button>)}
+          <label><input type="checkbox" checked={!!fit} onChange={e => setFit(e.target.checked)} /> по карману</label></span>
+      </div>,
+      ...persp.map(p => <Row key={p.id + p.kind} id={p.id} title={p.title} main={`+${coins(p.gainPerHour)}/ч`}
+        sub={p.kind === 'upgrades' ? `${KIND_TEXT.upgrades}: ${p.steps} шт. → ${coins(p.futurePerHour)}/ч${p.first ? `; первый шаг: ${p.first.title}` : ''}` : `${KIND_TEXT[p.kind]}: ${(p.missing || []).slice(0, 2).join(', ')}`}
+        chips={[
+          { t: p.coins ? `${coins(p.coins)}${p.unpriced ? '+' : ''}` : p.unpriced ? 'цена неизвестна' : 'без монет', cls: p.affordable ? 'ok' : 'no' },
+          ...(p.resources || []).map(r => ({ t: `${num(r.need)} ${r.name}${r.left ? `, не хватает ${num(r.left)}` : r.have != null ? ', хватает' : ''}`, cls: 'res' })),
+          p.paybackHours ? `окупится ≈${Math.max(1, Math.round(p.paybackHours))} ч игры` : null,
+          !p.affordable && p.coins ? { t: `не хватает ${coins(p.coins - (b.total || 0))}`, cls: 'no' } : null,
+        ]} />),
+      !persp.length ? <div key="none" className="mp-note">{fit ? 'По бюджету сейчас ничего — сними «по карману».' : 'Улучшений с прибавкой не найдено.'}</div> : null]],
+  };
+  return (
+    <section className={`mp ${open ? 'open' : ''}`} data-news="picks" data-tab={tab}>
+      <button className="mp-head" onClick={() => setOpen(!open)} aria-expanded={!!open}>
+        <span>Что выбрать сейчас</span><span className="mp-hint">{open ? 'свернуть' : 'развернуть'} {open ? '▴' : '▾'}</span>
+      </button>
+      {open && <>
+        <div className="mp-tabs" role="tablist">{Object.entries(cols).map(([k, [t]]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>)}</div>
+        <div className="mp-grid">
+          {Object.entries(cols).map(([k, [t, why, items]]) => (
+            <div key={k} className={`mp-col mp-${k} ${tab === k ? 'on' : ''}`}>
+              <div className="mp-h">{t}</div>
+              {why && <div className="mp-why">{why}</div>}
+              {items.filter(Boolean).length ? items : <div className="mp-note">Пока нечего показать.</div>}
+            </div>
+          ))}
+        </div>
+        <div className="mp-foot" title={METRIC_TEXT}>ⓘ {METRIC_TEXT}</div>
+      </>}
+    </section>
+  );
+}
+
 function MoneyMethods({ openItem, mode, owner }) {
   const [dianaBurrows] = useDianaBurrows();
   const [sessions] = useMoneySessions(owner || null);
@@ -1011,6 +1087,7 @@ function MoneyMethods({ openItem, mode, owner }) {
   return (
     <>
       {plan.summary && <div className="plan-summary"><img src="/api/texture/gold_ingot" alt="" className="plan-ico" /><span>{plan.summary}{(cat || avail || effort || risk || q) ? ' Подсказка — по всем способам профиля, фильтры её не меняют.' : ''}</span></div>}
+      <MoneyPicks picks={plan.picks} methods={methods} onOpen={id => setOpen(id)} />
       <div className="mt-filters">
         <input className="search mt-search" placeholder="Поиск метода: слеер, данж, гемы…" value={q} onChange={e => setQ(e.target.value)} />
         <Pick label="Доступность" value={avail} onChange={setAvail} options={[['', 'Все'], ['now', 'Доступны сейчас'], ['soft', 'С докупкой'], ['near', 'Не хватает одного'], ['locked', 'Пока закрыты']]} />

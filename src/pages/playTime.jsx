@@ -118,10 +118,11 @@ export function useMoneySessions(owner) {
     on();
     return () => { window.removeEventListener(SEV, on); window.removeEventListener(DEV, on); };
   }, [owner]);
-  const add = (m, minutes, coins) => {
-    const min = Math.round(Number(minutes)), c = Math.round(Number(coins));
-    if (!paceOwner || !(min >= 1 && min <= 1440) || !Number.isFinite(c) || Math.abs(c) > 1e11) return false;
-    writeSessions([...readSessions(), { m, min, c, ts: Date.now() }]);
+  // actions — сколько действий за сессию (червей, ранов, боссов); пусто — не считал
+  const add = (m, minutes, coins, actions) => {
+    const min = Math.round(Number(minutes)), c = Math.round(Number(coins)), a = Math.round(Number(actions) || 0);
+    if (!paceOwner || !(min >= 1 && min <= 1440) || !Number.isFinite(c) || Math.abs(c) > 1e11 || !(a >= 0 && a <= 100000)) return false;
+    writeSessions([...readSessions(), { m, min, c, ...(a > 0 ? { a } : {}), ts: Date.now() }]);
     return true;
   };
   const remove = ts => writeSessions(readSessions().filter(s => s.ts !== ts));

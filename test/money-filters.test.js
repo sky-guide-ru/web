@@ -33,8 +33,14 @@ test('свои сессии уходят в расчёт суммами по с�
     { m: 'diana', min: 45, c: -2000.4, ts: now - 3000 },
     { m: 'gemstones', min: 600, c: 1, ts: now - 31 * 24 * 3600_000 }, // старше 30 дней — не в счёт
   ];
-  assert.equal(sessionsQuery(list, now), 'gemstones:90:30000000,diana:45:-2000');
+  // число сессий не теряется при сложении: 4-е поле
+  assert.equal(sessionsQuery(list, now), 'gemstones:90:30000000:2,diana:45:-2000:1');
   assert.equal(sessionsQuery([], now), '');
+  // действия записаны только у части сессий: темп по ним (40 червей за 30 мин), переведённый на все 90 минут
+  const acts = [{ m: 'scatha', min: 30, c: 5e6, a: 40, ts: now - 1 }, { m: 'scatha', min: 60, c: 9e6, ts: now - 2 }];
+  assert.equal(sessionsQuery(acts, now), 'scatha:90:14000000:2:120');
+  // меньше 30 минут с действиями — действий не шлём
+  assert.equal(sessionsQuery([{ m: 'scatha', min: 20, c: 1, a: 9, ts: now - 1 }, { m: 'scatha', min: 60, c: 1, ts: now - 2 }], now), 'scatha:80:2:2');
 });
 
 import { parseCoins } from '../src/pages/moneyFilters.js';
