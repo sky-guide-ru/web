@@ -13,7 +13,7 @@ import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 import { Ico, Px } from '../components/Icons.jsx';
 import { isNoMarket, noMarketMoney } from '../noMarket.js';
-import { availGroup } from './moneyFilters.js';
+import { availGroup, methodState, STATE_TEXT } from './moneyFilters.js';
 import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick, setPaceOwner } from './playTime.jsx';
 
 // ---------- общие помощники вкладки ----------
@@ -499,8 +499,6 @@ const hours = h => (h < 1 ? 'меньше часа' : `≈${num(Math.round(h))} 
 const FIT_TEXT = { sessions: 'по твоим сессиям', profile: 'по профилю', market: 'по ценам, темп типичный', estimate: 'общий ориентир' };
 const fitLabel = mt => (mt.fit === 'profile' && mt.paceTypical ? 'по профилю, темп типичный' : FIT_TEXT[mt.fit] || null);
 const startLabel = mt => (mt.startCost ? `старт ${coins(mt.startCost)}${mt.startKnown === false ? '+' : ''}` : mt.startKnown === false ? 'вложения неизвестны' : mt.ready ? 'вещи уже есть' : 'без покупок');
-const methodState = mt => (mt.ready ? 'ready' : mt.available ? 'soft' : mt.missingHard === 1 ? 'near' : 'locked');
-const STATE_TEXT = { ready: 'Можно начинать', soft: 'Можно, но с докупкой', near: 'Не хватает одного', locked: 'Пока закрыт' };
 const RISK_ORDER = { low: 1, mid: 2, high: 3 };
 
 
@@ -979,7 +977,7 @@ function MoneyMethods({ openItem, mode }) {
       {plan.summary && <div className="plan-summary"><img src="/api/texture/gold_ingot" alt="" className="plan-ico" /><span>{plan.summary}{(cat || avail || effort || risk || q) ? ' Подсказка — по всем способам профиля, фильтры её не меняют.' : ''}</span></div>}
       <div className="mt-filters">
         <input className="search mt-search" placeholder="Поиск метода: слеер, данж, гемы…" value={q} onChange={e => setQ(e.target.value)} />
-        <Pick label="Доступность" value={avail} onChange={setAvail} options={[['', 'Все'], ['now', 'Доступны сейчас'], ['near', 'Не хватает одного'], ['locked', 'Пока закрыты']]} />
+        <Pick label="Доступность" value={avail} onChange={setAvail} options={[['', 'Все'], ['now', 'Доступны сейчас'], ['soft', 'С докупкой'], ['near', 'Не хватает одного'], ['locked', 'Пока закрыты']]} />
         <Pick label="Формат" value={effort} onChange={setEffort} options={[['', 'Любой'], ['afk', 'Пассивно'], ['semi', 'Спокойная игра'], ['focus', 'Активная игра'], ['party', 'Нужна команда'], ['daily', 'Раз в день']]} />
         <Pick label="Риск" value={risk} onChange={setRisk} options={[['', 'Любой'], ['low', 'Низкий'], ['mid', 'Средний'], ['high', 'Высокий']]} />
         <Pick label="Сортировка" value={sort} onChange={setSort} options={Object.entries(METHOD_SORTS).map(([k, [l]]) => [k, l])} />
