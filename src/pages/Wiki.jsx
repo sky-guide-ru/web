@@ -1,4 +1,5 @@
 import { closeOnEscape } from '../dialogs.js';
+import { BootText, onBootPage } from '../seoBoot.jsx';
 import { EN } from '../i18n.js';
 import { MuseumBadge } from '../components/MuseumBadge.jsx';
 import { useState, useEffect, useRef, lazy, Suspense, Component } from 'react';
@@ -53,6 +54,8 @@ function PhoneContacts() {
 function ItemError({ id, error }) {
   const missing = /404/.test(error);
   const q = String(id).split(';')[0].toLowerCase().replace(/_/g, ' ');
+  // Карточку открыли по адресу /item/ID, а данные не пришли: показываем её готовый текст от сервера, а не ошибку
+  if (!missing && onBootPage()) return <BootText />;
   return (
     <Empty>
       {missing

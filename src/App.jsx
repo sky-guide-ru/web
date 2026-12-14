@@ -4,6 +4,7 @@ import { BASE, EN, stripLang, LOCALE } from './i18n.js';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
 import { Ico } from './components/Icons.jsx';
 import { restorePlace } from './keepPlace.js';
+import { BootText, bootTitle, onBootPage } from './seoBoot.jsx';
 import { chunk } from './update.js';
 import { useLiveState, ago, api, setView, viewKey, me, showLogin } from './api.js';
 import PlayerSwitcher, { FriendBanner, ApiOffNote } from './components/PlayerSwitcher.jsx';
@@ -329,7 +330,8 @@ export default function App() {
   const P = PAGES.find(p => p.id === page) || SECTION_PAGES.find(p => p.id === page) || LINK_PAGES.find(p => p.id === page) || PAGES[0];
   const landing = me.guest && !view && !GUEST_FREE.has(P.id); // гость ещё не ввёл ник
   // Заголовок вкладки браузера: видно, что открыто, в истории и среди вкладок
-  useEffect(() => { document.title = `${newsUnread ? `(${newsUnread}) ` : ''}${P.label} · Sky Guide`; }, [P.label, newsUnread]);
+  // На странице, открытой по обычному адресу (/guides/mining, /item/ID), остаётся её заголовок от сервера: он про эту страницу
+  useEffect(() => { document.title = `${newsUnread ? `(${newsUnread}) ` : ''}${onBootPage() ? bootTitle() : `${P.label} · Sky Guide`}`; }, [P.label, newsUnread, page, sub, item]);
   // Меню прокручивается само: на телефоне это горизонтальная лента, на ПК при низком окне — вертикальный список.
   // Прокручиваем его к открытой странице, чтобы было видно, где ты
   useEffect(() => {
@@ -416,10 +418,12 @@ export default function App() {
             })()}
             <div className="page" key={P.id + viewKey(view) + pulse * 0}>
               <PageBoundary resetKey={`${page}/${sub || ''}/${viewKey(view)}`}><Suspense fallback={<PageSkeleton />}>
-              {landing ? <Landing /> : !me.guest && !state && !offline ? <PageSkeleton /> : P.free ? <P.C state={state} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <P.C state={state} sub={sub} /> : offline && !state ? (
+              {landing ? <Landing /> : !state && !P.free && onBootPage() ? <BootText /> : !me.guest && !state && !offline ? <PageSkeleton /> : P.free ? <P.C state={state} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <P.C state={state} sub={sub} /> : offline && !state ? (
                 <div className="card warn-card">
                   <h3>Сервер трекера не отвечает</h3>
-                  <p>Проверь, что на ПК запущен <code>npm start</code> (или туннель/Render, если открываешь с телефона). Сайт сам подключится, как только сервер вернётся.</p>
+                  {me.admin
+                    ? <p>Проверь, что на ПК запущен <code>npm start</code> (или туннель/Render, если открываешь с телефона). Сайт сам подключится, как только сервер вернётся.</p>
+                    : <p>Сайт сам подключится, как только сервер вернётся.</p>}
                   <button className="btn" onClick={reload}>Проверить сейчас</button>
                 </div>
               ) : (
