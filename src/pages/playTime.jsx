@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react';
 import { profileKey, readLocal, saveLocal } from '../api.js';
 import { LOCALE } from '../i18n.js';
+import { sessionsQuery } from './moneyFilters.js';
+
+export { sessionsQuery };
 
 const KEY = 'sb-money-hours-day';
 const EV = 'sb-money-hours-day';
@@ -90,4 +93,34 @@ export function DianaBurrowsPick() {
         onChange={e => setDraft(e.target.value)} onBlur={() => set(draft)} onKeyDown={e => { if (e.key === 'Enter') set(draft); }} />
     </label>
   );
+}
+
+// Свои сессии заработка — у любого игрока: хранятся в браузере отдельно для каждого игрока и профиля (как число нор Diana),
+// в расчёт уходят суммами по способу за 30 дней (?sessions=id:минуты:монеты). Способ с 30+ минутами считается по ним.
+const SKEY = 'sb-money-sessions';
+const SEV = 'sb-money-sessions';
+const readSessions = () => {
+  try {
+    const list = paceOwner ? JSON.parse(readLocal(`${SKEY}@${paceOwner}`) ?? '[]') : [];
+    return Array.isArray(list) ? list.filter(s => s && /^[a-z0-9-]{1,40}$/.test(s.m) && s.min > 0 && Number.isFinite(s.c) && s.ts > 0) : [];
+  } catch { return []; }
+};
+const writeSessions = list => { if (paceOwner) { saveLocal(`${SKEY}@${paceOwner}`, JSON.stringify(list.slice(-300))); window.dispatchEvent(new Event(SEV)); } };
+export function useMoneySessions() {
+  const [list, setList] = useState(readSessions);
+  useEffect(() => {
+    const on = () => setList(readSessions());
+    window.addEventListener(SEV, on);
+    window.addEventListener(DEV, on); // сменился игрок или профиль
+    on();
+    return () => { window.removeEventListener(SEV, on); window.removeEventListener(DEV, on); };
+  }, []);
+  const add = (m, minutes, coins) => {
+    const min = Math.round(Number(minutes)), c = Math.round(Number(coins));
+    if (!paceOwner || !(min >= 1 && min <= 1440) || !Number.isFinite(c) || Math.abs(c) > 1e11) return false;
+    writeSessions([...readSessions(), { m, min, c, ts: Date.now() }]);
+    return true;
+  };
+  const remove = ts => writeSessions(readSessions().filter(s => s.ts !== ts));
+  return [list, add, remove, !!paceOwner];
 }

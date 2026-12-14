@@ -14,7 +14,7 @@ import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по т
 import { Ico, Px } from '../components/Icons.jsx';
 import { isNoMarket, noMarketMoney } from '../noMarket.js';
 import { availGroup, methodState, STATE_TEXT } from './moneyFilters.js';
-import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick, setPaceOwner } from './playTime.jsx';
+import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick, setPaceOwner, useMoneySessions, sessionsQuery } from './playTime.jsx';
 
 // ---------- общие помощники вкладки ----------
 
@@ -659,6 +659,45 @@ function GemDetails({ gem, now }) {
   );
 }
 
+// Свои сессии способа: сколько играл и сколько заработал. 30+ минут за 30 дней — и доход считается по ним (метка «по твоим сессиям»)
+function MySessions({ mt }) {
+  const [list, add, remove, ok] = useMoneySessions();
+  const [min, setMin] = useState('');
+  const [got, setGot] = useState('');
+  if (!ok) return null;
+  const now = Date.now();
+  const mine = list.filter(s => s.m === mt.id && s.ts >= now - 30 * 24 * 3600_000);
+  const minutes = mine.reduce((a, s) => a + s.min, 0);
+  const total = mine.reduce((a, s) => a + s.c, 0);
+  const save = () => { if (add(mt.id, min, parseCoins(got))) { setMin(''); setGot(''); } };
+  return (
+    <Fold ic="clock" title="Мои сессии" badge={mine.length ? `${mine.length} · ${minutes} мин` : null} open={mine.length > 0}>
+      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). Когда за 30 дней наберётся 30 минут, доход считается по твоим сессиям. Записи хранятся в этом браузере.</p>
+      <div className="mm-sess-form small">
+        <label>Минут <input type="number" min="1" max="1440" inputMode="numeric" value={min} onChange={e => setMin(e.target.value)} /></label>
+        <label>Заработал <input type="text" inputMode="decimal" placeholder="напр. 12.5m" value={got} onChange={e => setGot(e.target.value)} /></label>
+        <button className="btn sm" disabled={!(Number(min) >= 1) || !Number.isFinite(parseCoins(got))} onClick={save}>Записать</button>
+      </div>
+      {mine.length > 0 && (
+        <div className="mm-calc">
+          {mine.slice(-5).reverse().map(s => (
+            <div key={s.ts} className="mm-cr"><span>{new Date(s.ts).toLocaleDateString(LOCALE)} · {s.min} мин</span><b>{coins(s.c)}</b><button className="link-btn" aria-label="Удалить запись" onClick={() => remove(s.ts)}>×</button></div>
+          ))}
+          <div className="mm-cr tot"><span>{minutes >= 30 ? 'В час по твоим сессиям' : `Ещё ${30 - minutes} мин до своего расчёта`}</span><b>{minutes >= 30 ? coins(total / (minutes / 60)) : '—'}</b></div>
+        </div>
+      )}
+    </Fold>
+  );
+}
+// «12.5m», «800k», «1,2 млн», «3 400 000» → число монет; NaN — не разобрать
+function parseCoins(t) {
+  const s = String(t || '').trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
+  const m = /^(-?\d+(?:\.\d+)?)(k|к|тыс\.?|m|м|млн|b|млрд)?$/.exec(s);
+  if (!m) return NaN;
+  const k = { k: 1e3, к: 1e3, 'тыс': 1e3, 'тыс.': 1e3, m: 1e6, м: 1e6, млн: 1e6, b: 1e9, млрд: 1e9 }[m[2]] || 1;
+  return Number(m[1]) * k;
+}
+
 function MethodView({ mt, openItem, onClose }) {
   // Вкладка «Подобрать вещи» — у способов с расчётом по вещам (гемы, фарм, слееры по Magic Find)
   const [tab, setTab] = useState('over');
@@ -766,6 +805,7 @@ function MethodView({ mt, openItem, onClose }) {
           )}
           {mt.gem && <GemDetails gem={mt.gem} now={mt.coinsPerHour} />}
           {mt.id === 'diana' && <p className="small"><DianaBurrowsPick /> <span className="muted tiny">Сколько нор раскапываешь за час. Без этого числа доход — общий ориентир и в «Лучшее для тебя» не попадает.</span></p>}
+          {mt.mode === 'active' && <MySessions mt={mt} />}
           {mt.detail && <Fold ic="paper" title="Как посчитано"><p className="small"><Rich text={mt.detail} /></p></Fold>}
           {mt.steps?.length > 0 && (
             <Sec ic="compass" title="Как делать">
@@ -948,7 +988,10 @@ function MethodModal({ mt, refs, onClose, openItem }) {
 
 function MoneyMethods({ openItem, mode }) {
   const [dianaBurrows] = useDianaBurrows();
-  const { data: raw, error, errorText } = useApi(dianaBurrows ? `/market/money?dianaBurrows=${dianaBurrows}` : '/market/money', [dianaBurrows], { keep: true });
+  const [sessions] = useMoneySessions();
+  const sq = sessionsQuery(sessions);
+  const qs = [dianaBurrows ? `dianaBurrows=${dianaBurrows}` : '', sq ? `sessions=${encodeURIComponent(sq)}` : ''].filter(Boolean).join('&');
+  const { data: raw, error, errorText } = useApi(qs ? `/market/money?${qs}` : '/market/money', [qs], { keep: true });
   // Ironman, Stranded, Bingo: из шагов и описаний убраны советы про Bazaar и аукцион
   const data = useMemo(() => noMarketMoney(raw, mode), [raw, mode]);
   const [cat, setCat] = useStored('methods-cat', '');

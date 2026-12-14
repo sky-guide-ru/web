@@ -23,3 +23,16 @@ test('«Доступны сейчас» — только готовые к ст�
 test('фильтр «Доступность» и значок карточки дают одно состояние', () => {
   for (const [mt] of cases) assert.equal(availGroup(mt), methodState(mt) === 'ready' ? 'now' : methodState(mt));
 });
+
+import { sessionsQuery } from '../src/pages/moneyFilters.js';
+test('свои сессии уходят в расчёт суммами по способу за 30 дней', () => {
+  const now = 100 * 24 * 3600_000;
+  const list = [
+    { m: 'gemstones', min: 40, c: 10e6, ts: now - 1000 },
+    { m: 'gemstones', min: 50, c: 20e6, ts: now - 2000 },
+    { m: 'diana', min: 45, c: -2000.4, ts: now - 3000 },
+    { m: 'gemstones', min: 600, c: 1, ts: now - 31 * 24 * 3600_000 }, // старше 30 дней — не в счёт
+  ];
+  assert.equal(sessionsQuery(list, now), 'gemstones:90:30000000,diana:45:-2000');
+  assert.equal(sessionsQuery([], now), '');
+});

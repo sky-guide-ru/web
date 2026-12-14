@@ -1564,3 +1564,6 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
 .hna-btns .btn { margin: 0; }
 .mm-gem-src { width: 100%; border-collapse: collapse; margin: 6px 0; } .mm-gem-src th, .mm-gem-src td { text-align: right; padding: 3px 4px; border-bottom: 1px solid var(--card-b); } .mm-gem-src th:first-child, .mm-gem-src td:first-child { text-align: left; }
 .mc-fit.estimate, .mc-fit.market { opacity: .75; } .mc-fit.profile, .mc-fit.sessions { color: var(--good, #4ade80); }
+.mm-sess-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0 4px; }
+.mm-sess-form label { display: flex; flex-direction: column; gap: 3px; }
+.mm-sess-form input { width: 120px; }
