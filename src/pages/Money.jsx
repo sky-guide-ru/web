@@ -13,6 +13,7 @@ import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 import { Ico, Px } from '../components/Icons.jsx';
 import { isNoMarket, noMarketMoney } from '../noMarket.js';
+import { playTime, usePlayDay, PlayDayPick } from './playTime.jsx';
 
 // ---------- общие помощники вкладки ----------
 
@@ -490,7 +491,10 @@ function ReqLine({ r }) {
   return <span className={`req-line ${r.status}`}><i /><span><Rich text={r.text} />{r.have && <span className="req-have"> — {r.have}</span>}{r.soft && r.status !== 'ok' ? <span className="req-have"> (желательно)</span> : ''}</span></span>;
 }
 
-const hours = h => (h < 1 ? 'меньше часа' : h < 48 ? `≈${Math.round(h)} ч` : `≈${Math.round(h / 24)} дн.`);
+// Окупаемость — в часах игры (playTime.js); здесь только короткий формат для остальных сроков
+const hours = h => (h < 1 ? 'меньше часа' : `≈${num(Math.round(h))} ч`);
+// «без вложений» не пишем: если что-то неизвестно (цена, закрытый инвентарь, требование), так и говорим
+const startLabel = mt => (mt.startCost ? `старт ${coins(mt.startCost)}${mt.startKnown === false ? '+' : ''}` : mt.startKnown === false ? 'вложения неизвестны' : mt.ready ? 'вещи уже есть' : 'без покупок');
 const methodState = mt => (mt.ready ? 'ready' : mt.available ? 'soft' : mt.missingHard === 1 ? 'near' : 'locked');
 const STATE_TEXT = { ready: 'Можно начинать', soft: 'Можно, но с докупкой', near: 'Не хватает одного', locked: 'Пока закрыт' };
 const RISK_ORDER = { low: 1, mid: 2, high: 3 };
@@ -558,7 +562,7 @@ function MethodCard({ mt, onOpen }) {
         <div className="mc-nums">
           <div><div className="mc-l">Сейчас</div><div className="mc-v">{coins(mt.coinsPerHour)}</div></div>
           {mt.future
-            ? <div className="mc-f"><div className="mc-l">Если доулучшить</div><div className="mc-v">{coins(mt.future)}</div><div className="mc-s">{mt.upgrades?.[0]?.title}</div></div>
+            ? <div className="mc-f"><div className="mc-l">После первого шага</div><div className="mc-v">{coins(mt.coinsPerHour + (mt.upgrades?.[0]?.gainPerHour || 0))}</div><div className="mc-s">{mt.upgrades?.[0]?.title}{mt.future > mt.coinsPerHour + (mt.upgrades?.[0]?.gainPerHour || 0) ? ` · весь набор ${coins(mt.future)}` : ''}</div></div>
             : <div className="mc-f"><div className="mc-l">в час</div><div className="mc-s">{range ? `от ${coins(mt.coinsPerHourRange[0])} до ${coins(mt.coinsPerHourRange[1])}` : mt.source === 'personal' ? 'по твоим сессиям' : mt.source === 'estimate' ? 'ориентир' : ''}</div></div>}
         </div>
       ) : <div className="mc-nums"><div><div className="mc-l">Доход</div><div className="mc-v muted">зависит от дня</div></div></div>}
@@ -569,7 +573,7 @@ function MethodCard({ mt, onOpen }) {
         <span className={`mc-m ${st === 'ready' ? 'ok' : st === 'locked' ? 'no' : ''}`}>{st === 'ready' ? '✓ ' : ''}{STATE_TEXT[st]}{lacking.length ? `: ${lacking[0]}${lacking.length > 1 ? '…' : ''}` : ''}</span>
         {mt.effortText && <span className="mc-m">{mt.effortText}</span>}
         {mt.riskText && <span className={`mc-m ${RISK_CLS[mt.risk] || ''}`}>риск {mt.riskText}</span>}
-        <span className="mc-m">{mt.startCost ? `старт ${coins(mt.startCost)}` : 'без вложений'}</span>
+        <span className="mc-m">{startLabel(mt)}</span>
       </div>
     </div>
   );
@@ -635,7 +639,9 @@ function MethodView({ mt, openItem, onClose }) {
   // переход после закрытия окна: окно при закрытии возвращает прокрутку страницы, и она не должна перебить переход
   const goGuide = g => { onClose(); setTimeout(() => openNewsLink(g.path, g.anchor), 60); };
   const income1 = mt.coinsPerHour ? coins(mt.coinsPerHour) : null;
-  const totalCost = (mt.upgrades || []).reduce((a, u) => a + (u.cost || 0), 0);
+  const set = mt.upgradeSet;
+  const totalCost = set ? set.cost : (mt.upgrades || []).reduce((a, u) => a + (u.cost || 0), 0);
+  const [perDay] = usePlayDay();
   const range = mt.coinsPerHourRange && mt.coinsPerHourRange[1] > mt.coinsPerHourRange[0] * 1.05 ? mt.coinsPerHourRange : null;
   const basis = mt.basis || [];
   const stats = basis.filter(b => !b.typical && !b.item && STAT_RE.test(b.text)).map(b => { const m = STAT_RE.exec(b.text); return { label: m[1], value: m[2] }; });
@@ -680,14 +686,14 @@ function MethodView({ mt, openItem, onClose }) {
           <div className="s">{range ? `от ${coins(range[0])} до ${coins(range[1])}` : mt.source === 'personal' ? 'по твоим сессиям' : mt.source === 'estimate' ? 'ориентир' : ' '}</div>
         </div>
         <div className={`mm2-num max ${mt.future ? '' : 'off'}`}>
-          <div className="l">С улучшениями</div>
+          <div className="l">Весь набор улучшений</div>
           <div className="v">{mt.future ? `${coins(mt.future)}/ч` : '—'}</div>
-          <div className="s">{mt.future ? `+${coins(mt.future - mt.coinsPerHour)}${totalCost ? ` · вложить ${coins(totalCost)}` : ''}` : income1 ? 'улучшений не нашлось' : ' '}</div>
+          <div className="s">{mt.future ? `+${coins(mt.future - mt.coinsPerHour)}${totalCost ? ` · вложить ${coins(totalCost)}${set?.unpriced ? '+' : ''}` : set?.unpriced ? ' · цена неизвестна' : ''}` : income1 ? 'улучшений не нашлось' : ' '}</div>
         </div>
       </div>
       <div className="mm2-pills">
         {luck && <span className="mm2-pill">{luck}</span>}
-        <span className="mm2-pill">вложить: <b>{mt.startCost ? coins(mt.startCost) : 'нет'}</b></span>
+        <span className="mm2-pill">старт: <b>{startLabel(mt)}</b></span>
         {mt.riskText && <span className="mm2-pill">риск: <b>{mt.riskText}</b></span>}
         {mayor && <span className="mm2-pill mayor" title={mt.mayorNote}>{mayor}</span>}
       </div>
@@ -737,17 +743,23 @@ function MethodView({ mt, openItem, onClose }) {
               <div className="mm-calc">
                 {buys.map((k, i) => <div key={i} className="mm-cr"><span><Rich text={k.text} /></span><button className="link-btn" onClick={() => openItem(k.cheapest.id)}>{k.cheapest.name}: {coins(k.cheapest.price)}</button></div>)}
                 {(mt.kit || []).filter(k => k.capital).map((k, i) => <div key={'c' + i} className="mm-cr"><span><Rich text={k.text} /></span><b>{coins(k.capital)}</b></div>)}
-                {mt.paybackHours != null && <div className="mm-cr tot"><span>Покупки окупятся</span><b>{hours(mt.paybackHours)} игры</b></div>}
+                {mt.startUnknown?.length > 0 && <div className="mm-cr"><span className="muted">Не знаем: {mt.startUnknown.join('; ')}</span></div>}
+                {mt.paybackHours != null && <div className="mm-cr tot"><span>Покупки окупятся</span><b>{playTime(mt.paybackHours, perDay)}</b></div>}
               </div>
             </Fold>
           )}
         </div>
         <div>
           {mt.upgrades?.length > 0 && (
-            <Sec ic="experience_bottle" title="Как поднять доход" right={done ? `выжато на ${done}%` : null}>
+            <Sec ic="experience_bottle" title="Как поднять доход">
               <div className="mm2-box">
                 <div className="mm2-prog"><i style={{ width: `${done}%` }} /></div>
-                <div className="small muted mm2-upsum">До максимума <b className="green">+{coins(mt.future - mt.coinsPerHour)}/ч</b>{mt.futurePayback ? ` · окупится за ${hours(mt.futurePayback)}` : ''}</div>
+                <div className="small muted mm2-upsum">
+                  {done ? `Сейчас ${done}% от дохода со всем набором ниже. ` : ''}
+                  Весь набор: <b className="green">+{coins(mt.future - mt.coinsPerHour)}/ч</b>
+                  {mt.futurePayback ? ` · окупится за ${playTime(mt.futurePayback, perDay)}` : set?.unpriced ? ' · у части шагов нет цены, срок не считаем' : ''}
+                </div>
+                <PlayDayPick />
                 {mt.upgrades.map((u, i) => (
                   <div key={i} className="mm2-up">
                     <span className="mm2-ui">{u.item ? <ItemIcon id={u.item} size={26} /> : <span aria-hidden>{statIcon(u.why || u.title)}</span>}</span>
@@ -758,7 +770,8 @@ function MethodView({ mt, openItem, onClose }) {
                     </div>
                     <div className="mm2-uc">
                       <div className="mm2-ug">+{coins(u.gainPerHour)}/ч</div>
-                      <div className="tiny muted">{u.cost ? coins(u.cost) : u.free || 'бесплатно'}{u.paybackHours ? ` · ${hours(u.paybackHours)}` : ''}</div>
+                      <div className="tiny muted">{u.cost ? coins(u.cost) : u.free || (u.unpriced ? 'нет цены' : 'бесплатно')}{u.paybackHours ? ` · ${playTime(u.paybackHours, perDay)}` : ''}</div>
+                      {u.resource?.left > 0 && <div className="tiny muted">{u.resource.name}: есть {coins(u.resource.have)}, не хватает {coins(u.resource.left)}</div>}
                     </div>
                   </div>
                 ))}
@@ -926,7 +939,7 @@ function MoneyMethods({ openItem, mode }) {
   const openMt = methods.find(mt => mt.id === open);
   return (
     <>
-      {plan.summary && <div className="plan-summary"><img src="/api/texture/gold_ingot" alt="" className="plan-ico" /><span>{plan.summary}</span></div>}
+      {plan.summary && <div className="plan-summary"><img src="/api/texture/gold_ingot" alt="" className="plan-ico" /><span>{plan.summary}{(cat || avail || effort || risk || q) ? ' Подсказка — по всем способам профиля, фильтры её не меняют.' : ''}</span></div>}
       <div className="mt-filters">
         <input className="search mt-search" placeholder="Поиск метода: слеер, данж, гемы…" value={q} onChange={e => setQ(e.target.value)} />
         <Pick label="Доступность" value={avail} onChange={setAvail} options={[['', 'Все'], ['now', 'Доступны сейчас'], ['near', 'Не хватает одного'], ['locked', 'Пока закрыты']]} />
