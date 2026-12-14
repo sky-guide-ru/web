@@ -41,3 +41,31 @@ export function PlayDayPick() {
     </label>
   );
 }
+
+// Diana: своё число нор в час (без него способ — общий ориентир). Хранится в браузере, уходит в расчёт ?dianaBurrows=
+const DKEY = 'sb-money-diana-burrows';
+const DEV = 'sb-money-diana-burrows';
+const readD = () => { try { const v = Math.round(Number(localStorage.getItem(DKEY))); return v > 0 && v <= 400 ? v : 0; } catch { return 0; } };
+export function useDianaBurrows() {
+  const [v, setV] = useState(readD);
+  useEffect(() => {
+    const on = () => setV(readD());
+    window.addEventListener(DEV, on);
+    return () => window.removeEventListener(DEV, on);
+  }, []);
+  const set = x => { const y = Math.max(0, Math.min(400, Math.round(Number(x) || 0))); saveLocal(DKEY, String(y)); setV(y); window.dispatchEvent(new Event(DEV)); };
+  return [v, set];
+}
+
+export function DianaBurrowsPick() {
+  const [v, set] = useDianaBurrows();
+  const [draft, setDraft] = useState(v ? String(v) : '');
+  useEffect(() => { setDraft(v ? String(v) : ''); }, [v]);
+  return (
+    <label className="tiny muted play-day">
+      Нор в час (своё число):{' '}
+      <input type="number" min="0" max="400" inputMode="numeric" style={{ width: 70 }} value={draft}
+        onChange={e => setDraft(e.target.value)} onBlur={() => set(draft)} onKeyDown={e => { if (e.key === 'Enter') set(draft); }} />
+    </label>
+  );
+}

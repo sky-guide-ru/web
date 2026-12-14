@@ -13,7 +13,7 @@ import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 import { Ico, Px } from '../components/Icons.jsx';
 import { isNoMarket, noMarketMoney } from '../noMarket.js';
-import { playTime, usePlayDay, PlayDayPick } from './playTime.jsx';
+import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick } from './playTime.jsx';
 
 // ---------- общие помощники вкладки ----------
 
@@ -761,6 +761,7 @@ function MethodView({ mt, openItem, onClose }) {
             </Sec>
           )}
           {mt.gem && <GemDetails gem={mt.gem} now={mt.coinsPerHour} />}
+          {mt.id === 'diana' && <p className="small"><DianaBurrowsPick /> <span className="muted tiny">Сколько нор раскапываешь за час. Без этого числа доход — общий ориентир и в «Лучшее для тебя» не попадает.</span></p>}
           {mt.detail && <Fold ic="paper" title="Как посчитано"><p className="small"><Rich text={mt.detail} /></p></Fold>}
           {mt.steps?.length > 0 && (
             <Sec ic="compass" title="Как делать">
@@ -942,7 +943,8 @@ function MethodModal({ mt, refs, onClose, openItem }) {
 }
 
 function MoneyMethods({ openItem, mode }) {
-  const { data: raw, error, errorText } = useApi('/market/money', []);
+  const [dianaBurrows] = useDianaBurrows();
+  const { data: raw, error, errorText } = useApi(dianaBurrows ? `/market/money?dianaBurrows=${dianaBurrows}` : '/market/money', [dianaBurrows], { keep: true });
   // Ironman, Stranded, Bingo: из шагов и описаний убраны советы про Bazaar и аукцион
   const data = useMemo(() => noMarketMoney(raw, mode), [raw, mode]);
   const [cat, setCat] = useStored('methods-cat', '');
