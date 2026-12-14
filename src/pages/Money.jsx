@@ -13,8 +13,8 @@ import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 import { Ico, Px } from '../components/Icons.jsx';
 import { isNoMarket, noMarketMoney } from '../noMarket.js';
-import { availGroup, methodState, STATE_TEXT } from './moneyFilters.js';
-import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick, setPaceOwner, useMoneySessions, sessionsQuery } from './playTime.jsx';
+import { availGroup, methodState, STATE_TEXT, parseCoins } from './moneyFilters.js';
+import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick, setPaceOwner, useMoneySessions, sessionsQuery, ownerKey } from './playTime.jsx';
 
 // ---------- общие помощники вкладки ----------
 
@@ -669,10 +669,11 @@ function MySessions({ mt }) {
   const mine = list.filter(s => s.m === mt.id && s.ts >= now - 30 * 24 * 3600_000);
   const minutes = mine.reduce((a, s) => a + s.min, 0);
   const total = mine.reduce((a, s) => a + s.c, 0);
+  const need = mt.sessionsNeed || 30;
   const save = () => { if (add(mt.id, min, parseCoins(got))) { setMin(''); setGot(''); } };
   return (
     <Fold ic="clock" title="Мои сессии" badge={mine.length ? `${mine.length} · ${minutes} мин` : null} open={mine.length > 0}>
-      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). Когда за 30 дней наберётся 30 минут, доход считается по твоим сессиям. Записи хранятся в этом браузере.</p>
+      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). Когда за 30 дней наберётся {need} мин, доход считается по твоим сессиям{need > 30 ? ' (у способа много удачи, поэтому нужно дольше)' : ''}. Записи хранятся в этом браузере.</p>
       <div className="mm-sess-form small">
         <label>Минут <input type="number" min="1" max="1440" inputMode="numeric" value={min} onChange={e => setMin(e.target.value)} /></label>
         <label>Заработал <input type="text" inputMode="decimal" placeholder="напр. 12.5m" value={got} onChange={e => setGot(e.target.value)} /></label>
@@ -683,19 +684,11 @@ function MySessions({ mt }) {
           {mine.slice(-5).reverse().map(s => (
             <div key={s.ts} className="mm-cr"><span>{new Date(s.ts).toLocaleDateString(LOCALE)} · {s.min} мин</span><b>{coins(s.c)}</b><button className="link-btn" aria-label="Удалить запись" onClick={() => remove(s.ts)}>×</button></div>
           ))}
-          <div className="mm-cr tot"><span>{minutes >= 30 ? 'В час по твоим сессиям' : `Ещё ${30 - minutes} мин до своего расчёта`}</span><b>{minutes >= 30 ? coins(total / (minutes / 60)) : '—'}</b></div>
+          <div className="mm-cr tot"><span>{minutes >= need ? 'В час по твоим сессиям' : `Ещё ${need - minutes} мин до своего расчёта`}</span><b>{minutes >= need ? coins(total / (minutes / 60)) : '—'}</b></div>
         </div>
       )}
     </Fold>
   );
-}
-// «12.5m», «800k», «1,2 млн», «3 400 000» → число монет; NaN — не разобрать
-function parseCoins(t) {
-  const s = String(t || '').trim().toLowerCase().replace(/\s+/g, '').replace(',', '.');
-  const m = /^(-?\d+(?:\.\d+)?)(k|к|тыс\.?|m|м|млн|b|млрд)?$/.exec(s);
-  if (!m) return NaN;
-  const k = { k: 1e3, к: 1e3, 'тыс': 1e3, 'тыс.': 1e3, m: 1e6, м: 1e6, млн: 1e6, b: 1e9, млрд: 1e9 }[m[2]] || 1;
-  return Number(m[1]) * k;
 }
 
 function MethodView({ mt, openItem, onClose }) {
@@ -986,10 +979,10 @@ function MethodModal({ mt, refs, onClose, openItem }) {
   );
 }
 
-function MoneyMethods({ openItem, mode }) {
+function MoneyMethods({ openItem, mode, owner }) {
   const [dianaBurrows] = useDianaBurrows();
-  const [sessions] = useMoneySessions();
-  const sq = sessionsQuery(sessions);
+  const [sessions] = useMoneySessions(owner || null);
+  const sq = owner ? sessionsQuery(sessions) : '';
   const qs = [dianaBurrows ? `dianaBurrows=${dianaBurrows}` : '', sq ? `sessions=${encodeURIComponent(sq)}` : ''].filter(Boolean).join('&');
   const { data: raw, error, errorText } = useApi(qs ? `/market/money?${qs}` : '/market/money', [qs], { keep: true });
   // Ironman, Stranded, Bingo: из шагов и описаний убраны советы про Bazaar и аукцион
@@ -1052,7 +1045,7 @@ export default function Money({ state: appState, sub }) {
     <div className="grid">
       <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={marketTab ? 'methods' : shown} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge', market: true }, { id: 'mine', label: 'Твои вещи', market: true }, { id: 'passive', label: 'Пассивное' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
         {st?.member?.mode && !st.member.mode.market && <div className="mode-banner">Профиль {st.member.mode.label}: {st.member.mode.note}. Флипы скрыты, доход посчитан по ценам продажи NPC.</div>}
-        {(tab === 'methods' || marketTab) && <MoneyMethods openItem={openItem} mode={st?.member?.mode} />}
+        {(tab === 'methods' || marketTab) && <MoneyMethods openItem={openItem} mode={st?.member?.mode} owner={ownerKey(st?.player?.uuid, st?.member?.profileId)} />}
         {tab === 'crops' && <Crops />}
         {!marketTab && tab === 'flips' && <Flips openItem={openItem} liquid={liquidM(st?.member)} />}
         {!marketTab && tab === 'crafts' && <Crafts openItem={openItem} liquid={liquidM(st?.member)} />}

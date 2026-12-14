@@ -17,3 +17,15 @@ export function sessionsQuery(list, now = Date.now()) {
   }
   return [...sum].slice(0, 100).map(([m, [min, c]]) => `${m}:${Math.min(43200, Math.round(min))}:${Math.round(c)}`).join(',');
 }
+
+// «12.5m», «800k», «1,2 млн», «3 400 000» → число монет; NaN — не разобрать
+export function parseCoins(t) {
+  let s = String(t || '').trim().toLowerCase().replace(/[\s\u00a0+]/g, '');
+  // «1,200,000» и «1.200.000» — разделители тысяч; одна запятая — десятичная («1,5m»)
+  if (/^-?\d{1,3}([.,]\d{3}){2,}$/.test(s) || /^-?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
+  else s = s.replace(',', '.');
+  const m = /^(-?\d+(?:\.\d+)?)(k|к|тыс\.?|kk|кк|m|м|млн|b|млрд)?$/.exec(s);
+  if (!m) return NaN;
+  const k = { k: 1e3, к: 1e3, 'тыс': 1e3, 'тыс.': 1e3, kk: 1e6, кк: 1e6, m: 1e6, м: 1e6, млн: 1e6, b: 1e9, млрд: 1e9 }[m[2]] || 1;
+  return Number(m[1]) * k;
+}

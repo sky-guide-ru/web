@@ -36,3 +36,10 @@ test('свои сессии уходят в расчёт суммами по с�
   assert.equal(sessionsQuery(list, now), 'gemstones:90:30000000,diana:45:-2000');
   assert.equal(sessionsQuery([], now), '');
 });
+
+import { parseCoins } from '../src/pages/moneyFilters.js';
+test('монеты из поля «Заработал»: форматы игры и сокращения', () => {
+  const ok = { '1,200,000': 1.2e6, '1.200.000': 1.2e6, '1 200 000': 1.2e6, '1,5m': 1.5e6, '12.5m': 12.5e6, '12.5к': 12500, '800k': 8e5, '1kk': 1e6, '1.5кк': 1.5e6, '-3m': -3e6, '+3m': 3e6, '2 млрд': 2e9, '350': 350 };
+  for (const [t, v] of Object.entries(ok)) assert.equal(parseCoins(t), v, t);
+  for (const t of ['', 'abc', '1..2', '3x']) assert.ok(Number.isNaN(parseCoins(t)), t);
+});

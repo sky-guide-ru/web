@@ -51,8 +51,10 @@ const DKEY = 'sb-money-diana-burrows';
 const DEV = 'sb-money-diana-burrows';
 // Чьё число нор: по UUID игрока и ID профиля (ник можно сменить, UUID — нет). Ставит страница «Заработок» из состояния.
 let paceOwner = null;
+/** Ключ игрока и профиля «uuid/profileId» (без дефисов, строчными) или null. */
+export const ownerKey = (uuid, profileId) => (uuid && profileId ? `${String(uuid).replace(/-/g, '').toLowerCase()}/${String(profileId).replace(/-/g, '').toLowerCase()}` : null);
 export function setPaceOwner(uuid, profileId) {
-  const next = uuid && profileId ? `${String(uuid).replace(/-/g, '').toLowerCase()}/${String(profileId).replace(/-/g, '').toLowerCase()}` : null;
+  const next = ownerKey(uuid, profileId);
   if (next === paceOwner) return;
   paceOwner = next;
   if (next) {
@@ -99,22 +101,23 @@ export function DianaBurrowsPick() {
 // в расчёт уходят суммами по способу за 30 дней (?sessions=id:минуты:монеты). Способ с 30+ минутами считается по ним.
 const SKEY = 'sb-money-sessions';
 const SEV = 'sb-money-sessions';
-const readSessions = () => {
+const readSessions = (owner = paceOwner) => {
   try {
-    const list = paceOwner ? JSON.parse(readLocal(`${SKEY}@${paceOwner}`) ?? '[]') : [];
+    const list = owner ? JSON.parse(readLocal(`${SKEY}@${owner}`) ?? '[]') : [];
     return Array.isArray(list) ? list.filter(s => s && /^[a-z0-9-]{1,40}$/.test(s.m) && s.min > 0 && Number.isFinite(s.c) && s.ts > 0) : [];
   } catch { return []; }
 };
 const writeSessions = list => { if (paceOwner) { saveLocal(`${SKEY}@${paceOwner}`, JSON.stringify(list.slice(-300))); window.dispatchEvent(new Event(SEV)); } };
-export function useMoneySessions() {
-  const [list, setList] = useState(readSessions);
+// owner — ключ ownerKey() текущего игрока: страница передаёт его явно, чтобы первый же запрос не взял сессии прошлого игрока
+export function useMoneySessions(owner) {
+  const [list, setList] = useState(() => readSessions(owner === undefined ? paceOwner : owner));
   useEffect(() => {
-    const on = () => setList(readSessions());
+    const on = () => setList(readSessions(owner === undefined ? paceOwner : owner));
     window.addEventListener(SEV, on);
     window.addEventListener(DEV, on); // сменился игрок или профиль
     on();
     return () => { window.removeEventListener(SEV, on); window.removeEventListener(DEV, on); };
-  }, []);
+  }, [owner]);
   const add = (m, minutes, coins) => {
     const min = Math.round(Number(minutes)), c = Math.round(Number(coins));
     if (!paceOwner || !(min >= 1 && min <= 1440) || !Number.isFinite(c) || Math.abs(c) > 1e11) return false;
