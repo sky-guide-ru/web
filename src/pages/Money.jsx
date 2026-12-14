@@ -671,7 +671,8 @@ function MySessions({ mt }) {
   const mine = list.filter(s => s.m === mt.id && s.ts >= now - 30 * 24 * 3600_000);
   const minutes = mine.reduce((a, s) => a + s.min, 0);
   const total = mine.reduce((a, s) => a + s.c, 0);
-  const need = mt.sessionsNeed || 30;
+  // null — редкий дроп так редок, что по одним монетам свой расчёт не делаем (нужно больше 100 часов)
+  const need = mt.sessionsNeed === null ? null : mt.sessionsNeed || 30;
   // способ на удаче: можно записать число действий — тогда считается свой темп, а редкие дропы — по шансам, и хватает 30 минут
   const actLabel = mt.action?.label;
   const actMin = mine.filter(s => s.a > 0).reduce((a, s) => a + s.min, 0);
@@ -679,7 +680,7 @@ function MySessions({ mt }) {
   const save = () => { if (add(mt.id, min, parseCoins(got), act)) { setMin(''); setGot(''); setAct(''); } };
   return (
     <Fold ic="clock" title="Мои сессии" badge={mine.length ? `${mine.length} · ${minutes} мин` : null} open={mine.length > 0}>
-      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). Когда за 30 дней наберётся {need >= 120 ? `${Math.round(need / 60)} ч` : `${need} мин`} игры, доход считается по твоим сессиям{need > 30 ? ` (у способа много удачи: редкий дроп выпадает в среднем реже, чем раз за ${Math.round(need / 180)} ч, поэтому нужно дольше)` : ''}.{actLabel ? ` Если записывать ещё и число ${actLabel}, хватит 30 минут: доход посчитается по твоему темпу, а редкие дропы — по их шансам (в среднем ≈${num(Math.round(mt.action.rate?.[0] || 0))}–${num(Math.round(mt.action.rate?.[1] || 0))} ${actLabel} в час в типичном расчёте).` : ''} Записи хранятся в этом браузере.</p>
+      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). {need == null ? 'По одним монетам свой расчёт у этого способа не делаем: главный редкий дроп выпадает так редко, что даже за 100 часов результат — скорее везение.' : <>Когда за 30 дней наберётся {need >= 120 ? `${Math.round(need / 60)} ч` : `${need} мин`} игры, доход считается по твоим сессиям{need > 30 ? ` (у способа много удачи: главный редкий дроп выпадает в среднем раз в ${Math.round(need / 180)} ч, нужно хотя бы три таких срока)` : ''}.</>}{actLabel ? ` Если записывать ещё и число ${actLabel}, хватит 30 минут: доход посчитается по твоему темпу, а редкие дропы — по их шансам (в среднем ≈${num(Math.round(mt.action.rate?.[0] || 0))}–${num(Math.round(mt.action.rate?.[1] || 0))} ${actLabel} в час в типичном расчёте).` : ''} Записи хранятся в этом браузере.</p>
       <div className="mm-sess-form small">
         <label>Минут <input type="number" min="1" max="1440" inputMode="numeric" value={min} onChange={e => setMin(e.target.value)} /></label>
         <label>Заработал <input type="text" inputMode="decimal" placeholder="напр. 12.5m" value={got} onChange={e => setGot(e.target.value)} /></label>
@@ -691,7 +692,8 @@ function MySessions({ mt }) {
           {mine.slice(-5).reverse().map(s => (
             <div key={s.ts} className="mm-cr"><span>{new Date(s.ts).toLocaleDateString(LOCALE)} · {s.min} мин{s.a > 0 ? ` · ${s.a} ${actLabel || ''}` : ''}</span><b>{coins(s.c)}</b><button className="link-btn" aria-label="Удалить запись" onClick={() => remove(s.ts)}>×</button></div>
           ))}
-          <div className="mm-cr tot"><span>{byPace ? `Твой темп: ${num(Math.round(mine.filter(s => s.a > 0).reduce((a, s) => a + s.a, 0) / (actMin / 60)))} ${actLabel} в час — доход в шапке по нему` : minutes >= need ? 'В час по твоим сессиям' : `Ещё ${need - minutes} мин до своего расчёта`}</span><b>{byPace ? '' : minutes >= need ? coins(total / (minutes / 60)) : '—'}</b></div>
+          <div className="mm-cr tot"><span>Вышло у тебя за {minutes} мин, в час</span><b>{minutes > 0 ? coins(total / (minutes / 60)) : '—'}</b></div>
+          <div className="mm-cr tot"><span>{byPace ? `Твой темп: ${num(Math.round(mine.filter(s => s.a > 0).reduce((a, s) => a + s.a, 0) / (actMin / 60)))} ${actLabel} в час — доход в шапке по нему, редкие дропы по шансам` : need == null ? 'Свой расчёт — только по числу действий' : minutes >= need ? 'Доход в шапке — по твоим сессиям' : `Ещё ${need - minutes} мин до своего расчёта`}</span></div>
         </div>
       )}
     </Fold>
@@ -989,7 +991,9 @@ function MethodModal({ mt, refs, onClose, openItem }) {
 /** Что значит главная цифра дохода — одна и та же в подсказке, подборках и карточках */
 const METRIC_TEXT = 'Главная цифра — середина между осторожной и хорошей оценкой (среднее геометрическое). Редкие дропы входят в неё по среднему ожиданию: за час их обычно нет, за много часов — набегает.';
 const luckChip = l => (l == null ? 'доля удачи неизвестна' : l >= 0.95 ? 'почти всё — удача' : l > 0 ? `удача ${Math.round(l * 100)}%` : 'весь доход стабильный');
-const PERSP_SORTS = { gain: ['по приросту', (a, b) => b.gainPerHour - a.gainPerHour], payback: ['по окупаемости', (a, b) => (a.paybackHours ?? (a.coins ? Infinity : 0)) - (b.paybackHours ?? (b.coins ? Infinity : 0)) || b.gainPerHour - a.gainPerHour] };
+// окупаемость в монетах: шаг только за Powder или без цены идёт после посчитанных, а не первым
+const paybackKey = p => p.paybackHours ?? (p.coins || p.resources?.length || p.unpriced ? Infinity : 0);
+const PERSP_SORTS = { gain: ['по приросту', (a, b) => b.gainPerHour - a.gainPerHour], payback: ['по окупаемости', (a, b) => (paybackKey(a) - paybackKey(b)) || b.gainPerHour - a.gainPerHour] };
 const KIND_TEXT = { upgrades: 'улучшения', buy: 'докупить вещи', unlock: 'открыть способ' };
 
 /** «Что выбрать сейчас»: три подборки плана (core moneyPlan → picks). Сворачивается, состояние помнит браузер. */
@@ -1002,9 +1006,9 @@ function MoneyPicks({ picks, methods, onOpen }) {
   const byId = id => methods.find(m => m.id === id) || { id };
   const b = picks.budget || {};
   const persp = (picks.perspective || []).filter(p => !fit || p.affordable).sort((PERSP_SORTS[psort] || PERSP_SORTS.gain)[1]).slice(0, 3);
-  const Row = ({ id, title, main, sub, chips }) => (
+  const Row = ({ id, title, main, sub, chips, icon }) => (
     <button className="mp-row" onClick={() => onOpen(id)}>
-      <ItemIcon id={methodIcon(byId(id))} size={30} />
+      <ItemIcon id={icon || methodIcon(byId(id))} size={30} />
       <span className="mp-txt"><span className="mp-t">{title}</span>{sub && <span className="mp-s">{sub}</span>}</span>
       <b className="mp-v">{main}</b>
       {chips?.length > 0 && <span className="mp-c">{chips.filter(Boolean).map((c, i) => <i key={i} className={c.cls || ''}>{c.t || c}</i>)}</span>}
@@ -1019,11 +1023,11 @@ function MoneyPicks({ picks, methods, onOpen }) {
       picks.unknownLuck?.length ? <div key="unk" className="mp-note">Ещё {picks.unknownLuck.length} готовых: доля удачи неизвестна, сюда не попали ({picks.unknownLuck.slice(0, 3).map(x => x.title).join(', ')}{picks.unknownLuck.length > 3 ? '…' : ''}).</div> : null]],
     persp: ['Перспективное', null, [
       <div key="ctl" className="mp-ctl">
-        <span className="mp-budget" title={b.bank == null ? 'Банк в API закрыт настройкой профиля' : 'Банк кооператива общий для всех участников'}>Бюджет: {coins(b.total || 0)}{b.bank != null ? ` (кошелёк ${coins(b.purse || 0)} + банк ${coins(b.bank)})` : ' (только кошелёк)'}</span>
+        <span className="mp-budget" title={b.bank == null ? 'Банк в API закрыт настройкой профиля' : 'Банк кооператива общий для всех участников'}>Бюджет: {coins(b.total || 0)}{b.bank != null ? ` (кошелёк ${coins(b.purse || 0)} + банк ${coins(b.bank)}${b.personalBank ? ` + личный банк ${coins(b.personalBank)}` : ''})` : ' (только кошелёк)'}</span>
         <span className="mp-sw">{Object.entries(PERSP_SORTS).map(([k, [l]]) => <button key={k} className={psort === k ? 'on' : ''} onClick={() => setPsort(k)}>{l}</button>)}
           <label><input type="checkbox" checked={!!fit} onChange={e => setFit(e.target.checked)} /> по карману</label></span>
       </div>,
-      ...persp.map(p => <Row key={p.id + p.kind} id={p.id} title={p.title} main={`+${coins(p.gainPerHour)}/ч`}
+      ...persp.map(p => <Row key={p.id + p.kind} id={p.id} icon={p.first?.item} title={p.title} main={`+${coins(p.gainPerHour)}/ч`}
         sub={p.kind === 'upgrades' ? `${KIND_TEXT.upgrades}: ${p.steps} шт. → ${coins(p.futurePerHour)}/ч${p.first ? `; первый шаг: ${p.first.title}` : ''}` : `${KIND_TEXT[p.kind]}: ${(p.missing || []).slice(0, 2).join(', ')}`}
         chips={[
           { t: p.coins ? `${coins(p.coins)}${p.unpriced ? '+' : ''}` : p.unpriced ? 'цена неизвестна' : 'без монет', cls: p.affordable ? 'ok' : 'no' },
