@@ -13,7 +13,7 @@ import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { openNewsLink } from '../newsLinks.jsx'; // «подсказки по тексту», как в гайдах
 import { Ico, Px } from '../components/Icons.jsx';
 import { isNoMarket, noMarketMoney } from '../noMarket.js';
-import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick } from './playTime.jsx';
+import { playTime, useDianaBurrows, DianaBurrowsPick, usePlayDay, PlayDayPick, setPaceOwner } from './playTime.jsx';
 
 // ---------- общие помощники вкладки ----------
 
@@ -1001,6 +1001,7 @@ export default function Money({ state: appState, sub }) {
   // Bank и Bits теперь одна вкладка «Пассивное»: старые адреса #/money/bank и #/money/bits открывают её
   const shown = tab === 'bank' || tab === 'bits' ? 'passive' : tab;
   const st = appState;
+  useEffect(() => { setPaceOwner(st?.player?.uuid, st?.member?.profileId); }, [st?.player?.uuid, st?.member?.profileId]);
   // Вкладки, которые держатся на Bazaar и аукционе: у Ironman, Stranded и Bingo их нет (и по старой ссылке тоже)
   const noMarket = isNoMarket(st?.member?.mode);
   const marketTab = noMarket && ['flips', 'crafts', 'mine', 'snipes', 'movers'].includes(tab);

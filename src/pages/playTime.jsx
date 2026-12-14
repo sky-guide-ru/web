@@ -1,7 +1,7 @@
 // Сроки окупаемости в «Заработке»: всегда в часах активной игры; календарные дни — только по выбранным часам в день.
 // Настройка общая для окна способа и «Подобрать вещи» и запоминается в браузере.
 import { useEffect, useState } from 'react';
-import { saveLocal, useProfileStore } from '../api.js';
+import { profileKey, readLocal, saveLocal } from '../api.js';
 import { LOCALE } from '../i18n.js';
 
 const KEY = 'sb-money-hours-day';
@@ -43,19 +43,39 @@ export function PlayDayPick() {
 }
 
 // Diana: своё число нор в час (без него способ — общий ориентир). Хранится в браузере отдельно для каждого игрока
-// и профиля (useProfileStore, как Farming Fortune и отметки плана), уходит в расчёт ?dianaBurrows=
+// и профиля по UUID и ID профиля (см. setPaceOwner), уходит в расчёт ?dianaBurrows=
 const DKEY = 'sb-money-diana-burrows';
 const DEV = 'sb-money-diana-burrows';
+// Чьё число нор: по UUID игрока и ID профиля (ник можно сменить, UUID — нет). Ставит страница «Заработок» из состояния.
+let paceOwner = null;
+export function setPaceOwner(uuid, profileId) {
+  const next = uuid && profileId ? `${String(uuid).replace(/-/g, '').toLowerCase()}/${String(profileId).replace(/-/g, '').toLowerCase()}` : null;
+  if (next === paceOwner) return;
+  paceOwner = next;
+  if (next) {
+    // перенос один раз: раньше число хранилось по нику и профилю
+    const key = `${DKEY}@${next}`;
+    const legacy = readLocal(profileKey(DKEY));
+    if (readLocal(key) == null && legacy != null) saveLocal(key, legacy);
+  }
+  window.dispatchEvent(new Event(DEV));
+}
+const readBurrows = () => { try { return paceOwner ? Number(JSON.parse(readLocal(`${DKEY}@${paceOwner}`) ?? '0')) || 0 : 0; } catch { return 0; } };
+
 export function useDianaBurrows() {
-  const [raw, setRaw] = useProfileStore(DKEY, 0);
-  const [, tick] = useState(0);
+  const [raw, setRaw] = useState(readBurrows);
   useEffect(() => {
-    const on = () => tick(n => n + 1);
+    const on = () => setRaw(readBurrows());
     window.addEventListener(DEV, on);
+    on();
     return () => window.removeEventListener(DEV, on);
   }, []);
   const v = Math.round(Number(raw)) || 0;
-  const set = x => { setRaw(Math.max(0, Math.min(400, Math.round(Number(x) || 0)))); window.dispatchEvent(new Event(DEV)); };
+  const set = x => {
+    if (!paceOwner) return;
+    saveLocal(`${DKEY}@${paceOwner}`, JSON.stringify(Math.max(0, Math.min(400, Math.round(Number(x) || 0)))));
+    window.dispatchEvent(new Event(DEV));
+  };
   return [v > 0 && v <= 400 ? v : 0, set];
 }
 
