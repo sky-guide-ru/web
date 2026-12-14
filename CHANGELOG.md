@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Поиск: поисковый робот видит текст гайда или карточки предмета и её заголовок, а не экран «Сервер не отвечает» (без данных сайт оставляет готовый текст от сервера). / Search: crawlers see the guide or item text and its own title instead of the “server is not responding” screen.
+
 - RU: «Что делать»: вкладка «Путь» — выбор одного направления и дорожки шагов по веткам (на телефоне ветки переключаются кнопками); прежний план остался на вкладке «Шаги».
 - EN: “What to do”: new “Path” tab — pick one direction and follow step lanes per branch (on phones branches switch with buttons); the previous plan stays under “Steps”.
 

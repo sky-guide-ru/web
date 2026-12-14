@@ -2454,3 +2454,9 @@ body:has(.db-save) .chat-fab, body:has(.db-save) .to-top { display: none; }
 /* «Аксессуары»: механика под планом — блоки гайда внутри одной карточки с вкладками */
 .acc-mech > .card { border: 0; background: none; box-shadow: none; padding: 0; margin: 12px 0 0; }
 .acc-mech > .card::before, .acc-mech > .card::after { display: none; }
+
+/* Готовый текст страницы от сервера, пока сайт не нарисовал раздел сам (seoBoot.jsx) */
+.boot-text { line-height: 1.55; overflow-x: auto; }
+.boot-text a { color: var(--link); }
+.boot-text table { border-collapse: collapse; margin: 8px 0; }
+.boot-text td, .boot-text th { border: 1px solid rgba(255, 255, 255, .15); padding: 2px 8px; text-align: left; }
