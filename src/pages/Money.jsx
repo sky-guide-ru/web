@@ -494,6 +494,9 @@ function ReqLine({ r }) {
 // Окупаемость — в часах игры (playTime.js); здесь только короткий формат для остальных сроков
 const hours = h => (h < 1 ? 'меньше часа' : `≈${num(Math.round(h))} ч`);
 // «без вложений» не пишем: если что-то неизвестно (цена, закрытый инвентарь, требование), так и говорим
+// Насколько расчёт личный (core: fit, paceTypical) — метка на каждой карточке
+const FIT_TEXT = { sessions: 'по твоим сессиям', profile: 'по профилю', market: 'по ценам, темп типичный', estimate: 'общий ориентир' };
+const fitLabel = mt => (mt.fit === 'profile' && mt.paceTypical ? 'по профилю, темп типичный' : FIT_TEXT[mt.fit] || null);
 const startLabel = mt => (mt.startCost ? `старт ${coins(mt.startCost)}${mt.startKnown === false ? '+' : ''}` : mt.startKnown === false ? 'вложения неизвестны' : mt.ready ? 'вещи уже есть' : 'без покупок');
 const methodState = mt => (mt.ready ? 'ready' : mt.available ? 'soft' : mt.missingHard === 1 ? 'near' : 'locked');
 const STATE_TEXT = { ready: 'Можно начинать', soft: 'Можно, но с докупкой', near: 'Не хватает одного', locked: 'Пока закрыт' };
@@ -574,6 +577,7 @@ function MethodCard({ mt, onOpen }) {
         {mt.effortText && <span className="mc-m">{mt.effortText}</span>}
         {mt.riskText && <span className={`mc-m ${RISK_CLS[mt.risk] || ''}`}>риск {mt.riskText}</span>}
         <span className="mc-m">{startLabel(mt)}</span>
+        {fitLabel(mt) && <span className={`mc-m mc-fit ${mt.fit || ''}`} title="Насколько расчёт учитывает твой профиль">{fitLabel(mt)}</span>}
       </div>
     </div>
   );

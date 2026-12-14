@@ -1,7 +1,7 @@
 // Сроки окупаемости в «Заработке»: всегда в часах активной игры; календарные дни — только по выбранным часам в день.
 // Настройка общая для окна способа и «Подобрать вещи» и запоминается в браузере.
 import { useEffect, useState } from 'react';
-import { saveLocal } from '../api.js';
+import { saveLocal, useProfileStore } from '../api.js';
 import { LOCALE } from '../i18n.js';
 
 const KEY = 'sb-money-hours-day';
@@ -42,19 +42,21 @@ export function PlayDayPick() {
   );
 }
 
-// Diana: своё число нор в час (без него способ — общий ориентир). Хранится в браузере, уходит в расчёт ?dianaBurrows=
+// Diana: своё число нор в час (без него способ — общий ориентир). Хранится в браузере отдельно для каждого игрока
+// и профиля (useProfileStore, как Farming Fortune и отметки плана), уходит в расчёт ?dianaBurrows=
 const DKEY = 'sb-money-diana-burrows';
 const DEV = 'sb-money-diana-burrows';
-const readD = () => { try { const v = Math.round(Number(localStorage.getItem(DKEY))); return v > 0 && v <= 400 ? v : 0; } catch { return 0; } };
 export function useDianaBurrows() {
-  const [v, setV] = useState(readD);
+  const [raw, setRaw] = useProfileStore(DKEY, 0);
+  const [, tick] = useState(0);
   useEffect(() => {
-    const on = () => setV(readD());
+    const on = () => tick(n => n + 1);
     window.addEventListener(DEV, on);
     return () => window.removeEventListener(DEV, on);
   }, []);
-  const set = x => { const y = Math.max(0, Math.min(400, Math.round(Number(x) || 0))); saveLocal(DKEY, String(y)); setV(y); window.dispatchEvent(new Event(DEV)); };
-  return [v, set];
+  const v = Math.round(Number(raw)) || 0;
+  const set = x => { setRaw(Math.max(0, Math.min(400, Math.round(Number(x) || 0)))); window.dispatchEvent(new Event(DEV)); };
+  return [v > 0 && v <= 400 ? v : 0, set];
 }
 
 export function DianaBurrowsPick() {
