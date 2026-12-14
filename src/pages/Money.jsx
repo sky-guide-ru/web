@@ -639,7 +639,7 @@ function GemDetails({ gem, now }) {
           <tbody>{gem.sources.map((r, i) => <tr key={i}><td><Rich text={r.label} /></td><td>{n(r.mining_speed)}</td><td>{n((r.mining_fortune || 0) + (r.gemstone_fortune || 0))}</td><td>{r.pristine ? r.pristine.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : '—'}</td></tr>)}</tbody>
         </table>
       )}
-      {gem.tick && <p className="small"><Rich text={`Блок ломается за ${gem.tick.ticks} тиков; до ${gem.tick.next} не хватает ${n(gem.tick.missing)} Mining Speed. Меньше этого прибавка скорости дохода не даёт.`} /></p>}
+      {gem.tick && <p className="small"><Rich text={`Блок ломается за ${gem.tick.ticks} тиков; до ${gem.tick.next} не хватает ${n(gem.tick.missing)} Mining Speed. Вне способности меньшая прибавка скорости доход не поднимает.`} /></p>}
       {gem.channels?.length > 0 && (
         <div className="small">Продажа: {gem.channels.map((c, i) => <div key={i} className="mm-cr"><span><Rich text={`${c.name} — ${c.units.toLocaleString('ru-RU')} шт./ч (${c.market})`} /></span><b>{coins(c.perHour)}/ч</b></div>)}</div>
       )}
