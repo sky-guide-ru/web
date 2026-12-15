@@ -223,6 +223,7 @@ export function CatalogWatch({ w, onDecide, onAcceptGuard }) {
         {w.guard ? <p className="small cw-guard"><b>Последняя сборка отклонена защитой</b> ({w.guard.reasons.join('; ')}). Сайт работает на прошлой версии справочника, источники проверяются дальше.
           {w.guard.accepted ? <> <span className="muted">Сборка принята, пересобирается.</span></>
             : onAcceptGuard ? <> <button type="button" className="btn small" title="Если Hypixel и правда убрал эти вещи: следующая сборка пройдёт, пропавшие вещи придут на проверку по одной" onClick={onAcceptGuard}>Принять сборку</button></> : null}</p> : null}
+        {w.graph?.added && (w.graph.lost.edges + w.graph.added.edges + w.graph.lost.sources + w.graph.added.sources) > 0 ? <p className="muted small">Связи графа: −{w.graph.lost.edges} / +{w.graph.added.edges} · способы получения: −{w.graph.lost.sources} / +{w.graph.added.sources}</p> : null}
         <p className="small"><b>На проверке: {w.pending}</b> <span className="muted">· из NEU, SkyHanni, вики и подозрительное из Hypixel</span></p>
         <p className="muted small">Пока правка не подтверждена, на сайте остаётся прежнее значение. Если источник спорит с Hypixel, остаётся вариант Hypixel. Подозрительные правки сами не входят никогда.</p>
         {queue.bar}
