@@ -2,5 +2,6 @@
   "Не удалось открыть раздел.": "Could not open this section.",
   "Можно повторить попытку или перейти в другой раздел.": "Retry or open another section.",
   "Повторить": "Retry",
-  "К обзору": "Overview"
+  "К обзору": "Overview",
+  "Сайт сам подключится, как только сервер вернётся.": "The site will reconnect as soon as the server is back."
 }

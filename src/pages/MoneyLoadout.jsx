@@ -9,7 +9,7 @@ import { ItemIcon } from '../components/ItemIcon.jsx';
 import { Rich } from '../guides/Rich.jsx';
 import { Ico, Px } from '../components/Icons.jsx';
 
-const hours = h => (h < 1 ? 'меньше часа' : h < 48 ? `≈${Math.round(h)} ч` : `≈${Math.round(h / 24)} дн.`);
+import { playTime, usePlayDay } from './playTime.jsx';
 const signed = (v, f) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${f(Math.abs(v))}`;
 const fmtStat = (k, v) => (k === 'pristine' ? v.toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : Math.round(v).toLocaleString(LOCALE));
 const pickStr = p => Object.entries(p).filter(([, v]) => v).map(([k, v]) => `${k}:${v}`).sort().join(',');
@@ -24,6 +24,7 @@ function Icon({ s, o, size = 34 }) {
 
 /** Выбор варианта для слота: своя вещь и замены с прибавкой к доходу набора и ценой. */
 function Picker({ s, onPick, onClose, openItem }) {
+  const [perDay] = usePlayDay();
   const box = useRef(null);
   useEffect(() => {
     box.current?.focus({ preventScroll: true });
@@ -54,7 +55,7 @@ function Picker({ s, onPick, onClose, openItem }) {
                 </div>
                 <div className="ml-or">
                   <div className={`ml-og ${g > 0 ? 'green' : g < 0 ? 'red' : ''}`}>{sel ? 'выбрано' : Math.abs(g) < 1000 ? '±0' : `${signed(g, coins)}/ч`}</div>
-                  <div className="tiny muted">{o.own ? 'бесплатно' : o.cost ? coins(o.cost) : o.free || (o.cost === 0 ? 'бесплатно' : 'нет цены')}{!o.own && !sel && g > 0 && o.cost ? ` · ${hours(o.cost / g)}` : ''}</div>
+                  <div className="tiny muted">{o.own ? 'бесплатно' : o.cost ? coins(o.cost) : o.free || (o.cost === 0 ? 'бесплатно' : 'нет цены')}{!o.own && !sel && g > 0 && o.cost ? ` · ${playTime(o.cost / g, perDay)}` : ''}</div>
                 </div>
               </div>
             );
@@ -68,6 +69,7 @@ function Picker({ s, onPick, onClose, openItem }) {
 }
 
 export default function MethodLoadout({ mt, openItem }) {
+  const [perDay] = usePlayDay();
   const [picks, setPicks] = useState({});
   const [data, setData] = useState(null);
   const [err, setErr] = useState(null);
@@ -106,7 +108,7 @@ export default function MethodLoadout({ mt, openItem }) {
           <div className={`mm2-num ml-diff ${diff > 1000 ? 'up' : diff < -1000 ? 'down' : ''}`}>
             <div className="l">Разница и цена</div>
             <div className="v">{Math.abs(diff) < 1000 ? '±0' : `${signed(diff, coins)}/ч`}{now > 0 && Math.abs(diff) >= 1000 && <span className="ml-pct"> {signed(Math.round(diff / now * 100), x => `${x}%`)}</span>}</div>
-            <div className="s">{cost ? `докупить ${coins(cost)}${data.unpriced ? '+' : ''}${data.paybackHours ? ` · окупится за ${hours(data.paybackHours)}` : ''}` : changed ? 'покупать ничего не нужно' : 'выбери вещи ниже'}</div>
+            <div className="s">{cost ? `докупить ${coins(cost)}${data.unpriced ? '+' : ''}${data.paybackHours && !data.unpriced ? ` · окупится за ${playTime(data.paybackHours, perDay)}` : data.unpriced ? ' · у части вещей нет цены' : ''}` : changed ? 'покупать ничего не нужно' : 'выбери вещи ниже'}</div>
           </div>
         </div>
         <div className="ml-acts">
