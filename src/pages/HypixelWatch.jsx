@@ -213,14 +213,16 @@ function useFilter(list) {
 }
 
 /** «Справочник»: изменения сборки по источникам и гайды, которые стоит перечитать */
-export function CatalogWatch({ w, onDecide }) {
+export function CatalogWatch({ w, onDecide, onAcceptGuard }) {
   const queue = useFilter(w?.other || []);
   if (!w) return null;
   const cosmetic = w.cosmetic || [];
   return (
     <>
       <Card title="Изменения с прошлой сборки" icon="🔄">
-        {w.guard ? <p className="small cw-guard"><b>Последняя сборка отклонена защитой</b> ({w.guard.reasons.join('; ')}). Сайт работает на прошлой версии справочника, источники проверяются дальше.</p> : null}
+        {w.guard ? <p className="small cw-guard"><b>Последняя сборка отклонена защитой</b> ({w.guard.reasons.join('; ')}). Сайт работает на прошлой версии справочника, источники проверяются дальше.
+          {w.guard.accepted ? <> <span className="muted">Сборка принята, пересобирается.</span></>
+            : onAcceptGuard ? <> <button type="button" className="btn small" title="Если Hypixel и правда убрал эти вещи: следующая сборка пройдёт, пропавшие вещи придут на проверку по одной" onClick={onAcceptGuard}>Принять сборку</button></> : null}</p> : null}
         <p className="small"><b>На проверке: {w.pending}</b> <span className="muted">· из NEU, SkyHanni, вики и подозрительное из Hypixel</span></p>
         <p className="muted small">Пока правка не подтверждена, на сайте остаётся прежнее значение. Если источник спорит с Hypixel, остаётся вариант Hypixel. Подозрительные правки сами не входят никогда.</p>
         {queue.bar}
