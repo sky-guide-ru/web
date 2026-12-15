@@ -345,6 +345,7 @@ export default function App() {
     }
   }, [P.id]);
   const m = state?.member;
+  const ownerPage = P.id === 'status' || P.parent === 'status';
   // Итог ручного обновления виден на кнопке пару секунд: «Обновлено ✓» или «Не вышло»
   const [refreshMsg, setRefreshMsg] = useState(null);
   const refresh = async () => {
@@ -371,8 +372,9 @@ export default function App() {
     <AppCtx.Provider value={{ state, openItem, sub, reload }}>
       <TooltipProvider>
       <RefsProvider refs={null}>{/* подсказки по игровым терминам в любом <Rich> на любой странице (guides/globalRefs.js) */}
-        <div className="bg-orbs"><span /><span /><span /><i /><i /><i /><i /><i /><i /><i /><i /></div>
-        <Snow />
+        {/* В разделах владельца («Сервер» и его плитки) — без движущихся украшений: снег, гирлянда и огоньки фона мешают читать таблицы */}
+        {!ownerPage && <div className="bg-orbs"><span /><span /><span /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
+        {!ownerPage && <Snow />}
         <div className="layout">
           <aside className="sidebar">
             <div className="brand">
@@ -396,7 +398,7 @@ export default function App() {
             </div>
           </aside>
           <main>
-            <Garland />
+            {!ownerPage && <Garland />}
             <header className="topbar">
               <PlayerSwitcher state={state} view={view} />
               <GlobalSearch onOpen={openItem} />
