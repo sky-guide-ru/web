@@ -951,7 +951,7 @@ $('addnode').onclick = () => { nn = { q: '', item: null, parent: sel || START, r
 
 /* ---------- Факты справочника: правка рёбер справочника (только владелец) ---------- */
 const FAPI = '/api/admin/facts';
-let FACTS_OK = false, FSNAP = { rev: 0, ops: [], orphaned: [] }, FNODE = null, FFORM = null, FBUSY = false;
+let FACTS_OK = false, FSNAP = { rev: 0, ops: [], orphaned: [], drifted: [] }, FNODE = null, FFORM = null, FBUSY = false;
 const FTYPE = { requires: 'Нужно', unlocks: 'Открывает доступ', next: 'Следующий шаг', collect: 'Коллекция', drops: 'Дроп', loot: 'Сундук', ingredient_of: 'Ингредиент', sells: 'Продаёт', gathers: 'Добыча', rewards: 'Награда', upgrades_to: 'Улучшение', catches: 'Рыбалка' };
 async function factsInit() {
   try { FSNAP = await getJ(FAPI); FACTS_OK = true; } catch (e) { FACTS_OK = false; }
@@ -971,7 +971,7 @@ function renderFacts() {
     ${e.edited ? `<small class="m">Правка владельца: «${esc(e.edited.why)}»</small>` : ''}
     <div class="row"><button class="ctl sm" data-fe="edit" data-key="${esc(e.key)}">Править</button><button class="ctl sm danger" data-fe="remove" data-key="${esc(e.key)}">Убрать</button></div></div>`;
   const gone = n.gone.map(g => `<div class="item col"><span>${esc(g.fromTitle)} <small class="m">${esc(FTYPE[g.type] || g.type)}, убрано владельцем: «${esc(g.edited.why)}»</small></span><div class="row"><button class="ctl sm" data-fe="restore" data-key="${esc(g.key)}">Вернуть</button></div></div>`).join('');
-  b.innerHTML = `<small class="m">Эти факты берёт справочник: правка видна везде (вики, гайды, «Что делать») и нужна причина, источник и дата.${FSNAP.orphaned.length ? ' Осиротевших правок: ' + FSNAP.orphaned.length + '.' : ''}</small>
+  b.innerHTML = `<small class="m">Эти факты берёт справочник: правка видна везде (вики, гайды, «Что делать») и нужна причина, источник и дата.${FSNAP.orphaned.length ? ' Осиротевших правок: ' + FSNAP.orphaned.length + '.' : ''}${(FSNAP.drifted || []).length ? ' Источники изменили ' + FSNAP.drifted.length + ' правленых фактов после вашей правки (ваша остаётся в силе): ' + FSNAP.drifted.map(d => esc(d.key)).join(', ') + '.' : ''}</small>
     ${n.edges.map(row).join('') || '<small class="m">Входящих фактов у этой цели нет.</small>'}${gone}
     ${FFORM ? factForm() : '<div class="row"><button class="ctl" data-fe="add">Добавить требование</button></div>'}`;
 }
