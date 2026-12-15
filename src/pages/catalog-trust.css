@@ -1,0 +1,59 @@
+/* «Владельцу → Справочник»: показатели достоверности, споры источников, поиск, источники (CatalogTrust.jsx).
+   Без широких таблиц: на телефоне всё — карточками в одну колонку, кнопки переносятся. */
+.ct-group { margin-top: 12px; }
+.ct-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 8px; }
+.ct-tile { display: flex; flex-direction: column; gap: 3px; text-align: left; font: inherit; color: inherit; cursor: pointer; background: rgba(255,255,255,.03); border: 1px solid var(--card-b); border-left: 3px solid var(--card-b); border-radius: var(--r-sm); padding: 10px 12px; }
+.ct-tile:hover, .ct-tile.active { background: rgba(255,255,255,.06); }
+.ct-tile.active { border-color: rgba(var(--acc-rgb), .45); }
+.ct-tile.ct-source { border-left-color: var(--accent); }
+.ct-tile.ct-gap { border-left-color: var(--red); }
+.ct-tile.ct-guess { border-left-color: #fbbf24; }
+.ct-tile.ct-fact { border-left-color: var(--green); }
+.ct-tile.ct-na { border-left-color: var(--muted); }
+.ct-label { font-size: 12px; color: var(--muted); }
+.ct-value { font-size: 20px; font-weight: 700; }
+.ct-value small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.ct-hint { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.ct-list { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--card-b); border-radius: var(--r-sm); background: rgba(0,0,0,.15); max-height: 360px; overflow: auto; }
+.ct-list ul { margin: 4px 0 0; padding-left: 18px; columns: 2 260px; }
+.ct-list li { break-inside: avoid; margin: 2px 0; overflow-wrap: anywhere; }
+.ct-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.ct-item { border: 1px solid var(--card-b); border-radius: var(--r-sm); margin: 8px 0; background: rgba(255,255,255,.02); }
+.ct-row { width: 100%; display: grid; grid-template-columns: minmax(160px, 1.2fr) 2fr auto; align-items: center; gap: 6px 12px; padding: 10px 12px; text-align: left; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.ct-row.static { cursor: default; grid-template-columns: minmax(160px, 1.2fr) 2fr auto; }
+.ct-row:not(.static):hover { background: rgba(255,255,255,.04); }
+.ct-name { overflow-wrap: anywhere; }
+.ct-pair { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; }
+.ct-src { display: inline-block; min-width: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-right: 4px; }
+.ct-detail { padding: 4px 12px 12px; border-top: 1px solid var(--card-b); display: grid; gap: 8px; }
+.ct-facts { display: grid; gap: 4px; font-size: 13px; }
+.ct-facts > div { overflow-wrap: anywhere; }
+.ct-patches { margin: 4px 0 0; padding-left: 18px; }
+.ct-patches .badge { margin-left: 6px; }
+.ct-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-own { display: grid; gap: 8px; grid-template-columns: 1fr 2fr 2fr auto; align-items: end; }
+.ct-own label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.ct-own input, .ct-search { min-width: 0; width: 100%; box-sizing: border-box; background: rgba(255,255,255,.06); border: 1px solid var(--card-b); color: var(--text); border-radius: 10px; padding: 9px 12px; font: inherit; outline: none; }
+.ct-search { margin-bottom: 4px; }
+.ct-warn { color: #fbbf24; border: 1px solid rgba(251,191,36,.35); border-radius: var(--r-sm); padding: 8px 10px; }
+.ct-bad { color: var(--red); }
+.ct-found p { margin: 0; padding: 0 12px 10px; }
+.ct-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; }
+.ct-cards .ct-item { margin: 0; }
+.ct-cards .ct-item p { margin: 0; padding: 0 12px 8px; }
+.ct-cards .ct-row { grid-template-columns: 1fr auto; }
+.ct-tabs { margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 640px) {
+  .ct-row, .ct-row.static { grid-template-columns: 1fr; }
+  .ct-own { grid-template-columns: 1fr; }
+  .ct-btns .btn { flex: 1 1 calc(50% - 6px); }
+  .ct-tiles { grid-template-columns: 1fr 1fr; }
+  .ct-value { font-size: 17px; }
+  .ct-list ul { columns: 1; }
+}
+.ct-cards .ct-item details { padding: 0 12px 8px; }
+.ct-cards .ct-item details p { padding: 0; }
+.ct-change { border-bottom: 1px dashed var(--card-b); padding-bottom: 6px; }
+.ct-change:last-of-type { border-bottom: 0; }
+.ct-change p { margin: 4px 0; }
+.ct-gone { color: var(--muted); text-decoration: line-through; }
