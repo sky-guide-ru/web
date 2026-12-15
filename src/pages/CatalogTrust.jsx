@@ -38,7 +38,7 @@ export function HealthCard({ h, onFind }) {
   if (!h) return null;
   const m = Object.fromEntries(h.metrics.map(x => [x.key, x]));
   return (
-    <Card title="Насколько можно верить справочнику" icon="🩺" news="catalog-health">
+    <Card title="Откуда данные и что не проверено" icon="🩺" news="catalog-health">
       <p className="muted small">Вещей {num(h.total)}, в счёт идут {num(h.applicable)}: без косметики, мебели и служебных записей. Нажмите на показатель, чтобы увидеть вещи.</p>
       {GROUPS.map(([g, title, hint]) => {
         const items = h.metrics.filter(x => x.group === g);
@@ -110,7 +110,7 @@ export function DisputesCard() {
               <span><span className="ct-src">NEU</span> {val(r, r.neu)}</span>
               <span><span className="ct-src">На сайте</span> <b>{val(r, r.now)}</b></span>
             </span>
-            <span className={STATE[r.state][1]}>{r.decision ? ACT[r.decision.act] : STATE[r.state][0]}</span>
+            <span>{r.patched ? <span className="badge warn" title="После данных Hypixel вышел пост, где названа эта вещь">патч после Hypixel</span> : null} <span className={STATE[r.state][1]}>{r.decision ? ACT[r.decision.act] : STATE[r.state][0]}</span></span>
           </button>
           {open === r.key ? <DisputeDetail k={r.key} onDone={load} /> : null}
         </div>
@@ -153,7 +153,7 @@ function DisputeDetail({ k, onDone }) {
       <p className="small"><b>Что затронет решение</b> <span className="muted">· по графу справочника</span><br />
         {x.stage ? <>Этап вещи: {x.stage}. </> : null}
         Рецептов вещи: {num(imp.recipes)} · она ингредиент в {num(imp.usedIn)} · открывает: {num(imp.unlocks)} · где её дают: {num(imp.obtain)}.
-        <span className="muted"> Что решение поменяет в «Что делать», Заработке и гайдах, покажет пересчёт контрольных профилей после следующей сборки (блок «Что изменит сборка»).</span></p>
+        <span className="muted"> Решение действует сразу. Что оно поменяло в «Что делать», Заработке и гайдах, покажет кнопка «Пересчитать» в блоке «Что изменит сборка»: она сравнит прошлую сборку с нынешней, вместе с решением.</span></p>
       {x.history?.length ? (
         <details className="small"><summary>Правки этого поля ({x.history.length})</summary>
           <ul>{x.history.map(h => <li key={h.at + h.version}>{date(h.at)} · {h.from}{h.summary ? ` · ${h.summary}` : ''}</li>)}</ul>
@@ -162,11 +162,12 @@ function DisputeDetail({ k, onDone }) {
       {x.decision ? <p className="small">Решение: <b>{ACT[x.decision.act]}</b>{x.decision.value != null ? ` — ${val(x, x.decision.value)}` : ''}{x.decision.reason ? ` · ${x.decision.reason}` : ''} <span className="muted">({date(x.decision.at)})</span></p> : null}
       {mayDecide ? (
         <>
-          {/* Кнопки одного веса: если Hypixel устарел, его вариант не выделяется */}
+          {/* Все варианты одного веса: интерфейс не подталкивает ни к Hypixel, ни к NEU */}
+          {x.stale || x.patched ? <p className="small ct-warn">{x.patched ? 'После данных Hypixel вышел пост, где названа эта вещь.' : 'Данные Hypixel старше последнего патча.'} Значение Hypixel могло устареть: сверьте с вики.</p> : null}
           <div className="ct-btns">
-            <button type="button" className={`btn small ${x.stale ? 'ghost' : ''}`} disabled={busy} onClick={() => send({ act: 'hypixel' })}>Оставить Hypixel ({val(x, x.hypixel)})</button>
+            <button type="button" className="btn small ghost" disabled={busy} onClick={() => send({ act: 'hypixel' })}>Оставить Hypixel ({val(x, x.hypixel)})</button>
             <button type="button" className="btn small ghost" disabled={busy} onClick={() => send({ act: 'neu' })}>Взять NEU ({val(x, x.neu)})</button>
-            <button type="button" className="btn small ghost" disabled={busy} onClick={() => setOwn(!own)}>Своё значение…</button>
+            {can('catalog.facts') ? <button type="button" className="btn small ghost" disabled={busy} onClick={() => setOwn(!own)}>Своё значение…</button> : null}
             <button type="button" className="btn small ghost" disabled={busy} onClick={() => send({ act: 'defer' })}>Отложить</button>
           </div>
           {own ? (
@@ -197,7 +198,7 @@ export function ItemSearch({ q: q0 }) {
   }, [q]);
   return (
     <Card title="Найти вещь" icon="🔎">
-      <input className="ct-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="ID или название: BACKWATER_CLOAK, Backwater Cloak" aria-label="Найти вещь по ID или названию" />
+      <input className="ct-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="ID или название: BACKWATER_CLOAK, Backwater Cloak, гиперион" aria-label="Найти вещь по ID или названию" />
       {res && !res.length ? <p className="muted small">Ничего не нашлось.</p> : null}
       {(res || []).map(x => (
         <div key={x.id} className="ct-item ct-found">
@@ -243,7 +244,7 @@ export function SourcesCard({ d, h }) {
   );
 }
 
-const KIND = { plan: 'Что делать', roadmap: 'Советы плана', gear: 'Снаряжение', greenhouse: 'Greenhouse', money: 'Заработок', guide: 'Гайд' };
+const KIND = { plan: 'Что делать', roadmap: 'Советы плана', gear: 'Снаряжение', greenhouse: 'Greenhouse', money: 'Заработок', guide: 'Гайд', wiki: 'Вики' };
 const CHANGE = { added: 'появилось', removed: 'пропало', changed: 'изменилось' };
 const PROBLEM = { impossible: 'Невозможный совет', no_source: 'Недоступная вещь', broken_requirement: 'Нарушенное требование', cycle: 'Требования по кругу', missing: 'Нет в справочнике' };
 const FIELD = { card: 'карточка', rarity: 'редкость', stats: 'статы', requires: 'требования', sources: 'способы получения', npcSell: 'цена NPC', noSource: 'причина «нет способа»', stage: 'этап', gameStage: 'этап Hypixel', name: 'название', effects: 'описание', node: 'узел' };
@@ -283,13 +284,13 @@ function Change({ c, all }) {
     <div className="ct-change">
       <p className="small"><span className="badge">{KIND[c.kind] || c.kind}</span> <b>{c.title}</b> · {CHANGE[c.change]}
         {c.before != null || c.after != null ? <span className="muted"> · {short(coins(c.before))} → {short(coins(c.after))}{c.pct != null ? ` (${c.pct > 0 ? '+' : ''}${c.pct}%)` : ''}</span> : null}
-        <br /><span className="muted">{c.who.length === all ? 'у всех профилей' : c.who.join(', ')}</span></p>
+        <br /><span className="muted">{c.who.length === all ? 'у всех профилей' : c.who.join(' · ')}</span></p>
       {c.text ? (c.text.gone.length || c.text.new.length ? (
         <div className="small"><span className="muted">Текст гайда:</span>
           <ul className="ct-patches">{c.text.gone.map(t => <li key={`-${t}`} className="ct-gone">было: {t}</li>)}{c.text.new.map(t => <li key={`+${t}`}>стало: {t}</li>)}</ul>
         </div>
       ) : <p className="small muted">Текст гайда тот же: поменялись ссылки, значки или порядок блоков.</p>) : null}
-      {c.explained ? <Facts list={c.because} label="Почему: в справочнике поменялось" />
+      {c.explained ? <Facts list={c.because} label="Связано: у вещей этой рекомендации в справочнике поменялось" />
         : <><p className="small ct-warn">Прямой причины у этой рекомендации не нашлось: сдвинулось глубже по графу, проверить вручную.</p><Facts list={c.maybe} label="Что поменялось рядом у вещей этого профиля" /></>}
     </div>
   );
@@ -305,7 +306,7 @@ export function ImpactCard() {
   if (err) return <Card title="Что изменит сборка" icon="🧮"><Empty>{err}</Empty></Card>;
   if (!d) return <Card title="Что изменит сборка" icon="🧮"><p className="muted">Загружаю…</p></Card>;
   const rep = d.report;
-  const rerun = () => fetch('/api/admin/catalog/impact/run', { method: 'POST' }).then(load);
+  const rerun = () => fetch('/api/admin/catalog/impact/run', { method: 'POST' }).then(r => r.json()).then(j => (j.error ? setErr(j.error) : load())).catch(e => setErr(e.message));
   return (
     <>
       <Card title="Что изменит сборка" icon="🧮" news="catalog-impact" right={can('catalog.rebuild') && d.enabled ? <button type="button" className="btn small ghost" disabled={d.status?.running} onClick={rerun}>{d.status?.running ? 'Считаю…' : 'Пересчитать'}</button> : null}>
@@ -319,7 +320,8 @@ export function ImpactCard() {
           <>
             <p className="small">Сборка <b>{rep.from}</b> → <b>{rep.to}</b> · посчитано {date(rep.at)} за {Math.round(rep.ms / 1000)} с.
               Изменений: <b>{num(rep.total)}</b> · проблем в советах: <b>{num(rep.problems)}</b>{rep.cycles ? <> · циклов в требованиях справочника: <b>{num(rep.cycles)}</b></> : null}</p>
-            {rep.sameInputs === false ? <p className="small ct-warn">Версия core или данные NEU у сборок разные: часть отличий может быть от кода, а не от справочника.</p> : null}
+            {rep.sameInputs === false ? <p className="small ct-warn">Прогоны шли на разных входных данных: сравнение неточное.</p> : null}
+            {rep.codeChanged ? <p className="small ct-warn">Сборки собраны разными версиями core ({rep.catalogCore?.prev} и {rep.catalogCore?.next}): часть отличий — от кода сборки, а не от данных источников.</p> : null}
             <div className="ct-filters">
               {rep.profiles.map(p => <span key={p.id} className="chip">{p.label}: {p.changes.length ? `изменений ${p.changes.length}` : 'без изменений'}{p.problems.length ? `, проблем ${p.problems.length}` : ''}{p.missing ? ', не посчитан' : ''}</span>)}
             </div>
@@ -329,11 +331,17 @@ export function ImpactCard() {
               const problems = groupBy(rep.profiles, q => `${q.kind}|${q.ref}|${q.title}`, 'problems');
               return (
                 <>
-                  <p className="small"><b>Изменения рекомендаций ({changes.length})</b></p>
-                  {changes.length ? changes.map(c => <Change key={`${c.kind}|${c.id}|${c.where || ''}|${c.change}`} c={c} all={all} />) : <p className="small muted">Расчёты сайта не поменялись.</p>}
+                  <p className="small"><b>Изменения рекомендаций ({changes.filter(c => c.kind !== 'wiki').length})</b></p>
+                  {changes.filter(c => c.kind !== 'wiki').map(c => <Change key={`${c.kind}|${c.id}|${c.where || ''}|${c.change}`} c={c} all={all} />)}
+                  {!changes.some(c => c.kind !== 'wiki') ? <p className="small muted">Расчёты «Что делать», Заработка, Greenhouse и гайдов не поменялись.</p> : null}
+                  {changes.some(c => c.kind === 'wiki') ? (
+                    <details className="small"><summary><b>Вики: поменялись карточки {changes.filter(c => c.kind === 'wiki').length} вещей</b>, которые советуют профилям</summary>
+                      {changes.filter(c => c.kind === 'wiki').map(c => <Change key={`wiki|${c.id}`} c={c} all={all} />)}
+                    </details>
+                  ) : null}
                   <p className="small"><b>Проблемы в советах ({problems.length})</b> <span className="muted">· по новой сборке</span></p>
                   {problems.length ? (
-                    <ul className="ct-patches small">{problems.map(q => <li key={`${q.kind}|${q.ref}|${q.title}`}><span className="badge warn">{PROBLEM[q.kind] || q.kind}</span> {q.where}: «{q.title}» — {q.why} <span className="muted">· {q.who.length === all ? 'у всех профилей' : q.who.join(', ')}</span></li>)}</ul>
+                    <ul className="ct-patches small">{problems.map(q => <li key={`${q.kind}|${q.ref}|${q.title}`}><span className="badge warn">{PROBLEM[q.kind] || q.kind}</span> {q.where}: «{q.title}» — {q.why} <span className="muted">· {q.who.length === all ? 'у всех профилей' : q.who.join(' · ')}</span></li>)}</ul>
                   ) : <p className="small muted">Невозможных советов, недоступных вещей, нарушенных требований и циклов не найдено.</p>}
                   {rep.profiles.some(p => p.missing) ? <p className="small ct-bad">Не посчитаны: {rep.profiles.filter(p => p.missing).map(p => `${p.label} (${rep.errors?.[p.id] || 'ошибка'})`).join('; ')}</p> : null}
                 </>

@@ -233,7 +233,7 @@ export default function CatalogAdmin() {
                 <div key={b.version + b.at} className="ct-item">
                   <div className="ct-row static"><span className="ct-name"><b>{when(b.at)}</b></span><span className="muted small">{b.reason} · {(b.ms / 1000).toFixed(1)} с</span></div>
                   <p className="small">Вещей {num(b.items)} · связей {num(b.edges)} · без источника {num(b.noSource)} · новых {num(b.added)}</p>
-                  {b.impact ? <p className="small muted">Пересчёт профилей: изменений {num(b.impact.total)}, без прямой причины {num(b.impact.unexplained)}, проблем в советах {num(b.impact.problems)}{b.impact.sameInputs === false ? ' · core или NEU у сборок разные' : ''}</p> : null}
+                  {b.impact ? <p className="small muted">Пересчёт профилей: изменений {num(b.impact.total)}, без прямой причины {num(b.impact.unexplained)}, проблем в советах {num(b.impact.problems)}{b.impact.codeChanged ? ' · сборки разных версий core' : ''}</p> : null}
                 </div>
               ))}
             </div>
