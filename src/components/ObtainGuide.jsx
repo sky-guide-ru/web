@@ -98,7 +98,7 @@ export function ChestTable({ m }) {
     <div className="ob-chests" data-floor={m.floor} data-mode={m.mode}>
       <div className="ob-chests-scroll">
         <table>
-          <thead><tr><th>Сундук</th><th className="num">Цена</th><th className="num">Базовый шанс</th><th className="num">Макс. шанс</th></tr></thead>
+          <thead><tr><th>Сундук</th><th className="num">Цена</th><th className="num">Базовый шанс</th><th className="num">С макс. бонусами</th></tr></thead>
           <tbody>
             {rows.map(c => {
               const key = chestKey(c.chest);
@@ -119,8 +119,8 @@ export function ChestTable({ m }) {
         <summary className="muted tiny">Как читать таблицу</summary>
         <div className="muted tiny">
           <p>Выделен сундук с наибольшим базовым шансом: чем он выше, тем реже нужно повторять забег. Цена — монеты за открытие сундука.</p>
-          <p>«Базовый шанс» — без бонусов. «Макс. шанс» — с максимальными бонусами (S+, Treasure Talisman и другие). Числа не складываются и не смешиваются.</p>
-          {m.chestsProv && <p>Источник: {m.chestsProv.site}, таблица {m.chestsProv.table}. Данные выгружены {day(dates.exported)}. {dates.verified ? `Сверены с вики ${day(dates.verified)}.` : 'Сверка с вики не проводилась.'}</p>}
+          <p>«Базовый шанс» — без бонусов. «С макс. бонусами» — с максимальными бонусами (S+, Treasure Talisman и другие); он бывает и ниже базового — так указано на вики. Числа не складываются и не смешиваются.</p>
+          {m.chestsProv && <p>Источник: {m.chestsProv.site}, таблица {m.chestsProv.table}. Данные выгружены {day(dates.exported)}. {dates.verified ? `Сверены с вики ${day(dates.verified)}.` : 'Эти значения с вики не сверены.'}</p>}
           {dates.built && <p>Справочник собран {day(dates.built)}; пересборка не означает сверку.</p>}
         </div>
       </details>
