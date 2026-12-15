@@ -84,6 +84,7 @@ const CATS = [['suspicious', 'Подозрительные', 'не приним�
 const CAT_ONE = { suspicious: 'подозрительная', critical: 'критическая', significant: 'значимая', cosmetic: 'косметическая' };
 const STATUS = [['wait', 'Ждут решения'], ['all', 'Все'], ['unchecked', 'Не проверено'], ['checked', 'Claude: верно'], ['conflict', 'Спор'], ['accepted', 'Принято'], ['rejected', 'Отклонено']];
 const PAGE = 40;
+const rank = r => { const i = CATS.findIndex(c => c[0] === r.category); return i < 0 ? CATS.length : i; };
 
 /** Строка «Было» или «Стало» с подсветкой изменённых слов */
 function Words({ words, side }) {
@@ -112,7 +113,7 @@ function Op({ o }) {
 function Raw({ id }) {
   const [d, setD] = useState(null);
   const load = e => {
-    if (!e.currentTarget.open || d) return;
+    if (!e.currentTarget.open || (d && !d.error)) return;
     fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}`).then(r => r.json()).then(setD).catch(err => setD({ error: String(err) }));
   };
   const pre = v => <pre className="cw-pre">{JSON.stringify(v, null, 2)}</pre>;
@@ -137,7 +138,7 @@ function Raw({ id }) {
 }
 
 /** Правка: что, категория, откуда, состояние, почему, «Было → Стало», полные данные, «Принять/Отклонить» */
-function Change({ r, onDecide }) {
+function Change({ r, onDecide, rejectOnly }) {
   return (
     <div className={`cw-item cw-${r.category || 'none'}`}>
       <div className="cw-head">
@@ -154,7 +155,9 @@ function Change({ r, onDecide }) {
       {/Claude:/.test(r.text || '') ? <div className="muted small">{r.text.slice(r.text.indexOf('Claude:'))}</div> : null}
       <div className="cw-foot">
         <Raw id={r.id} />
-        {onDecide && DECIDE.has(r.status) ? (
+        {onDecide && rejectOnly && r.status === 'applied' ? (
+          <span className="cw-btns"><button type="button" className="btn ghost small" title="Вернуть прежнее значение" onClick={() => onDecide(r.id, 'reject')}>Отклонить</button></span>
+        ) : onDecide && DECIDE.has(r.status) ? (
           <span className="cw-btns">
             <button type="button" className="btn small" onClick={() => onDecide(r.id, 'accept')}>Принять</button>
             <button type="button" className="btn ghost small" onClick={() => onDecide(r.id, 'reject')}>Отклонить</button>
@@ -165,12 +168,12 @@ function Change({ r, onDecide }) {
   );
 }
 
-function List({ list, onDecide }) {
+function List({ list, onDecide, rejectOnly }) {
   const [n, setN] = useState(PAGE);
   if (!list.length) return <p className="muted small">Ничего нет.</p>;
   return (
     <>
-      {list.slice(0, n).map(r => <Change key={r.id} r={r} onDecide={onDecide} />)}
+      {list.slice(0, n).map(r => <Change key={r.id} r={r} onDecide={onDecide} rejectOnly={rejectOnly} />)}
       {list.length > n ? <button type="button" className="btn ghost small" onClick={() => setN(n + PAGE)}>Показать ещё {Math.min(PAGE, list.length - n)} из {list.length - n}</button> : null}
     </>
   );
@@ -182,9 +185,9 @@ function useFilter(list) {
   const out = useMemo(() => {
     const t = q.trim().toLowerCase();
     return list.filter(r => (cat === 'all' || r.category === cat) && (src === 'all' || String(r.from || '').split('+').includes(src))
-      && (st === 'all' || (st === 'wait' ? DECIDE.has(r.status) || r.status === 'conflict' : r.status === st))
+      && (st === 'all' || (st === 'wait' ? DECIDE.has(r.status) : r.status === st))
       && (!t || r.title.toLowerCase().includes(t) || String(r.item || r.id).toLowerCase().includes(t)))
-      .sort((a, b) => CATS.findIndex(c => c[0] === a.category) - CATS.findIndex(c => c[0] === b.category));
+      .sort((a, b) => rank(a) - rank(b));
   }, [list, cat, src, st, q]);
   const sources = [...new Set(list.flatMap(r => String(r.from || '').split('+')).filter(Boolean))];
   const counts = list.reduce((m, r) => { m[r.category] = (m[r.category] || 0) + 1; return m; }, {});
@@ -228,7 +231,8 @@ export function CatalogWatch({ w, onDecide }) {
         {cosmetic.length > 0 && (
           <details className="cw-more">
             <summary className="small"><b>Косметические: уже на сайте · {cosmetic.length}</b> <span className="muted">· служебные строки лора, пробелы, порядок — смысл не меняется</span></summary>
-            <List list={cosmetic} />
+            <p className="muted small">Если правка всё же меняет смысл — «Отклонить» вернёт прежнее значение.</p>
+            <List list={cosmetic} onDecide={onDecide} rejectOnly />
           </details>
         )}
       </Card>
