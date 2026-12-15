@@ -23,6 +23,8 @@ export const OWNER_SECTIONS = [
   { id: 'catalog', label: 'Справочник', icon: 'enchanted_book', fb: '📚', perm: 'catalog', url: '/api/admin/catalog',
     state: d => (d.running ? ['собирается…', 'mid'] : d.watch?.pending ? [`на проверке: ${d.watch.pending}`, 'mid'] : d.lastError && (!d.builtAt || d.lastError.at > d.builtAt) ? ['последняя сборка с ошибкой', 'bad']
       : d.builtAt ? [`собран ${clock(d.builtAt)}`, 'ok'] : ['ещё не собран', 'idle']) },
+  { id: 'plangraph', label: 'Ноды плана', icon: 'repeater', fb: '🕸', perm: 'plan', url: '/api/admin/plan-graph/history',
+    state: d => { const n = (d.history || []).length; return n ? [`правок: ${n}`, 'ok'] : ['слой пуст', 'idle']; } },
   { id: 'hypixelnews', label: 'Новости Hypixel', icon: 'paper', fb: '📰', perm: 'hnews', url: '/api/admin/hypixel-news',
     state: d => {
       const n = (d.posts || []).filter(p => p.status === 'new' || p.status === 'draft').length;
