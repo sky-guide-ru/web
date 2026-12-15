@@ -20,8 +20,6 @@
 - RU: «Сервер» → «Почта, Discord и тревоги»: видны 10 последних тревог и сводка «сколько ушло письмом и в Discord», остальное по кнопке «Показать все»; список условий тревог свёрнут.
 - EN: Server → mail, Discord and alerts shows the last 10 alerts with a sent-by-mail/Discord summary; the rest is behind "Show all", and the alert conditions are collapsed.
 
-- RU: Меню «Сервер», чат советчика и редактор «Что делать» открываются по правам из ролей, которые владелец выдаёт на `/account`.
-- EN: The Server page, advisor chat and the "What to do" editor follow the permissions of roles the owner grants on `/account`.
 
 - RU: Fairy Souls: индивидуальные отметки и подсказки для рыбалки, Catacombs и других источников; общий счётчик отделён от отметок островов.
 - EN: Fairy Souls offers individual marks for fishing, Catacombs and other sources; overall progress is distinguished from island marks.
