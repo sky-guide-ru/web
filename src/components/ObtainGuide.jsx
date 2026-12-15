@@ -79,6 +79,45 @@ function Grid({ grid, open, result }) {
   );
 }
 
+// Сундуки наград боссов Catacombs: все варианты, шанс без бонусов и с максимальными — отдельными колонками, не смешиваются
+const CHEST_TEX = { Wood: 'oak_planks', Gold: 'gold_block', Diamond: 'diamond_block', Emerald: 'emerald_block', Obsidian: 'obsidian', Bedrock: 'bedrock' };
+const pct = x => (x == null ? '—' : `${(x * 100).toLocaleString(LOCALE === 'en' ? 'en-US' : 'ru-RU', { maximumFractionDigits: 4 })}%`);
+const day = t => (t ? new Date(t).toLocaleDateString(LOCALE === 'en' ? 'en-US' : 'ru-RU') : '—');
+export function ChestTable({ m }) {
+  const rows = [...m.chests].sort((a, b) => (b.chance || 0) - (a.chance || 0));
+  const best = rows[0];
+  return (
+    <div className="ob-chests" data-floor={m.floor} data-mode={m.mode}>
+      <div className="ob-chests-scroll">
+        <table>
+          <thead><tr><th>Сундук</th><th className="num">Цена</th><th className="num">Базовый шанс</th><th className="num">Макс. шанс</th></tr></thead>
+          <tbody>
+            {rows.map(c => {
+              const key = String(c.chest || '').replace(/ Chest$/i, '');
+              return (
+                <tr key={c.chest} className={c === best ? 'best' : ''}>
+                  <td><Px t={CHEST_TEX[key] || 'oak_planks'} size={18} /> {key || c.chest}{c === best && <span className="ob-badge-best" title="Наибольший базовый шанс">★<span className="ob-chest-best-txt"> лучший шанс</span></span>}</td>
+                  <td className="num">{c.coins ? <><Px t="gold_nugget" size={14} /> {c.coins.toLocaleString(LOCALE === 'en' ? 'en-US' : 'ru-RU')}</> : 'бесплатно'}</td>
+                  <td className="num">{pct(c.chance)}</td>
+                  <td className="num">{pct(c.chanceMax)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <details className="ob-chests-info">
+        <summary className="muted tiny">Как читать таблицу</summary>
+        <div className="muted tiny">
+          <p>Выделен сундук с наибольшим базовым шансом: чем он выше, тем реже нужно повторять забег. Цена — монеты за открытие сундука.</p>
+          <p>«Базовый шанс» — без бонусов. «Макс. шанс» — с максимальными бонусами (S+, Treasure Talisman и другие). Числа не складываются и не смешиваются.</p>
+          {m.chestsProv && <p>Источник: {m.chestsProv.site}, таблица {m.chestsProv.table}. Данные выгружены {day(m.chestsProv.dataAt)}, сверены {day(m.chestsProv.checkedAt)}.</p>}
+        </div>
+      </details>
+    </div>
+  );
+}
+
 function Method({ m, id, open, startOpen }) {
   const k = KIND[m.kind] || KIND.trade;
   return (
@@ -105,6 +144,7 @@ function Method({ m, id, open, startOpen }) {
           </li>
         ))}
       </ol>
+      {m.chests?.length > 0 && <ChestTable m={m} />}
       {m.fromStock > 0 && <div className="ob-stock small">Из своих запасов: −{coins(m.fromStock)}{m.total != null ? `, докупить на ${coins(Math.max(0, m.total - m.fromStock))}` : ''}</div>}
       {m.grid && <div className="ob-grid-wrap"><div className="muted tiny">Как разложить на верстаке:</div><Grid grid={m.grid} open={open} result={id} /></div>}
       {m.guide && <a className="link small" href={`#/guides/${m.guide}`}>Подробный гайд на сайте →</a>}

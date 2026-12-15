@@ -9,3 +9,24 @@
 .ob-cnt { position: absolute; right: 3px; bottom: 0; font-family: var(--mc); font-size: 13px; line-height: 1; color: #fff;
   text-shadow: 2px 2px 0 #3f3f3f; pointer-events: none; }
 .ob-bench-arrow { color: var(--muted); font-size: 18px; }
+
+/* Сундуки наград боссов Catacombs (ChestTable): цена в одну строку, на узком экране таблица прокручивается внутри блока */
+.ob-chests { margin: 8px 12px 10px; }
+.ob-chests-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ob-chests table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ob-chests th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 8px; white-space: nowrap; border-bottom: 1px solid rgba(255,255,255,.08); }
+.ob-chests td { padding: 6px 8px; white-space: nowrap; border-top: 1px solid rgba(255,255,255,.05); }
+.ob-chests .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ob-chests td .px-ico { vertical-align: -3px; }
+.ob-chests tr.best td { color: var(--gold); font-weight: 600; background: rgba(255, 200, 70, .06); }
+.ob-chests .ob-badge-best { margin-left: 8px; }
+.ob-chests-info { margin-top: 6px; }
+.ob-chests-info summary { cursor: pointer; }
+.ob-chests-info p { margin: 4px 0; }
+@media (max-width: 480px) {
+  .ob-chests { margin: 6px 8px 8px; }
+  .ob-chests table { font-size: 12px; }
+  .ob-chests th, .ob-chests td { padding: 5px 4px; }
+  .ob-chests .ob-badge-best { display: none; }
+  .ob-chests th { white-space: normal; line-height: 1.15; vertical-align: bottom; }
+}
