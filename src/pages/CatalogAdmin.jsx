@@ -2,7 +2,8 @@
 // Сервер сам пересобирает его раз в сутки из Hypixel, NEU-REPO и SkyHanni-REPO; здесь видно, что заполнено, чего не хватает и что изменилось.
 import { LOCALE } from '../i18n.js';
 import { useCallback, useEffect, useState } from 'react';
-import { Card, Empty, Stat } from '../components/ui.jsx';
+import { Card, Empty, Stat, Tabs } from '../components/ui.jsx';
+import { HealthCard, DisputesCard, ItemSearch, SourcesCard, ImpactCard } from './CatalogTrust.jsx';
 import { CatalogWatch } from './HypixelWatch.jsx';
 import { can } from '../api.js';
 
@@ -35,29 +36,17 @@ function LabelsCard({ l }) {
   return (
     <Card title="Ярлыки" icon="🏷">
       <p className="muted small">Снаряжение, которому нужны ярлыки: <b>{num(l.gear)}</b> из {num(l.total)} вещей.</p>
-      <div className="table-scroll">
-        <table className="table">
-          <thead><tr><th>Ярлык</th><th>Все вещи</th><th>Снаряжение</th><th>Откуда</th></tr></thead>
-          <tbody>
-            {entries(l.fields).map(([k, v]) => (
-              <tr key={k}>
-                <td>{LABEL_NAMES[k] || k}</td><td>{num(v.n)} · {v.pct}%</td><td>{num(v.gear)} · {v.gearPct}%</td>
-                <td className="muted small">{entries(v.prov).map(([p, n]) => `${PROV_NAMES[p] || p} ${num(n)}`).join(', ')}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="ct-cards">
+        {entries(l.fields).map(([k, v]) => (
+          <div key={k} className="ct-item">
+            <div className="ct-row static"><span className="ct-name"><b>{LABEL_NAMES[k] || k}</b></span><span className="small">все {num(v.n)} · {v.pct}% · снаряжение {num(v.gear)} · {v.gearPct}%</span></div>
+            <p className="muted small">{entries(v.prov).map(([p, n]) => `${PROV_NAMES[p] || p} ${num(n)}`).join(', ') || '—'}</p>
+          </div>
+        ))}
       </div>
       {l.byKind ? (
         <details><summary className="small">Пробелы по видам вещей</summary>
-          <div className="table-scroll">
-            <table className="table">
-              <thead><tr><th>Вид</th><th>Вещей</th><th>Без ветки</th><th>Без этапа</th></tr></thead>
-              <tbody>
-                {entries(l.byKind).map(([k, v]) => <tr key={k}><td>{k}</td><td>{num(v.n)}</td><td>{num(v.noBranch)}</td><td>{num(v.noStage)}</td></tr>)}
-              </tbody>
-            </table>
-          </div>
+          <p className="muted small">{entries(l.byKind).map(([k, v]) => `${k}: ${num(v.n)}, без ветки ${num(v.noBranch)}, без этапа ${num(v.noStage)}`).join('; ')}</p>
         </details>
       ) : null}
       <p className="small"><b>Этапы</b></p><Chips data={l.stage} />
@@ -84,20 +73,14 @@ const REASON_NAMES = {
 function ModResearchCard({ list, noSource }) {
   return (
     <Card title="Нет в API — исследовать модом" icon="🧪">
-      <div className="table-scroll">
-        <table className="table">
-          <thead><tr><th>Механика</th><th>Вещей</th><th>Что читать в игре</th></tr></thead>
-          <tbody>
-            {list.map(m => (
-              <tr key={m.id}>
-                <td>{m.title}{m.count ? (
-                  <details><summary className="muted small">примеры</summary><span className="muted small">{(m.names || m.sample).join(', ')}</span></details>
-                ) : null}</td>
-                <td>{num(m.count)}</td><td className="muted small">{m.read}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="ct-cards">
+        {list.map(m => (
+          <div key={m.id} className="ct-item">
+            <div className="ct-row static"><span className="ct-name"><b>{m.title}</b></span><span>{num(m.count)}</span></div>
+            <p className="muted small">{m.read}</p>
+            {m.count ? <details><summary className="muted small">примеры</summary><p className="muted small">{(m.names || m.sample).join(', ')}</p></details> : null}
+          </div>
+        ))}
       </div>
       {noSource?.byReason ? (
         <>
@@ -115,6 +98,8 @@ export default function CatalogAdmin() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const [asked, setAsked] = useState(false);
+  const [tab, setTab] = useState('overview');
+  const [q, setQ] = useState('');
   const load = useCallback(() => {
     fetch('/api/admin/catalog').then(r => r.json()).then(j => (j.error ? setErr(j.error) : (setErr(''), setD(j)))).catch(e => setErr(e.message));
   }, []);
@@ -137,6 +122,18 @@ export default function CatalogAdmin() {
   const r = d.report;
   const busy = d.running || asked;
 
+  const h = d.health;
+  const openDisputes = h?.disputes?.open || 0;
+  const pending = d.watch?.pending || 0;
+  const find = s => { setQ(s); setTab('overview'); };
+  const tabs = [
+    { id: 'overview', label: 'Обзор' },
+    { id: 'decide', label: openDisputes + pending ? `Решения · ${openDisputes + pending}` : 'Решения' },
+    { id: 'sources', label: 'Источники' },
+    { id: 'fill', label: 'Заполненность' },
+    { id: 'builds', label: 'Сборки' },
+  ];
+
   return (
     <>
       <Card title="Справочник предметов" icon="📚" right={
@@ -146,6 +143,7 @@ export default function CatalogAdmin() {
           <p className="muted small">Версия <b>{d.version}</b> · собран {when(d.builtAt)} · следующая сборка {when(d.nextAt)}
             {d.hypixel?.updatedAt ? <><br />Данные Hypixel обновлены {when(d.hypixel.updatedAt)}. Раз в {d.hypixel.everyMin} мин сайт проверяет данные и посты Hypixel и при обновлении сразу пересобирает справочник.</> : null}</p>
         )}
+        {h?.stale ? <p className="small ct-warn">После данных Hypixel ({when(d.hypixel?.updatedAt)}) вышел патч ({when(h.dates?.lastPatch)}). Где Hypixel и NEU расходятся, Hypixel может быть старым: такие споры помечены.</p> : null}
         {d.lastError ? <p className="small" style={{ color: 'var(--bad, #e66)' }}>Последняя сборка не удалась ({when(d.lastError.at)}): {d.lastError.message}. Сайт работает на прошлой версии.</p> : null}
         {r ? (
           <div className="stats-row">
@@ -158,23 +156,43 @@ export default function CatalogAdmin() {
         ) : null}
       </Card>
 
-      {d.watch ? <CatalogWatch w={d.watch} onDecide={can('catalog.review') && ((id, act) => fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}/${act}`, { method: 'POST' }).then(load))} onAcceptGuard={can('catalog.review') && (() => fetch('/api/admin/catalog/guard/accept', { method: 'POST' }).then(load))} /> : null}
+      <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      {r ? (
+      {tab === 'overview' ? (
+        <>
+          <ItemSearch q={q} />
+          <HealthCard h={h} onFind={find} />
+        </>
+      ) : null}
+
+      {tab === 'decide' ? (
+        <>
+          <ImpactCard />
+          <DisputesCard />
+          {d.watch ? <CatalogWatch w={d.watch} onDecide={can('catalog.review') && ((id, act) => fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}/${act}`, { method: 'POST' }).then(load))} onAcceptGuard={can('catalog.review') && (() => fetch('/api/admin/catalog/guard/accept', { method: 'POST' }).then(load))} /> : null}
+          {r?.diff && !d.watch ? (
+            <Card title={`Что изменилось с ${r.diff.from}`} icon="🔄">
+              <p className="small">Новых вещей: <b>{num(r.diff.addedCount)}</b> · пропало: <b>{num(r.diff.removedCount)}</b> · изменилось: <b>{num(r.diff.changedCount)}</b></p>
+              {r.diff.added?.length ? <p className="muted small">Новые: {r.diff.added.slice(0, 60).join(', ')}</p> : null}
+              {r.diff.removed?.length ? <p className="muted small">Пропали: {r.diff.removed.slice(0, 60).join(', ')}</p> : null}
+              {r.diff.changed?.length ? <p className="muted small">Изменились: {r.diff.changed.slice(0, 40).map(c => `${c.id} (${c.fields.join(', ')})`).join('; ')}</p> : null}
+            </Card>
+          ) : null}
+        </>
+      ) : null}
+
+      {tab === 'sources' ? <SourcesCard d={d} h={h} /> : null}
+
+      {tab === 'fill' && r ? (
         <>
           <Card title="Что заполнено" icon="✅">
-            <div className="table-scroll">
-              <table className="table">
-                <thead><tr><th>Поле</th><th>Вещей</th><th>%</th><th>Откуда</th></tr></thead>
-                <tbody>
-                  {entries(r.fields).map(([f, v]) => (
-                    <tr key={f}>
-                      <td>{FIELD_NAMES[f] || f}</td><td>{num(v.n)}</td><td>{v.pct}%</td>
-                      <td className="muted small">{entries(v.from).map(([k, n]) => `${k} ${num(n)}`).join(', ')}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="ct-cards">
+              {entries(r.fields).map(([f, v]) => (
+                <div key={f} className="ct-item">
+                  <div className="ct-row static"><span className="ct-name"><b>{FIELD_NAMES[f] || f}</b></span><span>{num(v.n)} · {v.pct}%</span></div>
+                  <p className="muted small">{entries(v.from).map(([k, n]) => `${k} ${num(n)}`).join(', ') || '—'}</p>
+                </div>
+              ))}
             </div>
           </Card>
 
@@ -192,7 +210,7 @@ export default function CatalogAdmin() {
                 <p className="muted small">{r.noSource.sample.map(s => s.name).join(', ')}</p>
               </details>
             ) : null}
-            <p className="small"><b>Не сопоставлены id из SkyHanni:</b> {num(r.unresolved.count)}</p>
+            <p className="small"><b>Не сопоставлены id</b> (SkyHanni, вики): {num(r.unresolved.count)}</p>
             {r.unresolved.list?.length ? <p className="muted small">{r.unresolved.list.slice(0, 50).map(u => u.raw).join(', ')}</p> : null}
             <p className="small"><b>Ссылки на неизвестные узлы:</b> {num(r.stubs.count)}</p>
             <Chips data={r.stubs.byKind} />
@@ -204,34 +222,23 @@ export default function CatalogAdmin() {
           {r.modResearch?.length ? <ModResearchCard list={r.modResearch} noSource={r.noSource} /> : null}
 
           {r.labels ? <LabelsCard l={r.labels} /> : null}
-
-          {r.diff && !d.watch ? (
-            <Card title={`Что изменилось с ${r.diff.from}`} icon="🔄">
-              <p className="small">Новых вещей: <b>{num(r.diff.addedCount)}</b> · пропало: <b>{num(r.diff.removedCount)}</b> · изменилось: <b>{num(r.diff.changedCount)}</b></p>
-              {r.diff.added?.length ? <p className="muted small">Новые: {r.diff.added.slice(0, 60).join(', ')}</p> : null}
-              {r.diff.removed?.length ? <p className="muted small">Пропали: {r.diff.removed.slice(0, 60).join(', ')}</p> : null}
-              {r.diff.changed?.length ? <p className="muted small">Изменились: {r.diff.changed.slice(0, 40).map(c => `${c.id} (${c.fields.join(', ')})`).join('; ')}</p> : null}
-            </Card>
-          ) : null}
         </>
       ) : null}
 
-      {d.history?.length ? (
-        <Card title="Прошлые сборки" icon="🕘">
-          <div className="table-scroll">
-            <table className="table">
-              <thead><tr><th>Когда</th><th>Почему</th><th>Вещей</th><th>Связей</th><th>Без источника</th><th>Новых</th><th>Время</th></tr></thead>
-              <tbody>
-                {d.history.map(h => (
-                  <tr key={h.version + h.at}>
-                    <td>{when(h.at)}</td><td>{h.reason}</td><td>{num(h.items)}</td><td>{num(h.edges)}</td>
-                    <td>{num(h.noSource)}</td><td>{num(h.added)}</td><td>{(h.ms / 1000).toFixed(1)} с</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+      {tab === 'builds' ? (
+        d.history?.length ? (
+          <Card title="Прошлые сборки" icon="🕘">
+            <div className="ct-cards">
+              {d.history.map(b => (
+                <div key={b.version + b.at} className="ct-item">
+                  <div className="ct-row static"><span className="ct-name"><b>{when(b.at)}</b></span><span className="muted small">{b.reason} · {(b.ms / 1000).toFixed(1)} с</span></div>
+                  <p className="small">Вещей {num(b.items)} · связей {num(b.edges)} · без источника {num(b.noSource)} · новых {num(b.added)}</p>
+                  {b.impact ? <p className="small muted">Пересчёт профилей: изменений {num(b.impact.total)}, без прямой причины {num(b.impact.unexplained)}, проблем в советах {num(b.impact.problems)}{b.impact.sameInputs === false ? ' · core или NEU у сборок разные' : ''}</p> : null}
+                </div>
+              ))}
+            </div>
+          </Card>
+        ) : <Card title="Прошлые сборки" icon="🕘"><Empty>Сборок ещё не было.</Empty></Card>
       ) : null}
     </>
   );
