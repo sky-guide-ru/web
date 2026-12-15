@@ -8,6 +8,7 @@ import { coins, useApi } from '../api.js';
 import { Rich } from '../guides/Rich.jsx';
 import { quoteTitle, priceCoins } from './PriceDuo.jsx';
 import { Ico, Px } from './Icons.jsx';
+import { chestCostKind, sortChests, chestKey, provDates } from '../chests.js';
 import './ObtainGuide.css';
 
 const KIND = {
@@ -83,8 +84,15 @@ function Grid({ grid, open, result }) {
 const CHEST_TEX = { Wood: 'oak_planks', Gold: 'gold_block', Diamond: 'diamond_block', Emerald: 'emerald_block', Obsidian: 'obsidian', Bedrock: 'bedrock' };
 const pct = x => (x == null ? '—' : `${(x * 100).toLocaleString(LOCALE === 'en' ? 'en-US' : 'ru-RU', { maximumFractionDigits: 4 })}%`);
 const day = t => (t ? new Date(t).toLocaleDateString(LOCALE === 'en' ? 'en-US' : 'ru-RU') : '—');
+// Иконка из сервера текстур: если не загрузилась, скрываем её без битого изображения
+function TexIcon({ t, size }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return null;
+  return <img className="px-ico" src={`/api/texture/${t}`} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async" onError={() => setBad(true)} />;
+}
 export function ChestTable({ m }) {
-  const rows = [...m.chests].sort((a, b) => (b.chance || 0) - (a.chance || 0));
+  const rows = sortChests(m.chests);
+  const dates = provDates(m.chestsProv);
   const best = rows[0];
   return (
     <div className="ob-chests" data-floor={m.floor} data-mode={m.mode}>
@@ -93,11 +101,12 @@ export function ChestTable({ m }) {
           <thead><tr><th>Сундук</th><th className="num">Цена</th><th className="num">Базовый шанс</th><th className="num">Макс. шанс</th></tr></thead>
           <tbody>
             {rows.map(c => {
-              const key = String(c.chest || '').replace(/ Chest$/i, '');
+              const key = chestKey(c.chest);
+              const cost = chestCostKind(c.coins);
               return (
                 <tr key={c.chest} className={c === best ? 'best' : ''}>
-                  <td><Px t={CHEST_TEX[key] || 'oak_planks'} size={18} /> {key || c.chest}{c === best && <span className="ob-badge-best" title="Наибольший базовый шанс">★<span className="ob-chest-best-txt"> лучший шанс</span></span>}</td>
-                  <td className="num">{c.coins ? <><Px t="gold_nugget" size={14} /> {c.coins.toLocaleString(LOCALE === 'en' ? 'en-US' : 'ru-RU')}</> : 'бесплатно'}</td>
+                  <td><TexIcon t={CHEST_TEX[key] || 'oak_planks'} size={18} /> {key || c.chest}{c === best && <span className="ob-badge-best" title="Наибольший базовый шанс">★<span className="ob-chest-best-txt"> лучший шанс</span></span>}</td>
+                  <td className="num">{cost === 'unknown' ? <span className="muted">нет данных</span> : cost === 'free' ? 'бесплатно' : <><TexIcon t="gold_nugget" size={14} /> {c.coins.toLocaleString(LOCALE === 'en' ? 'en-US' : 'ru-RU')}</>}</td>
                   <td className="num">{pct(c.chance)}</td>
                   <td className="num">{pct(c.chanceMax)}</td>
                 </tr>
@@ -111,7 +120,8 @@ export function ChestTable({ m }) {
         <div className="muted tiny">
           <p>Выделен сундук с наибольшим базовым шансом: чем он выше, тем реже нужно повторять забег. Цена — монеты за открытие сундука.</p>
           <p>«Базовый шанс» — без бонусов. «Макс. шанс» — с максимальными бонусами (S+, Treasure Talisman и другие). Числа не складываются и не смешиваются.</p>
-          {m.chestsProv && <p>Источник: {m.chestsProv.site}, таблица {m.chestsProv.table}. Данные выгружены {day(m.chestsProv.dataAt)}, сверены {day(m.chestsProv.checkedAt)}.</p>}
+          {m.chestsProv && <p>Источник: {m.chestsProv.site}, таблица {m.chestsProv.table}. Данные выгружены {day(dates.exported)}. {dates.verified ? `Сверены с вики ${day(dates.verified)}.` : 'Сверка с вики не проводилась.'}</p>}
+          {dates.built && <p>Справочник собран {day(dates.built)}; пересборка не означает сверку.</p>}
         </div>
       </details>
     </div>
