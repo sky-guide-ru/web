@@ -1,0 +1,39 @@
+/* «Владельцу → Справочник»: очередь правок «Было → Стало» (HypixelWatch.jsx CatalogWatch) */
+.cw-filters { display: flex; flex-direction: column; gap: var(--sp-2, 8px); margin: 10px 0; }
+.cw-selects { display: flex; flex-wrap: wrap; gap: 8px; }
+.cw-selects select, .cw-selects input { flex: 1 1 160px; min-width: 0; }
+.cw-chip-suspicious.active { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, transparent); }
+.cw-chip-critical.active { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.cw-item { border: 1px solid var(--card-b); border-left: 3px solid var(--card-b); border-radius: var(--r-sm); padding: 10px 12px; margin: 8px 0; background: rgba(255,255,255,.02); }
+.cw-item.cw-suspicious { border-left-color: var(--red); }
+.cw-item.cw-critical { border-left-color: var(--gold); }
+.cw-item.cw-significant { border-left-color: var(--accent); }
+.cw-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.cw-title { overflow-wrap: anywhere; }
+.cw-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.badge.cw-cat-suspicious { --badge: var(--red); }
+.badge.cw-cat-critical { --badge: var(--gold); }
+.badge.cw-cat-cosmetic { --badge: var(--muted); }
+.cw-why { color: var(--muted); margin-top: 4px; }
+.cw-item.cw-suspicious .cw-why { color: var(--red); }
+.cw-op { margin-top: 8px; }
+.cw-path { font-size: 12px; color: var(--muted); margin-bottom: 3px; overflow-wrap: anywhere; }
+.cw-pair { display: grid; gap: 3px; }
+.cw-line { display: grid; grid-template-columns: 52px 1fr; gap: 8px; font-size: 13px; line-height: 1.45; }
+.cw-lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding-top: 2px; }
+.cw-val { overflow-wrap: anywhere; }
+.cw-del { background: color-mix(in srgb, var(--red) 22%, transparent); color: inherit; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--red) 70%, transparent); border-radius: 3px; padding: 0 2px; }
+.cw-add { background: color-mix(in srgb, var(--green) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+.cw-foot { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.cw-raw { flex: 1 1 200px; min-width: 0; }
+.cw-raw > summary, .cw-more > summary { cursor: pointer; color: var(--link); }
+.cw-raw-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cw-pre { margin: 4px 0; padding: 8px; max-height: 260px; overflow: auto; font-size: 11px; line-height: 1.4; background: rgba(0,0,0,.25); border: 1px solid var(--card-b); border-radius: var(--r-sm); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cw-btns { display: inline-flex; gap: 6px; }
+.cw-more { margin-top: 12px; }
+@media (max-width: 640px) {
+  .cw-raw-cols { grid-template-columns: 1fr; }
+  .cw-line { grid-template-columns: 44px 1fr; }
+  .cw-btns { width: 100%; } .cw-btns .btn { flex: 1; }
+}
+.cw-guard { color: var(--red); border: 1px solid color-mix(in srgb, var(--red) 40%, transparent); border-radius: var(--r-sm); padding: 8px 10px; }

@@ -158,7 +158,7 @@ export default function CatalogAdmin() {
         ) : null}
       </Card>
 
-      {d.watch ? <CatalogWatch w={d.watch} onDecide={can('catalog.review') && ((id, act) => fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}/${act}`, { method: 'POST' }).then(load))} /> : null}
+      {d.watch ? <CatalogWatch w={d.watch} onDecide={can('catalog.review') && ((id, act) => fetch(`/api/admin/catalog/review/${encodeURIComponent(id)}/${act}`, { method: 'POST' }).then(load))} onAcceptGuard={can('catalog.review') && (hash => fetch(`/api/admin/catalog/guard/accept?hash=${encodeURIComponent(hash || '')}`, { method: 'POST' }).then(async r => { const err = r.ok ? null : (await r.json().catch(() => ({}))).error || 'Не удалось принять сборку'; await load(); return err; }))} /> : null}
 
       {r ? (
         <>
