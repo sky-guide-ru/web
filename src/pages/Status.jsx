@@ -191,6 +191,8 @@ function StallsCard({ st }) {
 
 const gb = n => Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 const lat = ms => (ms == null ? '—' : ms >= 10_000 ? '> 6 с' : ms < 1000 ? `${ms} мс` : sec(ms));
+// Точное время (окно 15 минут, максимум): без потолка в 6 с
+const exact = ms => (ms == null ? '—' : ms < 1000 ? `${Math.round(ms)} мс` : sec(ms));
 const latCls = ms => (ms == null ? '' : ms >= 3000 ? 'neg' : ms >= 800 ? '' : 'pos');
 
 /** Скорость за сутки: время ответа по адресам (95% быстрее), кэш профилей, расход ключа Hypixel, вес первой загрузки */
@@ -201,9 +203,11 @@ function PerfCard({ p }) {
   return (
     <div className="card span-6">
       <h3>Скорость за сутки</h3>
-      <p className="muted small">Время ответа сервера без сети до посетителя. «95%» — столько запросов уложились в это время. Тревога придёт, если за 15 минут у 5% запросов ответ дольше {lat(p.limits.slowP95Ms)}.</p>
+      <p className="muted small">Время ответа сервера без сети до посетителя. «95%» — столько запросов уложились в это время. Тревога придёт, если за 15 минут больше 5% запросов ответили дольше {lat(p.limits.slowP95Ms)}.</p>
       <div className="st-kv">
-        <span>Сейчас (15 минут)</span><b className={latCls(p.window.p95)}>{num(p.window.n)} запросов · 95% до {lat(p.window.p95)}{p.window.e5 ? ` · 5xx: ${p.window.e5}` : ''}</b>
+        <span>Сейчас (15 минут)</span><b className={latCls(p.window.p95)}>{num(p.window.n)} запросов · половина до {exact(p.window.p50 ?? null)} · 95% до {p.window.p50 === undefined ? lat(p.window.p95) : exact(p.window.p95)}{p.window.p99 != null ? ` · 99% до ${exact(p.window.p99)}` : ''}{p.window.max != null ? ` · самый долгий ${exact(p.window.max)}` : ''}{p.window.e5 ? ` · 5xx: ${p.window.e5}` : ''}</b>
+        {p.window.over && <><span title="Сколько запросов за 15 минут ответили дольше 1, 3, 6, 10 и 30 секунд">Медленные (15 минут)</span><b className={p.window.slow ? 'neg' : 'pos'}>{p.window.over.map((n, i) => `> ${p.slowEdges[i] / 1000} с: ${num(n)}`).join(' · ')}{p.window.n ? ` (дольше 3 с — ${String(p.window.slowPct).replace('.', ',')}%)` : ''}</b></>}
+        {p.window.waitShare != null && <><span title="Доля времени ответов, которую запросы ждали загрузку профиля: Hypixel, Mojang и первый разбор. Остальное — работа сервера и отправка">Ожидание профиля</span><b>{p.window.waitShare}% времени ответов</b></>}
         <span>За сутки</span><b>{num(d.requests)} запросов · половина до {lat(d.p50)} · 95% до {lat(d.p95)} · 5xx: {d.e5}</b>
         {d.cache.rate != null && <><span title="Чужой профиль уже был в памяти и ушёл сразу, без ожидания Hypixel">Кэш профилей</span><b className={d.cache.rate >= 70 ? 'pos' : ''}>{d.cache.rate}% сразу из памяти ({num(d.cache.hit)} из {num(d.cache.hit + d.cache.miss)})</b></>}
         <span title="Пик запросов с ключом за любые 5 минут суток против лимита ключа">Hypixel</span><b className={hp >= 85 ? 'neg' : ''}>{num(d.hypixel.calls)} запросов · пик {d.hypixel.peak5m} из {d.hypixel.limit || 300}{hp != null ? ` (${hp}%)` : ''}{d.hypixel.pausedMin ? ` · пауза ${d.hypixel.pausedMin} мин` : ''}</b>
@@ -212,10 +216,10 @@ function PerfCard({ p }) {
       </div>
       {d.routes.length > 0 && <div className="st-scroll">
         <table className="st-table">
-          <thead><tr><th>Адрес</th><th>Запросов</th><th>Половина</th><th>95%</th><th>5xx</th></tr></thead>
+          <thead><tr><th>Адрес</th><th>Запросов</th><th>Половина</th><th>95%</th><th title="Самый долгий ответ за сутки">Макс.</th><th title="Ответов дольше 3 секунд">&gt; 3 с</th><th>5xx</th></tr></thead>
           <tbody>
             {d.routes.map(r => (
-              <tr key={r.route}><td>{r.route}</td><td>{num(r.n)}</td><td>{lat(r.p50)}</td><td className={latCls(r.p95)}>{lat(r.p95)}</td><td className={r.e5 ? 'neg' : 'muted'}>{r.e5}</td></tr>
+              <tr key={r.route}><td>{r.route}</td><td>{num(r.n)}</td><td>{lat(r.p50)}</td><td className={latCls(r.p95)}>{lat(r.p95)}</td><td className={latCls(r.max)}>{exact(r.max)}</td><td className={r.over?.[1] ? 'neg' : 'muted'}>{r.over ? num(r.over[1]) : '—'}</td><td className={r.e5 ? 'neg' : 'muted'}>{r.e5}</td></tr>
             ))}
           </tbody>
         </table>
