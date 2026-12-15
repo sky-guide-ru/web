@@ -36,3 +36,4 @@
   .cw-line { grid-template-columns: 44px 1fr; }
   .cw-btns { width: 100%; } .cw-btns .btn { flex: 1; }
 }
+.cw-guard { color: var(--red); border: 1px solid color-mix(in srgb, var(--red) 40%, transparent); border-radius: var(--r-sm); padding: 8px 10px; }

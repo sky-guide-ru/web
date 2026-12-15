@@ -220,6 +220,7 @@ export function CatalogWatch({ w, onDecide }) {
   return (
     <>
       <Card title="Изменения с прошлой сборки" icon="🔄">
+        {w.guard ? <p className="small cw-guard"><b>Последняя сборка отклонена защитой</b> ({w.guard.reasons.join('; ')}). Сайт работает на прошлой версии справочника, источники проверяются дальше.</p> : null}
         <p className="small"><b>На проверке: {w.pending}</b> <span className="muted">· из NEU, SkyHanni, вики и подозрительное из Hypixel</span></p>
         <p className="muted small">Пока правка не подтверждена, на сайте остаётся прежнее значение. Если источник спорит с Hypixel, остаётся вариант Hypixel. Подозрительные правки сами не входят никогда.</p>
         {queue.bar}
@@ -228,6 +229,12 @@ export function CatalogWatch({ w, onDecide }) {
           <summary className="small"><b>Из Hypixel: уже на сайте · {w.hypixel.length}</b></summary>
           <List list={w.hypixel} />
         </details>
+        {w.code?.length > 0 && (
+          <details className="cw-more">
+            <summary className="small"><b>От новой версии core: уже на сайте · {w.code.length}</b> <span className="muted">· данные источников не менялись, правку сделал код, проверенный в PR</span></summary>
+            <List list={w.code} />
+          </details>
+        )}
         {cosmetic.length > 0 && (
           <details className="cw-more">
             <summary className="small"><b>Косметические: уже на сайте · {cosmetic.length}</b> <span className="muted">· служебные строки лора, пробелы, порядок — смысл не меняется</span></summary>
