@@ -998,7 +998,7 @@ const KIND_TEXT = { upgrades: 'улучшения', buy: 'докупить ве�
 
 /** «Что выбрать сейчас»: три подборки плана (core moneyPlan → picks). Сворачивается, состояние помнит браузер. */
 function MoneyPicks({ picks, methods, onOpen }) {
-  const [open, setOpen] = useStored('picks-open', true);
+  const [open, setOpen] = useStored('picks-open', false);
   const [tab, setTab] = useStored('picks-tab', 'best');
   const [psort, setPsort] = useStored('picks-sort', 'gain');
   const [fit, setFit] = useStored('picks-fit', false);
