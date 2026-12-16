@@ -1800,6 +1800,21 @@ html.has-news-pop .survey-fab { bottom: calc(18px + var(--news-pop-h, 160px) + 1
 .st-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .st-table th, .st-table td { padding: 2px 6px; text-align: right; border-bottom: 1px solid var(--line, #333); }
 .st-table th:first-child, .st-table td:first-child { text-align: left; }
+/* «Скорость за сутки»: числа в одну строку, адрес и разбивка времени — в первом столбце, без горизонтальной прокрутки */
+.st-perf-wrap { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; margin-top: 12px; }
+.st-perf th, .st-perf td { white-space: nowrap; vertical-align: top; padding: 4px 6px; }
+.st-perf td:first-child, .st-perf th:first-child { white-space: normal; width: 100%; min-width: 0; }
+.st-perf .st-route { display: block; overflow-wrap: anywhere; }
+.st-perf .st-waits { display: block; margin-top: 2px; line-height: 1.35; }
+/* Телефон: строка таблицы — карточка: адрес и разбивка времени сверху, числа с подписями сеткой 3×2 */
+@media (max-width: 700px) {
+  .st-perf, .st-perf tbody, .st-perf tr, .st-perf td { display: block; }
+  .st-perf thead { display: none; }
+  .st-perf tr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; padding: 8px 0; border-bottom: 1px solid var(--line, #333); }
+  .st-perf td { padding: 0; border: 0; text-align: left; }
+  .st-perf td:first-child { grid-column: 1 / -1; }
+  .st-perf td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; color: var(--muted, #a1a1a1); font-weight: 400; }
+}
 
 /* Переключатель языка RU / EN */
 .lang-switch { display: inline-flex; border: 1px solid var(--line, #3b3b3b); border-radius: 999px; overflow: hidden; font-size: 12px; font-weight: 600; flex: none; }
