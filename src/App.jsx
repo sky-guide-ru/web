@@ -100,6 +100,7 @@ const PAGES = [
   { id: 'overview', label: 'Обзор', icon: 'nether_star', fb: '✦', C: Overview },
   { id: 'roadmap', label: 'Что делать', icon: 'map', fb: '🗺', C: Roadmap },
   { id: 'skills', label: 'Прогресс', icon: 'experience_bottle', fb: '📈', C: Skills },
+  { id: 'news', label: 'Новости и патчи', icon: 'bell', fb: '🔔', C: News, free: true },
   { id: 'gear', label: 'Снаряжение', icon: 'diamond_sword', fb: '⚔', C: Gear },
   { id: 'accessories', label: 'Аксессуары', icon: 'ender_eye', fb: '💍', C: Accessories },
   { id: 'pets', label: 'Питомцы', icon: 'bone', fb: '🐾', C: Pets },
@@ -115,7 +116,6 @@ const PAGES = [
   { id: 'money', label: 'Заработок', icon: 'gold_ingot', fb: '💰', C: Money },
   { id: 'market', label: 'Рынок', icon: 'emerald', fb: '💎', C: Market },
   { id: 'wiki', label: 'Вики', icon: 'book', fb: '📖', C: Wiki },
-  { id: 'news', label: 'Новости', icon: 'bell', fb: '🔔', C: News, free: true },
   // Разделы владельца: в меню один пункт «Сервер», остальные — плитками на нём (OWNER_SECTIONS). Видит владелец,
   // друг с правом «Сервер: смотреть» и тот, кому роль на /account открыла хоть один раздел
   ...(!me.guest && (me.admin || me.serverView || OWNER_SECTIONS.some(canSee)) ? [
@@ -405,6 +405,9 @@ export default function App() {
               <div className="topbar-right">
                 <DiscordButton />
                 <LangSwitch />
+                <a className="news-bell" href="#/news" aria-label="Новости и патчи">
+                  <Ico name="bell" size={19} /><NewsBadge n={newsUnread} />
+                </a>
                 {state?.demo && <span className="badge warn demo-badge" title="Демо-данные: добавь API-ключ в .env"><span className="demo-long">Демо-данные: добавь API-ключ в .env</span><span className="demo-short">Демо</span></span>}
                 <LoadDot />
                 {/* Гость ещё не ввёл ник: обновлять нечего — без вечной «Загрузки…» и лишней кнопки */}

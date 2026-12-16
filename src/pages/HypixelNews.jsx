@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { STAGE } from '../newsStages.js';
 import { LOCALE } from '../i18n.js';
 // Вкладка «Новости Hypixel»: обновления SkyBlock в пересказе (не копия текста Hypixel) со ссылкой на оригинал.
 // Пост: { id, date, stage, title, lead, top: [...], sections: [{ title, items }], source } — приходит в /api/news (поле hypixel).
@@ -5,7 +7,7 @@ import { LOCALE } from '../i18n.js';
 import { Card, Empty } from '../components/ui.jsx';
 import { NewsText } from '../newsLinks.jsx';
 
-export const STAGE = { live: 'В игре', alpha: 'Тест на Alpha', shop: 'Магазин и акции', info: 'Анонс' };
+export { STAGE };
 const dayRu = d => new Date(`${d}T12:00:00`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function HypixelPost({ p, open = false }) {
@@ -39,11 +41,16 @@ export function HypixelPost({ p, open = false }) {
 
 /** forum — свежие посты форума из Hypixel API (заголовок, дата, ссылка): видно, что вышло, даже если пересказа ещё нет */
 export default function HypixelNews({ posts, forum = [] }) {
+  const [filter, setFilter] = useState('all');
+  const labels = { all: 'Все', ...STAGE };
   return (
     <>
+      {posts.length > 0 && <div className="patch-filters">{Object.entries(labels).map(([key, label]) =>
+        <button key={key} className={'chip hn hn-' + key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}</div>}
+      {filter !== 'all' && !posts.some(p => p.stage === filter) && <Empty>В этой категории пока нет публикаций.</Empty>}
       {posts.length === 0 && <Card><Empty>Пересказов пока нет. Свежие посты Hypixel — по ссылкам ниже.</Empty></Card>}
-      {posts.map(p => <HypixelPost key={p.id} p={p} />)}
-      {forum.length > 0 && (
+      {posts.filter(p => filter === 'all' || p.stage === filter).map(p => <HypixelPost key={p.id} p={p} />)}
+      {filter === 'all' && forum.length > 0 && (
         <Card title="Свежее на форуме Hypixel" className="news-sb" news="skyblock">
           <ul className="news-sb-list">
             {forum.slice(0, 5).map(n => (

@@ -2,8 +2,9 @@
 // Окошко всплывает один раз на каждую новую запись: «Читать» ведёт в «Новости», крестик просто прячет.
 import { useEffect, useState } from 'react';
 import { RefsProvider } from '../guides/Rich.jsx';
+import { STAGE } from '../newsStages.js';
 import { NewsText } from '../newsLinks.jsx';
-import { useNewsPopup, dismissNewsPopup, markNewsSeen } from '../news.js';
+import { useNewsPopup, dismissNewsPopup } from '../news.js';
 import { updateInfo, onUpdate, updateNow, dismissUpdate, wasJustUpdated, STALE_MS } from '../update.js';
 import { Ico } from './Icons.jsx';
 
@@ -19,18 +20,20 @@ export default function NewsPopup() {
   // Не сразу: сначала пусть откроется страница, потом мягко выезжает окошко
   useEffect(() => { if (!pop) { setShown(false); return; } const t = setTimeout(() => setShown(true), wasJustUpdated() ? 800 : 2500); return () => clearTimeout(t); }, [pop?.top.id]);
   if (!pop || !shown) return null;
-  const { top, refs } = pop;
-  const read = () => { markNewsSeen(top.id); location.hash = '#/news'; };
+  const { top, refs, patch } = pop;
+  const close = () => dismissNewsPopup(patch ? top.id : undefined);
+  const heading = patch ? 'SkyBlock' : 'Что нового на сайте';
+  const read = () => { close(); location.hash = '#/news/' + (patch ? 'hypixel' : 'site') + '/' + top.id; };
   return (
     <RefsProvider refs={refs}>
-      <aside className={`news-pop news-${top.kind}`} role="status" aria-label="Что нового на сайте">
-        <button type="button" className="x-btn news-pop-x" onClick={dismissNewsPopup} aria-label="Закрыть" title="Закрыть">×</button>
-        <div className="news-pop-head"><span className="news-pop-bell"><Ico name="bell" size={15} /></span>Что нового на сайте</div>
-        <div className="news-pop-title"><span className={`news-kind k-${top.kind}`}>{top.kindRu}</span><b><NewsText text={top.title} onGo={() => markNewsSeen(top.id)} /></b></div>
-        <p className="news-pop-text"><NewsText text={top.items[0]} onGo={() => markNewsSeen(top.id)} /></p>
+      <aside className={`news-pop ${patch ? 'hn hn-' + top.stage : 'news-' + top.kind}`} role="status" aria-label={heading}>
+        <button type="button" className="x-btn news-pop-x" onClick={close} aria-label="Закрыть" title="Закрыть">×</button>
+        <div className="news-pop-head"><span className="news-pop-bell"><Ico name="bell" size={15} /></span>{heading}</div>
+        <div className="news-pop-title"><span className={`news-kind k-${top.kind}`}>{patch ? STAGE[top.stage] : top.kindRu}</span><b><NewsText text={top.title} onGo={close} /></b></div>
+        <p className="news-pop-text"><NewsText text={patch ? top.summary : top.items[0]} onGo={close} /></p>
         <div className="news-pop-btns">
           <button type="button" className="btn small" onClick={read}>Читать</button>
-          <button type="button" className="btn ghost small" onClick={dismissNewsPopup}>Позже</button>
+          <button type="button" className="btn ghost small" onClick={close}>Позже</button>
         </div>
       </aside>
     </RefsProvider>

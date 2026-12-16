@@ -7,6 +7,8 @@ import { onUpdate, updateInfo } from './update.js';
 
 const KEY = 'sb-news-seen';       // id последней прочитанной записи
 const POP = 'sb-news-popup';      // id записи, окошко про которую уже показали (или закрыли)
+const PATCHES = 'sb-patches-seen';
+const PATCH_POP = 'sb-patches-popup';
 const EV = 'sb-news-seen';
 let info = null, loading = null;  // { latest, ids, top, refs } с /api/news/latest
 
@@ -29,12 +31,31 @@ export function markNewsSeen(id) {
 }
 
 /** Окошко закрыли крестиком: прочитанным не считаем (число на кнопке остаётся), но больше не показываем. */
-export function dismissNewsPopup() {
+export function dismissNewsPopup(patchId) {
+  if (typeof patchId === 'string') { set(PATCH_POP, patchId); ping(); return; }
   if (info?.latest) set(POP, info.latest);
   ping();
 }
 
-const fetchInfo = () => { loading = api('/news/latest').then(r => { info = r || info || null; loading = null; ping(); }).catch(() => { loading = null; }); };
+// У публикаций бывает старая дата исходного поста. Сравниваем ID, включая поздние пересказы.
+function unseen(posts) {
+  const raw = get(PATCHES);
+  if (!raw) return [];
+  const read = new Set(raw.split(','));
+  return posts.filter(p => !read.has(p.id));
+}
+export function markPatchesSeen(posts) {
+  set(PATCHES, posts.map(p => p.id).join(',') || '-');
+  ping();
+}
+
+function fetchInfo() {
+  loading = api('/news/latest').then(r => {
+    if (r?.hypixel && !get(PATCHES)) markPatchesSeen(r.hypixel);
+    if (r) info = r;
+    ping();
+  }).catch(() => {}).finally(() => { loading = null; });
+}
 // Сайт обновился, а вкладка ещё на старой версии: свежие новости подтягиваем сразу — окошко «Что нового» всплывёт без перезагрузки
 let seenBuild = null;
 onUpdate(() => { const b = updateInfo().pending; if (b && b !== seenBuild && !loading) { seenBuild = b; fetchInfo(); } });
@@ -52,14 +73,25 @@ function useInfo() {
 }
 
 /** Число непрочитанных новостей (0 — всё прочитано или ещё не загрузилось). */
-export function useNewsUnread() {
+export function useNewsCounts() {
   const i = useInfo();
-  return i?.latest ? unreadOf(i.ids || [i.latest], get(KEY)) : 0;
+  return { site: i?.latest ? unreadOf(i.ids || [i.latest], get(KEY)) : 0, hypixel: unseen(i?.hypixel || []).length };
+}
+
+export function useNewsUnread() {
+  const counts = useNewsCounts();
+  useEffect(() => {
+    const timer = setInterval(() => { if (!document.hidden && !loading) fetchInfo(); }, 15 * 60000);
+    return () => clearInterval(timer);
+  }, []);
+  return counts.site + counts.hypixel;
 }
 
 /** Самая свежая запись для окошка «Что нового», если его про неё ещё не показывали; иначе null. */
 export function useNewsPopup() {
   const i = useInfo();
+  const patch = unseen(i?.hypixel || [])[0];
+  if (patch && get(PATCH_POP) !== patch.id) return { patch: true, top: patch, refs: i.refs };
   if (!i?.top || get(KEY) === i.latest || get(POP) === i.latest) return null;
   return { top: i.top, refs: i.refs };
 }
