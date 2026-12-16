@@ -1621,7 +1621,3 @@ details[open] > .eq-toggle .eq-chevron { transform: rotate(180deg); }
   .news-head .tabs { display: grid; grid-template-columns: 1fr 1fr; }
   .news-head .tabs button { white-space: normal; font-size: 12px; padding: 7px 4px; gap: 4px; }
 }
-.hna-provider { margin: 8px 0; }
-.hna-provider summary { cursor: pointer; }
-.hna-provider form { display: grid; gap: 8px; margin-top: 8px; max-width: 560px; }
-.hna-provider .hk-row input { width: 100%; }

@@ -100,63 +100,6 @@ function PostCard({ p, ai, onChange, folded }) {
   );
 }
 
-// Свой поставщик ИИ с API как у OpenAI (только владелец): адрес, модель и ключ. Пока он задан, пересказы пишет он, а не ключ Claude.
-// Связь проверяется бесплатно (список моделей поставщика): при сохранении, при заходе на страницу и кнопкой.
-const CHECK = {
-  ok: ['ok', 'На связи: ключ принят, модель есть'],
-  'no-model': ['bad', 'Ключ принят, но такой модели у поставщика нет'],
-  'bad-key': ['bad', 'Поставщик не принял ключ'],
-  down: ['bad', 'Поставщик не отвечает'],
-};
-function ProviderStatus({ info }) {
-  const c = info.check, l = info.lastCall;
-  return (
-    <>
-      {c && (
-        <div className={`db-check ${CHECK[c.state][0]}`} role="status">
-          <b>{CHECK[c.state][1]}</b>{c.state === 'ok' ? ` · ответ за ${c.ms} мс` : ''}{c.error ? ` · ${c.error}` : ''}
-          {c.like?.length > 0 && <> · похожие: {c.like.join(', ')}</>}
-          <span className="muted"> · проверено {when(c.at)}</span>
-        </div>
-      )}
-      {l && <p className={`small ${l.ok ? 'muted' : 'hna-warn'}`}>Последний пересказ: {l.ok ? `получился, ${Math.round(l.ms / 1000)} с` : `ошибка: ${l.error}`} · {when(l.at)}</p>}
-    </>
-  );
-}
-function ProviderBox({ onSaved }) {
-  const [info, setInfo] = useState(null);
-  const [form, setForm] = useState({ url: '', model: '', key: '' });
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState(null);
-  useEffect(() => { send('GET', '/provider').then(i => { setInfo(i); setForm({ url: i.url || '', model: i.model || '', key: '' }); }).catch(e => setMsg({ ok: false, text: e.message })); }, []);
-  const set = k => e => { setForm(f => ({ ...f, [k]: e.target.value })); setMsg(null); };
-  const run = (p, after) => { setBusy(true); setMsg(null); p.then(i => { setInfo(i); setForm(f => ({ ...f, key: '' })); after?.(i); }).catch(er => setMsg({ ok: false, text: er.message })).finally(() => setBusy(false)); };
-  const save = e => { e.preventDefault(); run(send('PUT', '/provider', form), onSaved); };
-  const clear = () => run(send('DELETE', '/provider'), () => { onSaved(); setMsg({ ok: true, text: 'Свой поставщик убран: снова ключ Claude сервера.' }); });
-  const recheck = () => run(send('POST', '/provider/check'));
-  if (!info) return msg ? <p className="small hna-warn">{msg.text}</p> : null;
-  const dot = !info.set ? '' : info.check?.state === 'ok' ? '🟢 ' : info.check ? '🔴 ' : '';
-  return (
-    <details className="hna-provider" open={!info.set || (info.check && info.check.state !== 'ok')}>
-      <summary className="small"><b>Поставщик ИИ:</b> {info.set ? `${dot}${info.model} · ${new URL(info.url).hostname} · ключ ${info.key}` : 'ключ Claude сервера'}</summary>
-      {info.set && <ProviderStatus info={info} />}
-      <form onSubmit={save}>
-        <p className="muted small">Любой поставщик с API как у OpenAI. Адрес обычно кончается на /v1, модель — как в кабинете поставщика.</p>
-        <div className="hk-row"><input type="url" autoComplete="off" spellCheck={false} aria-label="Адрес API" placeholder="https://…/v1" value={form.url} onChange={set('url')} disabled={busy} /></div>
-        <div className="hk-row"><input type="text" autoComplete="off" spellCheck={false} aria-label="Модель" placeholder="Модель, например gpt-5-mini" value={form.model} onChange={set('model')} disabled={busy} /></div>
-        <div className="hk-row"><input type="password" autoComplete="off" spellCheck={false} aria-label="Ключ API" placeholder={info.set ? 'Новый ключ (пусто — оставить прежний)' : 'Ключ API'} value={form.key} onChange={set('key')} disabled={busy} /></div>
-        <div className="hna-btns">
-          <button type="submit" className="btn small" disabled={busy || !form.url || !form.model || (!info.set && !form.key)}>{busy ? 'Проверяю…' : 'Сохранить и проверить'}</button>
-          {info.set && <button type="button" className="btn ghost small" disabled={busy} onClick={recheck}>Проверить связь</button>}
-          {info.set && <button type="button" className="btn ghost small" disabled={busy} onClick={clear}>Убрать</button>}
-        </div>
-        {msg && <p className={`small ${msg.ok ? 'muted' : 'hna-warn'}`} role="status">{msg.text}</p>}
-        <p className="muted small">Ключ хранится только на сервере и на страницу не возвращается. Проверка связи баланс не тратит.</p>
-      </form>
-    </details>
-  );
-}
-
 export default function HypixelNewsAdmin() {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
@@ -189,10 +132,9 @@ export default function HypixelNewsAdmin() {
             <button type="button" className={`btn small${d.aiMode === 'schedule' ? '' : ' ghost'}`} onClick={() => setAi('schedule')}>Claude по расписанию</button>
           </div>
         )}
-        {me.admin && d.aiMode !== 'schedule' && <ProviderBox onSaved={load} />}
         {d.aiMode === 'schedule'
           ? <p className="muted small">Ждут Claude: {d.waitingClaude || 0}. Облачный Claude забирает их по расписанию и возвращает пересказ.</p>
-          : !d.ai && <p className="small hna-warn">На сервере нет ключа ИИ: посты находятся и ждут пересказа{d.waitingClaude ? ` (${d.waitingClaude})` : ''}. Можно указать своего поставщика ИИ или переключить на «Claude по расписанию».</p>}
+          : !d.ai && <p className="small hna-warn">На сервере нет ключа ИИ: посты находятся и ждут пересказа{d.waitingClaude ? ` (${d.waitingClaude})` : ''}. Можно задать свой в разделе <a className="link" href="#/aikey">Ключ ИИ</a> или переключить на «Claude по расписанию».</p>}
         {(err || d.error) && <p className="small hna-warn">Проверка не удалась: {err || d.error.message}</p>}
         <Tabs tabs={FILTERS.map(f => ({ ...f, label: `${f.label} · ${of(f.id).length}` }))} value={filter} onChange={setFilter} />
       </Card>
