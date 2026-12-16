@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- RU: «Сервер» → «Скорость за сутки»: строка «Запуск (первые 3 мин)» (запросы после перезапуска api, не входят в «Сейчас» и тревогу) и пояснение, что тревога считает время сайта без ожидания ИИ. Нужен api с `window.startup`. / EN: Server → Speed: startup row and a note on what the alert counts.
 - RU: «Сервер» → «Скорость за сутки»: таблица адресов читается без горизонтальной прокрутки — короткие заголовки, разбивка времени второй строкой под адресом (крупная доля первой, в том числе «ответ модели ИИ»), на телефоне строка — карточка с числами сеткой. / EN: Server → Speed per day: address table fits without horizontal scroll; time breakdown under the address, AI share included; cards on phones.
 - RU: «Рынок» → Auction House → «Мои лоты»: длинный список своих лотов на ПК листается внутри левой колонки и больше не налезает на подвал сайта (`.mk-side .myah` в `chart.css`). / EN: long "My auctions" list on desktop scrolls inside the left column instead of overlapping the footer.
 - RU: раздел владельца «Ключ ИИ» (`pages/AiKey.jsx`, плитка на «Сервере» рядом с «Ключом Hypixel»): адрес, модель и ключ любого поставщика с API как у OpenAI для пересказов «Новостей Hypixel», статус связи на плитке и странице (на связи / нет модели / ключ не принят / не отвечает), «Проверить связь», итог последнего пересказа. Нужен api с `/api/admin/ai-key`.
