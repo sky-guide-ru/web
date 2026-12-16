@@ -11,8 +11,8 @@ export const MAIN = ['overview', 'roadmap', 'market', 'money'];
 
 // Группы листа «Ещё». Разделы, которых нет в группах (на будущее), попадают в «Другое»
 const GROUPS = [
-  { title: 'Мой профиль', ids: ['skills', 'gear', 'accessories', 'pets', 'museum', 'stash', 'collections', 'minions', 'greenhouse'] },
-  { title: 'Справочник', ids: ['news', 'wiki', 'guides', 'events'] },
+  { title: 'Мой профиль', ids: ['skills', 'news', 'gear', 'accessories', 'pets', 'museum', 'stash', 'collections', 'minions', 'greenhouse'] },
+  { title: 'Справочник', ids: ['wiki', 'guides', 'events'] },
   { title: 'Игроки', ids: ['compare', 'top'] },
   { title: 'Владельцу', ids: ['status'] }, // остальные разделы владельца — плитками на «Сервере»
 ];

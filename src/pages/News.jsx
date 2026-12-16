@@ -6,7 +6,8 @@ import { useEffect, useMemo } from 'react';
 import { Card, Empty, Tabs } from '../components/ui.jsx';
 import { useApi, useHashTab } from '../api.js';
 import { RefsProvider } from '../guides/Rich.jsx';
-import { markNewsSeen } from '../news.js';
+import { NewsBadge } from '../components/NewsPopup.jsx';
+import { markNewsSeen, markPatchesSeen, useNewsCounts } from '../news.js';
 import { NewsText } from '../newsLinks.jsx';
 import HypixelNews from './HypixelNews.jsx';
 
@@ -14,10 +15,20 @@ const dayRu = d => new Date(`${d}T12:00:00`).toLocaleDateString(LOCALE, { day: '
 
 export default function News({ sub }) {
   const { data, error } = useApi('/news');
-  const [tab, setTab] = useHashTab('news', sub, ['site', 'hypixel'], 'site');
+  const [tab, setTab] = useHashTab('news', sub, ['hypixel', 'site'], 'hypixel');
   // Открыл раздел — точка на кнопке гаснет. Что было новым до этого захода, подсвечиваем в списке
   const before = useMemo(() => { try { return localStorage.getItem('sb-news-seen'); } catch { return null; } }, []);
-  useEffect(() => { if (data?.latest) markNewsSeen(data.latest); }, [data?.latest]);
+  const counts = useNewsCounts();
+  useEffect(() => {
+    if (!data) return;
+    if (tab === 'site') markNewsSeen(data.latest);
+    else if (data.hypixel) markPatchesSeen(data.hypixel);
+    const [, page, section, id] = location.hash.split('/');
+    if (page === 'news' && section === tab && id) {
+      const el = document.getElementById((tab === 'site' ? 'news-' : 'hn-') + id);
+      el?.scrollIntoView({ block: 'center' });
+    }
+  }, [tab, data]);
 
   const days = useMemo(() => {
     const out = [];
@@ -40,8 +51,11 @@ export default function News({ sub }) {
     <RefsProvider refs={data.refs}>
       <div className="news">
         <div className="news-head">
-          <h2>Новости</h2>
-          <Tabs tabs={[{ id: 'site', label: 'Новости сайта' }, { id: 'hypixel', label: 'Новости Hypixel' }]} value={tab} onChange={setTab} />
+          <h2>Новости и патчи</h2>
+          <Tabs tabs={[
+            { id: 'hypixel', label: <><img src="/favicon.svg" alt="" /><span className="news-long">Патчноуты SkyBlock</span><span className="news-short">Патчи</span><NewsBadge n={counts.hypixel} /></> },
+            { id: 'site', label: <><img src="/api/texture/writable_book" alt="" /><span className="news-long">Обновления сайта</span><span className="news-short">Сайт</span><NewsBadge n={counts.site} /></> },
+          ]} value={tab} onChange={setTab} />
           <p className="muted">{tab === 'site' ? 'Что появилось нового и что исправили. Самое свежее — сверху.' : 'Обновления SkyBlock в пересказе: что меняется в игре и где это на сайте.'}</p>
         </div>
         {tab === 'hypixel' && <HypixelNews posts={data.hypixel || []} forum={data.skyblock || []} />}

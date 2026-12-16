@@ -14,6 +14,10 @@ export const OWNER_SECTIONS = [
   { id: 'hypixelkey', label: 'Ключ Hypixel', icon: 'tripwire_hook', fb: '🔑', perm: null, url: '/api/admin/hypixel-key',
     state: d => (!d.set ? ['не задан', 'bad'] : d.health?.state === 'invalid' ? ['Hypixel отклоняет ключ', 'bad']
       : d.expiresAt ? [`действует ещё ${left(d.expiresAt - Date.now())}`, d.expiresAt - Date.now() < 86_400_000 ? 'bad' : 'ok'] : ['работает', 'ok']) },
+  { id: 'aikey', label: 'Ключ ИИ', icon: 'redstone_torch', fb: '🤖', perm: null, url: '/api/admin/ai-key',
+    state: d => (!d.set ? ['не задан', 'idle'] : !d.check ? ['ещё не проверен', 'mid']
+      : d.check.state !== 'ok' ? [{ 'no-model': 'нет такой модели', 'bad-key': 'ключ не принят', down: 'не отвечает' }[d.check.state], 'bad']
+      : d.lastCall && !d.lastCall.ok ? ['на связи, последний пересказ с ошибкой', 'mid'] : [`на связи · ${d.model}`, 'ok']) },
   { id: 'discordbot', label: 'Discord-бот', icon: 'name_tag', fb: '🤖', perm: 'discord', url: '/api/admin/discord',
     state: d => (d.bot?.ok ? [d.guild ? 'на связи' : 'на связи, сервер не выбран', d.guild ? 'ok' : 'mid'] : ['не отвечает', 'bad']) },
   { id: 'feedback', label: 'Отзывы', icon: 'writable_book', fb: '✉', perm: 'feedback', url: '/api/admin/feedback',

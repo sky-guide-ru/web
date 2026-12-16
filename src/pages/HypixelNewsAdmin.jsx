@@ -12,7 +12,7 @@ import { can, me } from '../api.js';
 const day = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const when = t => (t ? new Date(t).toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const STATUS = { new: 'Ждёт Claude', draft: 'Черновик', published: 'На сайте', skipped: 'Пропущен' };
-const statusOf = p => (p.status !== 'published' ? STATUS[p.status] : pendingReview(p) ? `На сайте · правок на проверке: ${pendingReview(p)}` : p.autoPublished ? 'Вышел сам: замечаний нет' : STATUS.published);
+const statusOf = p => p.retryAt ? 'Ожидает повтора' : p.draftFailures >= 4 && p.status === 'new' ? 'Повторы исчерпаны' : (p.status !== 'published' ? STATUS[p.status] : pendingReview(p) ? `На сайте · правок на проверке: ${pendingReview(p)}` : p.autoPublished ? 'Вышел сам: замечаний нет' : STATUS.published);
 // Пост ждёт решения, пока у него черновик или есть правка справочника на проверке (даже если пересказ уже вышел сам).
 // Разобранный пост уходит во вкладку «Разобраны» и показывается свёрнутой строкой; открыть можно кнопкой.
 const OPEN_REVIEW = new Set(['ready', 'checked', 'unchecked']);
@@ -51,7 +51,7 @@ function PostCard({ p, ai, onChange, folded }) {
         {p.draftedAt ? ` · черновик ${when(p.draftedAt)}` : ''}{p.publishedAt ? ` · опубликован ${when(p.publishedAt)}` : ''}
       </p>
       {!p.skyblock && <p className="small hna-warn">Похоже, пост не про SkyBlock.</p>}
-      {p.error && <p className="small hna-warn">Черновик не получился: {p.error}</p>}
+      {p.error && <div className="small hna-warn">Черновик не получился. {p.retryAt && <>Следующая попытка не раньше {when(p.retryAt)}. </>}<details><summary>Причина</summary>{p.error}</details></div>}
       {p.warnings.length > 0 && (
         <details className="hna-warns" open={p.status !== 'published'}>
           <summary>Проверить перед публикацией: {p.warnings.length}</summary>
@@ -134,7 +134,7 @@ export default function HypixelNewsAdmin() {
         )}
         {d.aiMode === 'schedule'
           ? <p className="muted small">Ждут Claude: {d.waitingClaude || 0}. Облачный Claude забирает их по расписанию и возвращает пересказ.</p>
-          : !d.ai && <p className="small hna-warn">На сервере нет ключа Claude: посты находятся и ждут пересказа{d.waitingClaude ? ` (${d.waitingClaude})` : ''}. Можно переключить на «Claude по расписанию».</p>}
+          : !d.ai && <p className="small hna-warn">На сервере нет ключа ИИ: посты находятся и ждут пересказа{d.waitingClaude ? ` (${d.waitingClaude})` : ''}. Можно задать свой в разделе <a className="link" href="#/aikey">Ключ ИИ</a> или переключить на «Claude по расписанию».</p>}
         {(err || d.error) && <p className="small hna-warn">Проверка не удалась: {err || d.error.message}</p>}
         <Tabs tabs={FILTERS.map(f => ({ ...f, label: `${f.label} · ${of(f.id).length}` }))} value={filter} onChange={setFilter} />
       </Card>

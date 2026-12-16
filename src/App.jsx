@@ -60,6 +60,7 @@ const LOAD = {
   feedback: (() => import('./pages/FeedbackAdmin.jsx')),
   discordbot: (() => import('./pages/DiscordBot.jsx')),
   hypixelkey: (() => import('./pages/HypixelKey.jsx')),
+  aikey: (() => import('./pages/AiKey.jsx')),
   surveys: (() => import('./pages/SurveyAdmin.jsx')),
   catalog: (() => import('./pages/CatalogAdmin.jsx')),
   plangraph: (() => import('./pages/PlanGraph.jsx')),
@@ -70,7 +71,7 @@ const LOAD = {
 const L = id => lazy(chunk(LOAD[id]));
 const Overview = L('overview'), Roadmap = L('roadmap'), Skills = L('skills'), Gear = L('gear'), Accessories = L('accessories'), Greenhouse = L('greenhouse'), Pets = L('pets'),
   Museum = L('museum'), Stash = L('stash'), Collections = L('collections'), Minions = L('minions'), Guides = L('guides'), Events = L('events'),
-  Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot'), HypixelKey = L('hypixelkey'),
+  Compare = L('compare'), Leaderboard = L('top'), Money = L('money'), Market = L('market'), Wiki = L('wiki'), News = L('news'), FeedbackAdmin = L('feedback'), DiscordBot = L('discordbot'), HypixelKey = L('hypixelkey'), AiKey = L('aikey'),
   SurveyAdmin = L('surveys'), CatalogAdmin = L('catalog'), PlanGraph = L('plangraph'), HypixelNewsAdmin = L('hypixelnews'), ProgressSurvey = L('progress-survey');
 const ItemModal = lazy(chunk(() => LOAD.wiki().then(m => ({ default: m.ItemModal }))));
 const ChatDock = lazy(chunk(() => LOAD.chat().then(m => ({ default: m.ChatDock }))));
@@ -100,6 +101,7 @@ const PAGES = [
   { id: 'overview', label: 'Обзор', icon: 'nether_star', fb: '✦', C: Overview },
   { id: 'roadmap', label: 'Что делать', icon: 'map', fb: '🗺', C: Roadmap },
   { id: 'skills', label: 'Прогресс', icon: 'experience_bottle', fb: '📈', C: Skills },
+  { id: 'news', label: 'Новости и патчи', icon: 'bell', fb: '🔔', C: News, free: true },
   { id: 'gear', label: 'Снаряжение', icon: 'diamond_sword', fb: '⚔', C: Gear },
   { id: 'accessories', label: 'Аксессуары', icon: 'ender_eye', fb: '💍', C: Accessories },
   { id: 'pets', label: 'Питомцы', icon: 'bone', fb: '🐾', C: Pets },
@@ -115,7 +117,6 @@ const PAGES = [
   { id: 'money', label: 'Заработок', icon: 'gold_ingot', fb: '💰', C: Money },
   { id: 'market', label: 'Рынок', icon: 'emerald', fb: '💎', C: Market },
   { id: 'wiki', label: 'Вики', icon: 'book', fb: '📖', C: Wiki },
-  { id: 'news', label: 'Новости', icon: 'bell', fb: '🔔', C: News, free: true },
   // Разделы владельца: в меню один пункт «Сервер», остальные — плитками на нём (OWNER_SECTIONS). Видит владелец,
   // друг с правом «Сервер: смотреть» и тот, кому роль на /account открыла хоть один раздел
   ...(!me.guest && (me.admin || me.serverView || OWNER_SECTIONS.some(canSee)) ? [
@@ -129,7 +130,7 @@ function ServerHome() {
   return <div className="grid status-page"><OwnerHub /></div>;
 }
 // Разделы владельца без пунктов в меню: открываются с плиток «Сервера», в меню подсвечен «Сервер»
-const SECTION_C = { hypixelkey: HypixelKey, discordbot: DiscordBot, feedback: FeedbackAdmin, surveys: SurveyAdmin, catalog: CatalogAdmin, plangraph: PlanGraph, hypixelnews: HypixelNewsAdmin };
+const SECTION_C = { hypixelkey: HypixelKey, aikey: AiKey, discordbot: DiscordBot, feedback: FeedbackAdmin, surveys: SurveyAdmin, catalog: CatalogAdmin, plangraph: PlanGraph, hypixelnews: HypixelNewsAdmin };
 const SECTION_PAGES = OWNER_SECTIONS.filter(canSee).map(sec => {
   const C = SECTION_C[sec.id];
   return { id: sec.id, label: sec.label, icon: sec.icon, fb: sec.fb, free: true, parent: 'status', C: props => <><Crumb label={sec.label} /><C {...props} /></> };
@@ -405,6 +406,9 @@ export default function App() {
               <div className="topbar-right">
                 <DiscordButton />
                 <LangSwitch />
+                <a className="news-bell" href="#/news" aria-label="Новости и патчи">
+                  <Ico name="bell" size={19} /><NewsBadge n={newsUnread} />
+                </a>
                 {state?.demo && <span className="badge warn demo-badge" title="Демо-данные: добавь API-ключ в .env"><span className="demo-long">Демо-данные: добавь API-ключ в .env</span><span className="demo-short">Демо</span></span>}
                 <LoadDot />
                 {/* Гость ещё не ввёл ник: обновлять нечего — без вечной «Загрузки…» и лишней кнопки */}
