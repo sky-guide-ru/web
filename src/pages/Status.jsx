@@ -206,10 +206,11 @@ function PerfCard({ p }) {
   return (
     <div className="card span-6">
       <h3>Скорость за сутки</h3>
-      <p className="muted small">Время ответа сервера без сети до посетителя. «95%» — столько запросов уложились в это время. Тревога придёт, если за 15 минут больше 5% запросов ответили дольше {lat(p.limits.slowP95Ms)}.</p>
+      <p className="muted small">Время ответа сервера без сети до посетителя. «95%» — столько запросов уложились в это время. Тревога придёт, если за 15 минут больше 5% запросов ответили дольше {lat(p.limits.slowP95Ms)}: считается время самого сайта, без ожидания модели ИИ и без первых {p.window.startup?.minutes || 3} минут после запуска.</p>
       <div className="st-kv">
         <span>Сейчас (15 минут)</span><b className={latCls(p.window.p95)}>{num(p.window.n)} запросов · половина до {exact(p.window.p50 ?? null)} · 95% до {p.window.p50 === undefined ? lat(p.window.p95) : exact(p.window.p95)}{p.window.p99 != null ? ` · 99% до ${exact(p.window.p99)}` : ''}{p.window.max != null ? ` · самый долгий ${exact(p.window.max)}` : ''}{p.window.e5 ? ` · 5xx: ${p.window.e5}` : ''}</b>
         {p.window.over && <><span title="Сколько запросов за 15 минут ответили дольше 1, 3, 6, 10 и 30 секунд">Медленные (15 минут)</span><b className={p.window.slow ? 'neg' : 'pos'}>{p.window.over.map((n, i) => `> ${p.slowEdges[i] / 1000} с: ${num(n)}`).join(' · ')}{p.window.n ? ` (дольше 3 с — ${String(p.window.slowPct).replace('.', ',')}%)` : ''}</b></>}
+        {p.window.startup && <><span title="Каждое обновление сайта перезапускает сервер: первые минуты он грузит базу предметов, цены и профиль. Эти ответы в «Сейчас» и в тревогу не идут">Запуск (первые {p.window.startup.minutes} мин)</span><b>{num(p.window.startup.n)} запросов · дольше 3 с: {num(p.window.startup.slow)} · самый долгий {exact(p.window.startup.max)} · {ago(p.window.startup.at)}</b></>}
         {p.window.waits && <><span title="Доля времени ответов за 15 минут: чего ждали запросы и сколько ушло на работу самого сервера">Куда ушло время</span><b>{waitsLine(p.window.waits)}</b></>}
         <span>За сутки</span><b>{num(d.requests)} запросов · половина до {lat(d.p50)} · 95% до {lat(d.p95)} · 5xx: {d.e5}</b>
         {d.cache.rate != null && <><span title="Чужой профиль уже был в памяти и ушёл сразу, без ожидания Hypixel">Кэш профилей</span><b className={d.cache.rate >= 70 ? 'pos' : ''}>{d.cache.rate}% сразу из памяти ({num(d.cache.hit)} из {num(d.cache.hit + d.cache.miss)})</b></>}
