@@ -191,8 +191,9 @@ function StallsCard({ st }) {
 
 const gb = n => Number(n || 0).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
 const lat = ms => (ms == null ? '—' : ms >= 10_000 ? '> 6 с' : ms < 1000 ? `${ms} мс` : sec(ms));
-const WAITS = [['mojang', 'Mojang'], ['hypixel', 'Hypixel'], ['parse', 'разбор профиля'], ['analyze', 'анализ профиля'], ['own', 'сервер и отправка']];
-const waitsLine = w => WAITS.filter(([k]) => w[k] > 0).map(([k, l]) => `${l} ${w[k]}%`).join(' · ') || '—';
+const WAITS = [['mojang', 'Mojang'], ['hypixel', 'Hypixel'], ['parse', 'разбор профиля'], ['analyze', 'анализ профиля'], ['ai', 'ответ модели ИИ'], ['own', 'сервер и отправка']];
+// Крупная доля — первой: сразу видно, что держит ответ
+const waitsLine = w => WAITS.filter(([k]) => w[k] > 0).sort((a, b) => w[b[0]] - w[a[0]]).map(([k, l]) => `${l} ${w[k]}%`).join(' · ') || '—';
 // Точное время (окно 15 минут, максимум): без потолка в 6 с
 const exact = ms => (ms == null ? '—' : ms < 1000 ? `${Math.round(ms)} мс` : sec(ms));
 const latCls = ms => (ms == null ? '' : ms >= 3000 ? 'neg' : ms >= 800 ? '' : 'pos');
@@ -216,12 +217,16 @@ function PerfCard({ p }) {
         {d.sys.cpuAvg != null && <><span>CPU сервера</span><b>в среднем {d.sys.cpuAvg}% · пик {d.sys.cpuMax}%</b></>}
         {w && <><span title="JS и CSS, которые браузер качает при первом открытии сайта, сжатыми">Первая загрузка</span><b>{kb(total(w))}{wp ? ` (прошлая сборка ${kb(total(wp))})` : ''}</b></>}
       </div>
-      {d.routes.length > 0 && <div className="st-scroll">
-        <table className="st-table">
-          <thead><tr><th>Адрес</th><th>Запросов</th><th>Половина</th><th>95%</th><th title="Самый долгий ответ за сутки">Макс.</th><th title="Ответов дольше 3 секунд">&gt; 3 с</th><th title="Куда ушло время ответов этого адреса">Время</th><th>5xx</th></tr></thead>
+      {d.routes.length > 0 && <div className="st-perf-wrap">
+        <table className="st-table st-perf">
+          <thead><tr><th>Адрес</th><th title="Запросов за сутки">Запросы</th><th title="Половина запросов ответила быстрее">50%</th><th title="95% запросов ответили быстрее">95%</th><th title="Самый долгий ответ за сутки">Макс.</th><th title="Ответов дольше 3 секунд">&gt;3 с</th><th title="Ответов с ошибкой сервера (5xx)">5xx</th></tr></thead>
           <tbody>
             {d.routes.map(r => (
-              <tr key={r.route}><td>{r.route}</td><td>{num(r.n)}</td><td>{lat(r.p50)}</td><td className={latCls(r.p95)}>{lat(r.p95)}</td><td className={latCls(r.max)}>{exact(r.max)}</td><td className={r.over?.[1] ? 'neg' : 'muted'}>{r.over ? num(r.over[1]) : '—'}</td><td className="muted small">{r.waits ? waitsLine(r.waits) : '—'}</td><td className={r.e5 ? 'neg' : 'muted'}>{r.e5}</td></tr>
+              <tr key={r.route}>
+                <td><span className="st-route">{r.route}</span>{r.waits && <span className="st-waits muted small" title="Куда ушло время ответов этого адреса">{waitsLine(r.waits)}</span>}</td>
+                <td data-l="Запросы">{num(r.n)}</td><td data-l="50%">{lat(r.p50)}</td><td data-l="95%" className={latCls(r.p95)}>{lat(r.p95)}</td><td data-l="Макс." className={latCls(r.max)}>{exact(r.max)}</td>
+                <td data-l=">3 с" className={r.over?.[1] ? 'neg' : 'muted'}>{r.over ? num(r.over[1]) : '—'}</td><td data-l="5xx" className={r.e5 ? 'neg' : 'muted'}>{r.e5}</td>
+              </tr>
             ))}
           </tbody>
         </table>
