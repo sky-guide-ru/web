@@ -112,6 +112,8 @@ body.tc-lock { overflow: hidden; }
 .mk-tools { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; margin-bottom: var(--sp-2); flex-wrap: wrap; }
 .mk-sort select { padding: 6px 8px; border-radius: var(--r-sm); border: 1px solid var(--card-b); background: rgba(0,0,0,.3); color: var(--text); font: inherit; font-size: var(--fs-sm); max-width: 160px; }
 .mk-list { list-style: none; margin: 0 -6px; padding: 0; overflow-y: auto; flex: 1 1 auto; min-height: 120px; }
+/* «Мои лоты» в колонке слева: листаются внутри своей рамки, как общий список, а не вылезают на подвал */
+.mk-side .myah { overflow-y: auto; flex: 1 1 auto; min-height: 120px; margin: 8px -6px 0; padding: 0 6px; }
 .mk-row { display: grid; grid-template-columns: 24px 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 6px; border-radius: var(--r-md); cursor: pointer; transition: background-color .12s; }
 .mk-row:hover { background: var(--surface-hover); }
 .mk-row.on { background: rgba(var(--acc-rgb), .18); box-shadow: inset 2px 0 0 var(--accent); }
@@ -143,6 +145,7 @@ body.tc-lock { overflow: hidden; }
   .mk-pane { grid-template-columns: minmax(0, 1fr); }
   .mk-side { position: static; max-height: none; }
   .mk-list { overflow: visible; }
+  .mk-side .myah { overflow: visible; }
   .mk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mk-key { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .mk-key > div { padding: 8px; }
