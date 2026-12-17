@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { RARITY_COLOR } from '../api.js';
 import { useApp } from '../App.jsx';
-import { ensureLexicon, globalData, splitGlobal, subscribe, getVersion } from './globalRefs.js';
+import { ensureLexicon, globalData, splitRefs, subscribe, getVersion } from './globalRefs.js';
 import { WarpChip, WarpAlt, WarpTip, splitWarps } from './warps.jsx';
 
 const KIND_RU = { mech: 'Механика', stat: 'Характеристика', place: 'Место', event: 'Событие', cur: 'Валюта', npc: 'NPC', mob: 'Существо', skill: 'Навык', item: 'Предмет',
@@ -163,24 +163,6 @@ export function RefLink({ refKey, children }) {
   );
 }
 
-/** Разбивает строку на текст и ссылки. */
-export function splitRefs(text, ctx) {
-  const s = String(text ?? '');
-  if (!ctx?.re || !s) return [s];
-  const out = [];
-  let last = 0;
-  ctx.re.lastIndex = 0;
-  for (const m of s.matchAll(ctx.re)) {
-    const ref = ctx.lookup(m[0]);
-    if (!ref) continue;
-    if (m.index > last) out.push(s.slice(last, m.index));
-    out.push({ ref, text: m[0] });
-    last = m.index + m[0].length;
-  }
-  if (last < s.length) out.push(s.slice(last));
-  return out;
-}
-
 /** Текст со ссылками. item — ссылка по умолчанию: если в тексте нет других ссылок, весь текст ведёт на этот предмет.
  *  auto={false} — только refs страницы, без общего словаря.
  *  links={false} — текст внутри элемента, у которого уже есть своё действие. */
@@ -190,8 +172,7 @@ export function Rich({ text, item, auto = true, links = true }) {
   if (text == null || text === '') return null;
   if (!links) return <span>{String(text)}</span>;
   // /warp name — плашка, которая знает, сработает ли телепорт у игрока (warps.jsx); остальной текст — ссылки
-  let parts = splitWarps(String(text)).flatMap(p => (typeof p === 'string' ? splitRefs(p, ctx) : [p]));
-  if (auto) parts = parts.flatMap(p => (typeof p === 'string' ? splitGlobal(p) : [p]));
+  const parts = splitWarps(String(text)).flatMap(p => (typeof p === 'string' ? splitRefs(p, ctx, auto) : [p]));
   const linked = parts.some(p => typeof p === 'object');
   if (item && !linked) return <RefLink refKey={`i:${item}`}>{String(text)}</RefLink>;
   const warps = [...new Set(parts.filter(p => p?.warp).map(p => p.warp))];
