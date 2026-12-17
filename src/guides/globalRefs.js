@@ -72,16 +72,14 @@ const MAX_WORDS = 7;
 const GAP = /^[™®©]?(\s|\.\s|\s&\s|\s-\s)$/;
 const MARKS = /[™®©]/g;
 
-/** Разбивает строку на куски текста и { ref, text } по общему словарю. */
-export function splitGlobal(s) {
-  if (!phrases || !s || !/[A-Za-zА-Яа-яЁё]/.test(s)) return [s];
+// Ищем в исходной строке: локальное «Mining» не должно разрезать «Uncommon Mining Growth Boost».
+function globalMatches(s, matches) {
+  if (!phrases || !/[A-Za-zА-Яа-яЁё]/.test(s)) return;
   const words = [];
   for (const m of s.matchAll(WORD)) {
     const raw = m[0].replace(/['’\-]+$/, '');
     words.push({ start: m.index, end: m.index + raw.length });
   }
-  const out = [];
-  let last = 0;
   for (let i = 0; i < words.length;) {
     let hit = 0, ref = null;
     for (let n = Math.min(MAX_WORDS, words.length - i); n >= 1; n--) {
@@ -92,13 +90,35 @@ export function splitGlobal(s) {
       if (r) { hit = n; ref = r; break; }
     }
     if (!hit) { i++; continue; }
-    const a = words[i].start, b = words[i + hit - 1].end;
-    if (a > last) out.push(s.slice(last, a));
-    out.push({ ref, text: s.slice(a, b), global: true });
-    last = b;
+    matches.push({ start: words[i].start, end: words[i + hit - 1].end, ref, global: true });
     i += hit;
   }
-  if (!out.length) return [s];
+}
+
+/** Слева направо, с одной позиции берём самую длинную фразу. При равенстве важнее ссылка страницы. */
+export function splitRefs(s, ctx, auto = true) {
+  const matches = [];
+  if (ctx?.re) {
+    ctx.re.lastIndex = 0;
+    for (const m of s.matchAll(ctx.re)) {
+      const ref = ctx.lookup(m[0]);
+      if (ref) matches.push({ start: m.index, end: m.index + m[0].length, ref });
+    }
+  }
+  const localCount = matches.length;
+  if (auto) globalMatches(s, matches);
+  if (!matches.length) return [s];
+  // Обе группы уже упорядочены. Стабильная сортировка сохраняет локальные ссылки первыми при равенстве.
+  if (localCount && matches.length > localCount) matches.sort((a, b) => a.start - b.start || b.end - a.end);
+  const out = [];
+  let last = 0;
+  for (const { start, end, ref, global } of matches) {
+    if (start < last) continue;
+    if (start > last) out.push(s.slice(last, start));
+    const text = s.slice(start, end);
+    out.push(global ? { ref, text, global } : { ref, text });
+    last = end;
+  }
   if (last < s.length) out.push(s.slice(last));
   return out;
 }
