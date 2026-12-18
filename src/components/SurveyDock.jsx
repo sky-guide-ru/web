@@ -36,20 +36,27 @@ export default function SurveyDock() {
     addEventListener('sb-survey', f);
     return () => removeEventListener('sb-survey', f);
   }, []);
-  // Окошко «Что нового» стоит в том же углу: следим за ним и поднимаем кнопку над ним (стопкой, без наложения)
+  // Окошко «Что нового» стоит в том же углу: следим за ним и поднимаем кнопку над ним (стопкой, без наложения).
+  // Высоту меряет только ResizeObserver (после раскладки): чтение размеров на каждую правку страницы
+  // заставляло браузер пересчитывать раскладку сотни раз при открытии большого гайда (подвисания на телефоне).
   useEffect(() => {
     const root = document.documentElement;
-    let ro = null; let el = null; let h = '';
+    let el = null; let h = '';
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(entries => {
+      const e = entries[entries.length - 1];
+      if (e.target !== el) return;
+      const size = e.borderBoxSize?.[0]?.blockSize ?? e.target.offsetHeight;
+      const nh = `${Math.ceil(size)}px`;
+      if (nh !== h) root.style.setProperty('--news-pop-h', nh);
+      h = nh;
+    }) : null;
     const sync = () => {
       const pop = document.querySelector('.news-pop');
-      if (pop !== el) {
-        ro?.disconnect(); el = pop;
-        if (pop && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(sync); ro.observe(pop); }
-      }
-      if (root.classList.contains('has-news-pop') !== !!pop) root.classList.toggle('has-news-pop', !!pop);
-      const nh = pop ? `${Math.ceil(pop.getBoundingClientRect().height)}px` : '';
-      if (pop && nh !== h) root.style.setProperty('--news-pop-h', nh);
-      h = nh;
+      if (pop === el) return;
+      if (el) ro?.unobserve(el);
+      el = pop; h = '';
+      if (pop) ro?.observe(pop);
+      root.classList.toggle('has-news-pop', !!pop);
     };
     sync();
     const mo = new MutationObserver(sync);
