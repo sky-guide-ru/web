@@ -436,7 +436,7 @@ export default function App() {
             })()}
             <div className="page" key={P.id + viewKey(view) + pulse * 0}>
               <PageBoundary resetKey={`${page}/${sub || ''}/${viewKey(view)}`}><Suspense fallback={<PageSkeleton />}>
-              {landing ? <Landing /> : !state && !P.free && onBootPage() ? <BootText /> : !me.guest && !state && !offline ? <PageSkeleton /> : P.free ? <P.C state={state} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <P.C state={state} sub={sub} /> : offline && !state ? (
+              {!state && onBootPage() && (landing || !P.free || offline) ? <BootText /> : landing ? <Landing /> : !me.guest && !state && !offline ? <PageSkeleton /> : P.free ? <P.C state={state} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <P.C state={state} sub={sub} /> : offline && !state ? (
                 <div className="card warn-card">
                   <h3>Сервер трекера не отвечает</h3>
                   {me.admin
