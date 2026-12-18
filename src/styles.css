@@ -487,6 +487,11 @@ a.stat-link:hover { transform: translateY(-2px); border-color: var(--stat-accent
 .guides-item-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .guides-item-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .guides-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* Длинные гайды (Hunting, Fishing, Mining — до 13 тыс. элементов): разделы ниже экрана браузер не раскладывает и не рисует,
+   пока до них не докрутят. Открытие гайда на телефоне подвисало на 0,6–0,8 с. auto запоминает настоящую высоту раздела.
+   Перед прокруткой к блоку по ссылке (newsLinks.jsx) html.cv-all на миг раскладывает всё, чтобы прокрутка попала точно. */
+.guides-body > .guide-section ~ .guide-section { content-visibility: auto; contain-intrinsic-size: auto 600px; }
+html.cv-all .guides-body > .guide-section { content-visibility: visible; }
 .guide-hero-row { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
 .guide-hero h2 { margin: 0 0 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .guide-hero p { margin: 0; }

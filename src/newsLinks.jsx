@@ -25,6 +25,14 @@ export function highlightBlock(anchor, { timeout = 10000 } = {}) {
     const el = document.querySelector(`[data-news="${anchor}"]`);
     if (!el) { if (Date.now() - t0 < timeout) setTimeout(tick, 150); return; }
     if (el.tagName === 'DETAILS') el.open = true;
+    // Разделы гайда ниже экрана не разложены (content-visibility в styles.css): на один кадр раскладываем все,
+    // браузер запоминает их настоящую высоту (только при отрисовке кадра), и плавная прокрутка не промахивается.
+    const root = document.documentElement;
+    root.classList.add('cv-all');
+    dispatchEvent(new Event('sb-rows-all')); // длинные таблицы гайда — сразу целиком (guides/parts.jsx)
+    requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.remove('cv-all'); go(el); }));
+  };
+  const go = el => {
     // Высокий блок (длинный список) — к его началу, иначе к центру экрана
     el.scrollIntoView({ behavior: 'smooth', block: el.offsetHeight > innerHeight * 0.8 ? 'start' : 'center' });
     el.classList.remove('news-hl');

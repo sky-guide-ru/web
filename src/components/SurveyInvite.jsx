@@ -39,7 +39,9 @@ export default function SurveyInvite({ nick }) {
           // the other window may close by a CSS transition alone, without DOM changes: check again in a second too
           clearTimeout(t); t = setTimeout(tryShow, 1000);
           if (!observer) {
-            observer = new MutationObserver(tryShow);
+            // не чаще раза за кадр: tryShow меряет окна, а страница может меняться сотни раз подряд
+            let queued = false;
+            observer = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; tryShow(); }); } });
             observer.observe(document.body, { childList: true, subtree: true, attributes: true,
               attributeFilter: ['class', 'style', 'hidden', 'inert', 'open', 'aria-hidden', 'role'] });
           }

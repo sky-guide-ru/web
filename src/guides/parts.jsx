@@ -1,5 +1,5 @@
 // Общие части страницы «Гайды»: шапка гайда, «что делать дальше», секции (text / steps / checklist / table / tree / sources / shapes / cards / equip / tool).
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Card, Progress, Badge, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { useApp } from '../App.jsx';
@@ -255,14 +255,7 @@ export function Section({ s }) {
   } else if (s.kind === 'tool') {
     body = <GuideTool s={s} />;
   } else if (s.kind === 'table') {
-    body = (
-      <div className="table-scroll">
-        <table className="table guide-table">
-          <thead><tr>{(s.columns || []).map((c, i) => <th key={i}><Rich text={c} /></th>)}</tr></thead>
-          <tbody>{(s.rows || []).map((r, i) => <tr key={i} className={s.current === i ? 'current' : ''}>{r.map((c, j) => <Cell key={j} c={c} />)}</tr>)}</tbody>
-        </table>
-      </div>
-    );
+    body = <GuideTable s={s} />;
   } else {
     body = <Empty>Неизвестный тип секции: {s.kind}</Empty>;
   }
@@ -274,6 +267,41 @@ export function Section({ s }) {
       {body}
       {s.link && <a className="link small guide-sec-link" href={s.link.href}>{s.link.text}</a>}
     </Card>
+  );
+}
+
+// Таблица гайда. Длинные (Hunting: сотни строк, ~3 тыс. элементов на таблицу) дорисовываются частями в простое:
+// сразу первые FIRST_ROWS, остальные пачками, — иначе открытие гайда на телефоне подвисало на полсекунды и больше.
+const FIRST_ROWS = 30, ROWS_STEP = 40;
+export function useProgressiveCount(total, first = FIRST_ROWS, step = ROWS_STEP) {
+  const [n, setN] = useState(() => Math.min(total, first));
+  useEffect(() => { setN(c => Math.min(total, Math.max(c, first))); }, [total, first]);
+  // Прокрутка к блоку по ссылке и возврат места после перезагрузки (newsLinks.jsx, keepPlace.js) просят всё сразу,
+  // чтобы высота страницы уже не менялась под прокруткой
+  useEffect(() => {
+    const all = () => setN(total);
+    addEventListener('sb-rows-all', all);
+    return () => removeEventListener('sb-rows-all', all);
+  }, [total]);
+  useEffect(() => {
+    if (n >= total) return undefined;
+    const idle = typeof requestIdleCallback === 'function';
+    const id = idle ? requestIdleCallback(() => setN(c => Math.min(total, c + step)), { timeout: 300 }) : setTimeout(() => setN(c => Math.min(total, c + step)), 16);
+    return () => (idle ? cancelIdleCallback(id) : clearTimeout(id));
+  }, [n, total, step]);
+  return n;
+}
+
+function GuideTable({ s }) {
+  const rows = s.rows || [];
+  const n = useProgressiveCount(rows.length);
+  return (
+    <div className="table-scroll">
+      <table className="table guide-table">
+        <thead><tr>{(s.columns || []).map((c, i) => <th key={i}><Rich text={c} /></th>)}</tr></thead>
+        <tbody>{rows.slice(0, n).map((r, i) => <tr key={i} className={s.current === i ? 'current' : ''}>{r.map((c, j) => <Cell key={j} c={c} />)}</tr>)}</tbody>
+      </table>
+    </div>
   );
 }
 

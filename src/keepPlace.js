@@ -38,7 +38,13 @@ export function restorePlace() {
   try { data = JSON.parse(sessionStorage.getItem(KEY) || 'null'); sessionStorage.removeItem(KEY); } catch { return; }
   if (!data || Date.now() - data.at > 60_000) return;
   if (data.url !== location.pathname + location.search + location.hash) return;
-  // Данные страницы приходят не сразу: несколько попыток, пока высота не позволит прокрутить
+  // Данные страницы приходят не сразу: несколько попыток, пока высота не позволит прокрутить.
+  // cv-all: разделы гайда ниже экрана на это время раскладываются целиком (content-visibility в styles.css),
+  // иначе прежняя прокрутка попала бы не на то место.
+  const root = document.documentElement;
+  root.classList.add('cv-all');
+  dispatchEvent(new Event('sb-rows-all'));
+  const done = () => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('cv-all')));
   let tries = 0;
   const apply = () => {
     tries++;
@@ -57,6 +63,7 @@ export function restorePlace() {
     }
     window.scrollTo(0, data.scroll);
     if ((Math.abs(scrollY - data.scroll) > 4 || pending) && tries < 20) setTimeout(apply, 250);
+    else done();
   };
   setTimeout(apply, 100);
 }

@@ -341,3 +341,11 @@
 .gb-switch-opt { display: inline-flex; align-items: center; gap: 6px; }
 .gb-switch-sub { color: var(--muted); font-weight: 500; }
 .gb-switch-note { margin: 0 0 10px; }
+/* Телефон: в плитке две колонки по ~150px, крупное число («8 749 860») не влезало рядом с иконкой и раздвигало страницу вбок.
+   Иконка встаёт над числом, само число мельче; anywhere — запасной перенос для совсем длинных значений. */
+.gb-big { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .gb-tile { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; }
+  .gb-tile-body { width: 100%; }
+  .gb-big { font-size: 17px; }
+}

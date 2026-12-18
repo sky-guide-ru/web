@@ -31,7 +31,8 @@ function PostCard({ p, ai, onChange, folded }) {
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   useEffect(() => { setText({ ru: p.ruText, en: p.enText }); setStage(p.stage); }, [p.ruText, p.enText, p.stage]);
-  const run = (name, fn) => { setBusy(name); setErr(''); fn().then(j => onChange(j.post)).catch(e => setErr(e.message)).finally(() => setBusy('')); };
+  // Ответ без post (старый сервер на «Принять/Отклонить») карточку не трогает, а не роняет страницу
+  const run = (name, fn) => { setBusy(name); setErr(''); fn().then(j => { if (j?.post) onChange(j.post); }).catch(e => setErr(e.message)).finally(() => setBusy('')); };
   const body = lang === 'en' ? p.en : p.ru;
   const reviewed = (p.review || []).filter(r => r.status === 'accepted' || r.status === 'rejected').length;
 
@@ -109,7 +110,7 @@ export default function HypixelNewsAdmin() {
   useEffect(() => { load(); }, [load]);
   const check = () => { setChecking(true); send('POST', '/check').then(setD).catch(e => setErr(e.message)).finally(() => setChecking(false)); };
   const setAi = ai => send('PUT', '/ai', { ai }).then(load).catch(e => setErr(e.message));
-  const onChange = post => setD(x => ({ ...x, posts: x.posts.map(p => (p.id === post.id ? post : p)) }));
+  const onChange = post => post?.id && setD(x => ({ ...x, posts: x.posts.map(p => (p.id === post.id ? post : p)) }));
 
   if (!d) return <Card title="Новости Hypixel" icon="📰">{err ? <Empty>{err}</Empty> : <p className="muted">Загружаю…</p>}</Card>;
   const of = f => d.posts.filter(p => (f === 'todo' ? isTodo(p) : !isTodo(p) && p.status === f));
