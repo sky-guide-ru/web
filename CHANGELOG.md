@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Поиск: поисковый робот видит свой текст и на разделах «События», «Новости», «Рейтинг» и на главной, а не общий экран ввода ника. / Search: crawlers see each section's own text on Events, News, Leaderboard and the home page instead of the shared nickname screen.
+
 - RU: Подсказки сохраняют полное название предмета, даже если внутри него встречается отдельный термин страницы. / EN: Tooltips keep the full item name together even when it contains a page-specific term.
 - RU: «Сервер» → «Скорость за сутки»: строка «Запуск (первые 3 мин)» (запросы после перезапуска api, не входят в «Сейчас» и тревогу) и пояснение, что тревога считает время сайта без ожидания ИИ. Нужен api с `window.startup`. / EN: Server → Speed: startup row and a note on what the alert counts.
 - RU: «Сервер» → «Скорость за сутки»: таблица адресов читается без горизонтальной прокрутки — короткие заголовки, разбивка времени второй строкой под адресом (крупная доля первой, в том числе «ответ модели ИИ»), на телефоне строка — карточка с числами сеткой. / EN: Server → Speed per day: address table fits without horizontal scroll; time breakdown under the address, AI share included; cards on phones.
