@@ -1,5 +1,8 @@
 // Вход сайта: сначала язык. На /en/ до запуска сайта подгружаем словарь, чтобы весь текст сразу был на английском
+import { installDomGuard } from './domGuard.js';
 import { EN, setDict } from './i18n.js';
+
+installDomGuard();
 
 if (EN) {
   try {
