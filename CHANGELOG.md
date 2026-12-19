@@ -1,5 +1,7 @@
 # Changelog
 
+
+- core 0.5.86: перевод новости «Музей засчитывает сданные сеты». / core 0.5.86: translation of the museum sets fix news.
 - core 0.5.85: перевод новости «„Состояние“ без случайных скачков». / core 0.5.85: translation of the networth-spike fix news.
 - Улучшение бура перенесено из Forge в Mining; сохранены выбор и отметки. Разделены докупка и полный рецепт, уточнены подписи наличия, процента и порядка улучшений. / Moved drill upgrades from Forge to Mining, preserving selection and marks; clarified costs, availability and checklist labels.
 
