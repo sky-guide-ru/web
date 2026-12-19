@@ -8,6 +8,7 @@ import Markdown, { fixStars } from './Markdown.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { useApp } from '../App.jsx';
 import { Ico, Px } from './Icons.jsx';
+import { adviceFacts } from './adviceFacts.js';
 
 const usd = v => `$${(v || 0).toFixed(v && v < 0.01 ? 4 : 2)}`;
 
@@ -269,7 +270,7 @@ export default function LiveAdvisor({ className = 'span-12' }) {
   }
 
   // Старые советы (до диагноза) хранили «что изменилось» в changes
-  const facts = a ? (a.facts || [a.changes]).filter(Boolean).slice(0, 2) : [];
+  const facts = a ? adviceFacts(a.facts ?? a.changes).slice(0, 2) : [];
   const askBtn = <button type="button" className="btn sm" disabled={!live && !chat.length} onClick={() => openChat()}><Ico name="chat" size={14} /> {chat.length ? `Чат (${chat.length})` : 'Спросить'}</button>;
   return (
     <Card title="Живой советчик" right={<span className="muted small"><Budget s={s} /></span>} className={`live-advisor la-slim ${className}`}>
