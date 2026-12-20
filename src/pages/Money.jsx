@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, Tabs, Empty, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, useApi, useHashTab, saveLocal, friendlyError, useProfileStore } from '../api.js';
+import { coins, num, useApi, useHashTab, saveLocal, useProfileStore } from '../api.js';
 import { useApp } from '../App.jsx';
 import { PassiveTab } from './Wealth.jsx';
 import MyItems from './MyItems.jsx';
@@ -392,55 +392,6 @@ function Crafts({ openItem, liquid = Infinity }) {
       <CatChips rows={data} value={cat} onChange={setCat} />
       <Count shown={rows.length} total={data.length} />
       <SortTable storeKey="crafts" cols={cols} rows={rows} rowKey={c => c.id + c.kind} expand={expand} />
-    </>
-  );
-}
-
-// ---------- Дешёвые лоты AH ----------
-
-function Snipes({ openItem, pricesAt }) {
-  const { data } = useApi('/market/flips/snipes?limit=150', []);
-  const [cat, setCat] = useStored('snipes-cat', '');
-  const [band, setBand] = useStored('snipes-band', '');
-  const [minPct, setMinPct] = useStored('snipes-pct', '');
-  const [q, setQ] = useState('');
-  const rows = useMemo(() => (data || []).filter(f => (!cat || f.category === cat) && inBand(f.price, band) && (!minPct || f.pct >= Number(minPct))
-    && (!q || lc(f.name).includes(lc(q)) || lc(f.id).includes(lc(q)))), [data, cat, band, minPct, q]);
-  if (!data) return <div className="loader"><div className="spinner" /></div>;
-  // Аукцион не загрузился — это не «дешёвых лотов нет», а «не видно лотов вообще»
-  if (!data.length && pricesAt?.auctionsError && !pricesAt?.auctions) return <Empty>Не удалось загрузить аукцион: {friendlyError(pricesAt.auctionsError)}. Сервер попробует снова через 3 минуты.</Empty>;
-  if (!data.length) return <Empty>Сейчас нет лотов заметно дешевле рынка (скан раз в 3 минуты).</Empty>;
-  const copy = (e, cmd) => { e.stopPropagation(); navigator.clipboard?.writeText(cmd); };
-  const cols = [
-    { key: 'name', label: 'Предмет', text: true, render: f => <ItemCell id={f.id} name={f.name} sub={f.category} openItem={openItem} /> },
-    { key: 'price', label: 'Цена лота', cls: 'num', render: f => coins(f.price) },
-    { key: 'second', label: 'Следующий лот', cls: 'num', render: f => coins(f.second) },
-    { key: 'median', label: 'Медиана продаж', cls: 'num', render: f => coins(f.median) },
-    { key: 'sold24h', label: 'Продаж/сутки', cls: 'num', render: f => num(f.sold24h) },
-    { key: 'profit', label: 'Выгода', cls: 'num green', title: 'После комиссии аукциона', render: f => coins(f.profit) },
-    { key: 'pct', label: 'Выгода %', cls: 'num', render: f => pct(f.pct, 0) },
-    { key: 'command', label: 'Команда', nosort: true, render: f => f.command ? <code onClick={e => copy(e, f.command)} title="Нажми, чтобы скопировать">{f.command}</code> : '—' },
-  ];
-  const expand = f => (
-    <div className="mt-more">
-      <p>Лот стоит <b>{coins(f.price)}</b>, а следующий по цене — <b>{coins(f.second)}</b>; за сутки такие продавались <b>{num(f.sold24h)}</b> раз по медиане <b>{coins(f.median)}</b>. Если купить и перевыставить по меньшей из двух цен, после комиссии останется ≈<b className="green">{coins(f.profit)}</b>.</p>
-      <p className="muted small">Лоты выкупают за секунды, а список обновляется раз в 3 минуты. Перед покупкой проверь звёзды, чары и Reforge: цена рынка дана для обычного предмета.</p>
-      <div className="chips">
-        {f.command && <button className="chip" onClick={e => copy(e, f.command)}>Скопировать {f.command}</button>}
-        <button className="chip" onClick={() => openItem(f.id)}>Карточка предмета →</button>
-      </div>
-    </div>
-  );
-  return (
-    <>
-      <div className="mt-filters">
-        <input className="search mt-search" placeholder="Поиск предмета…" value={q} onChange={e => setQ(e.target.value)} />
-        <Pick label="Цена лота" value={band} onChange={setBand} options={PRICE_BANDS} />
-        <Pick label="Выгода" value={minPct} onChange={setMinPct} options={[['', 'любая'], ['10', 'от 10%'], ['25', 'от 25%'], ['50', 'от 50%']]} />
-      </div>
-      <CatChips rows={data} value={cat} onChange={setCat} />
-      <Count shown={rows.length} total={data.length} />
-      <SortTable storeKey="snipes" cols={cols} rows={rows} rowKey={f => f.id + f.auction} expand={expand} />
     </>
   );
 }
@@ -1114,14 +1065,14 @@ export default function Money({ state: appState, sub }) {
   const { openItem } = useApp();
   // «Мои лоты» переехали на «Рынок» → Auction House: старый адрес (и ссылка из новости) ведёт туда
   useEffect(() => { if (sub === 'auctions') location.replace('#/market/mine'); }, [sub]);
-  const [tab, setTab] = useHashTab('money', sub, ['methods', 'crops', 'flips', 'crafts', 'mine', 'passive', 'snipes', 'movers', 'bank', 'bits'], 'methods');
+  const [tab, setTab] = useHashTab('money', sub, ['methods', 'crops', 'flips', 'crafts', 'mine', 'passive', 'movers', 'bank', 'bits'], 'methods');
   // Bank и Bits теперь одна вкладка «Пассивное»: старые адреса #/money/bank и #/money/bits открывают её
   const shown = tab === 'bank' || tab === 'bits' ? 'passive' : tab;
   const st = appState;
   useEffect(() => { setPaceOwner(st?.player?.uuid, st?.member?.profileId); }, [st?.player?.uuid, st?.member?.profileId]);
   // Вкладки, которые держатся на Bazaar и аукционе: у Ironman, Stranded и Bingo их нет (и по старой ссылке тоже)
   const noMarket = isNoMarket(st?.member?.mode);
-  const marketTab = noMarket && ['flips', 'crafts', 'mine', 'snipes', 'movers'].includes(tab);
+  const marketTab = noMarket && ['flips', 'crafts', 'mine', 'movers'].includes(tab);
   return (
     <div className="grid">
       <Card className="span-12" title="Как заработать с твоим профилем" right={<Tabs value={marketTab ? 'methods' : shown} onChange={setTab} tabs={[{ id: 'methods', label: 'Методы' }, { id: 'crops', label: 'Культуры' }, { id: 'flips', label: 'Флипы Bazaar', market: true }, { id: 'crafts', label: 'Крафт и Forge', market: true }, { id: 'mine', label: 'Твои вещи', market: true }, { id: 'passive', label: 'Пассивное' }].filter(t => !t.market || st?.member?.mode?.market !== false)} />}>
@@ -1131,8 +1082,7 @@ export default function Money({ state: appState, sub }) {
         {!marketTab && tab === 'flips' && <Flips openItem={openItem} liquid={liquidM(st?.member)} />}
         {!marketTab && tab === 'crafts' && <Crafts openItem={openItem} liquid={liquidM(st?.member)} />}
         {!marketTab && tab === 'mine' && <MyItems openItem={openItem} />}
-        {!marketTab && (tab === 'snipes' || tab === 'movers') && <p className="small"><a href="#/money/mine">← Твои вещи</a></p>}
-        {!marketTab && tab === 'snipes' && <Snipes openItem={openItem} pricesAt={st.pricesAt} />}
+        {!marketTab && tab === 'movers' && <p className="small"><a href="#/money/mine">← Твои вещи</a></p>}
         {!marketTab && tab === 'movers' && <Movers openItem={openItem} />}
         {shown === 'passive' && <PassiveTab openItem={openItem} />}
       </Card>
