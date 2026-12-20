@@ -2451,6 +2451,8 @@ table.gt .gchev { color: var(--muted); margin-left: 10px; font-size: 11px; }
 .hk-row input.bad { border-color: var(--red); }
 .hk-hint { margin-top: 6px; }
 .hk-foot { margin: 12px 0 0; }
+.hk-poll p { margin: 0 0 10px; line-height: 1.5; }
+.hk-poll .hk-row { align-items: center; }
 @media (max-width: 600px) { .hk-kv { grid-template-columns: 1fr; gap: 2px; } .hk-kv > span:not(:first-child) { margin-top: 8px; } .hk-row button { flex: 1 1 100%; } }
 /* Полоса «сохранено» прилипает к низу экрана; на телефоне — над нижним меню, во всю ширину, кнопка не переносится */
 .db-save { position: sticky; bottom: 12px; z-index: 30; margin-top: 18px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: var(--r-pill); border: 1px solid var(--card-b); background: rgba(20, 20, 20,.96); box-shadow: 0 10px 30px rgba(0,0,0,.5); }

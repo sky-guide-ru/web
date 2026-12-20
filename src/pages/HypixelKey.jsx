@@ -23,6 +23,24 @@ export default function HypixelKey() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, text }
 
+  // Автоопрос профилей: по умолчанию выключен (правила Hypixel), профили обновляются кнопкой «Обновить»
+  const [poll, setPoll] = useState(null);
+  const [pollBusy, setPollBusy] = useState(false);
+  const [pollErr, setPollErr] = useState(null);
+  useEffect(() => {
+    fetch('/api/admin/hypixel-poll', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(setPoll).catch(() => {});
+  }, []);
+  async function togglePoll() {
+    if (!poll || pollBusy) return;
+    setPollBusy(true); setPollErr(null);
+    try {
+      const r = await fetch('/api/admin/hypixel-poll', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: !poll.on }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Ошибка ${r.status}`);
+      setPoll(j);
+    } catch (e) { setPollErr(e.message); } finally { setPollBusy(false); }
+  }
+
   useEffect(() => {
     fetch('/api/admin/hypixel-key', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status === 403 ? 'Раздел только для владельца сайта' : `Ошибка ${r.status}`))))
@@ -70,6 +88,27 @@ export default function HypixelKey() {
         {d.health?.state === 'invalid' && <div className="db-check bad"><b>Hypixel отклоняет ключ:</b> {d.health.error || 'ошибка 403'}. Нужен новый ключ.</div>}
         {d.health?.state !== 'invalid' && soon && <div className="db-check bad">Ключ скоро перестанет работать. Выпусти новый и введи ниже: сайт переключится сразу.</div>}
       </section>
+
+      {poll && (
+        <section className="card hk-poll" data-news="poll">
+          <div className="hk-top">
+            <h3>Автоопрос профилей</h3>
+            <span className={`db-pill ${poll.on ? 'bad' : 'ok'}`}>{poll.on ? 'включён' : 'выключен'}</span>
+          </div>
+          <p className="muted small">
+            {poll.on
+              ? 'Сайт сам обновляет профили по расписанию: свой — раз в 1–15 минут, открытые чужие — раз в 3–10 минут. Правила Hypixel запрещают такой постоянный опрос.'
+              : 'Профили обновляются только кнопкой «Обновить» справа вверху. Открытый профиль показывает последние сохранённые данные; новый игрок загружается при первом открытии. История и лента пополняются при каждом обновлении.'}
+          </p>
+          <div className="hk-row">
+            <button type="button" className={poll.on ? 'db-pri' : 'btn'} onClick={togglePoll} disabled={pollBusy}>
+              {pollBusy ? 'Сохраняю…' : poll.on ? 'Выключить автоопрос' : 'Включить автоопрос'}
+            </button>
+            {poll.at && <span className="muted small">изменено {when(poll.at)}</span>}
+          </div>
+          {pollErr && <div className="db-check bad" role="status">{pollErr}</div>}
+        </section>
+      )}
 
       <form className="card hk-new" onSubmit={save}>
         <h3>Новый ключ</h3>
