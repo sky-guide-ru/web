@@ -42,7 +42,6 @@ export default function SiteFooter() {
         <nav className="sf-col" aria-label="Разработчикам">
           <h4>Разработчикам</h4>
           <a href="https://github.com/sky-guide-ru" {...ext}>Исходный код</a>
-          <a href="/api/docs/" {...ext}>API и правила</a>
         </nav>
         <nav className="sf-col" aria-label="Правовое">
           <h4>Правовое</h4>
