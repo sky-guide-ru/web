@@ -73,7 +73,6 @@ export default function MarketAuction({ state, picked, narrow, modeSwitch, activ
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
   const [cur, setCur] = useState(null);
   const [help, setHelp] = useState(null);
-  const [copied, setCopied] = useState(false);
   const id = picked || readLocal(AH_LAST) || list?.items?.[0]?.id || null;
   const at = state.pricesAt?.auctions;
 
@@ -121,11 +120,6 @@ export default function MarketAuction({ state, picked, narrow, modeSwitch, activ
     const f = q ? watched.filter(r => r.name.toLowerCase().includes(q.toLowerCase())) : watched;
     return sortRows(f, sort);
   }, [list, watched, tab, sort, q]);
-
-  const copyLot = () => {
-    if (!cur?.auction) return;
-    navigator.clipboard?.writeText(`/viewauction ${cur.auction}`).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
-  };
 
   const side = (
     <Card className="mk-side" title={modeSwitch} right={<span className="muted tiny" title="Сайт просматривает весь аукцион раз в 3 минуты">обновлено {ago(at)}</span>}>
@@ -209,11 +203,6 @@ export default function MarketAuction({ state, picked, narrow, modeSwitch, activ
             <div><span>Последняя продажа</span><b>{cur.last > 0 ? coins(cur.last) : '—'}</b>{cur.lastAt > 0 && <i className="muted">{ago(cur.lastAt)}</i>}</div>
             {cur.max > 0 && <div><span>Питомец 100 уровня</span><b>{coins(cur.max)}</b><i className="muted">lowest BIN</i></div>}
           </div>
-          {cur.auction && (
-            <button type="button" className="btn ghost small" style={{ marginTop: 10 }} onClick={copyLot} title="Скопировать команду: вставь её в чат игры, чтобы открыть лот">
-              {copied ? 'Скопировано' : 'Скопировать /viewauction самого дешёвого лота'}
-            </button>
-          )}
         </Card>
       )}
       {help?.texts && (
