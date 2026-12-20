@@ -1,6 +1,7 @@
 # Changelog
 
 
+- core 0.5.89. Снайп аукциона убран: в «Заработке» нет вкладки «Дешёвые лоты AH» (старый адрес #/money/snipes открывает «Методы»), из «Твоих вещей» убрана ссылка на неё. / core 0.5.89. Auction sniping removed: no «Cheap AH listings» tab in Money, the link from «Your items» is gone.
 - core 0.5.87. Открытого API для сторонних больше нет: из подвала убрана ссылка «API и правила», со страницы «Сервер» — карточка расхода ключей API. / core 0.5.87: no public API for third parties; footer API link and the API keys card on the server page removed.
 - core 0.5.86: перевод новости «Музей засчитывает сданные сеты». / core 0.5.86: translation of the museum sets fix news.
 - core 0.5.85: перевод новости «„Состояние“ без случайных скачков». / core 0.5.85: translation of the networth-spike fix news.

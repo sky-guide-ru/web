@@ -98,7 +98,7 @@ export default function MyItems({ openItem }) {
 
       <p className="muted tiny mi-foot">
         Надетое снаряжение, Wardrobe, Accessory Bag и рабочие наборы сюда не попадают. Общий рынок:{' '}
-        <a href="#/money/snipes">дешёвые лоты AH</a> и <a href="#/money/movers">движение цен</a>.
+        <a href="#/money/movers">движение цен</a>.
       </p>
     </div>
   );
