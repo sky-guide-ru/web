@@ -190,23 +190,22 @@ function LiveDot({ state, offline }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 5000); return () => clearInterval(t); }, []);
   const ok = state?.status === 'ok';
-  // Данным больше 5 минут — профиль перестал обновляться (лимит API, Hypixel лежит, сервер завис)
-  // Чужие профили сервер обновляет раз в 10 минут (бережёт лимит Hypixel), свой — каждую минуту
-  const stale = ok && Date.now() - (state.updatedAt || 0) > (state.view?.live ? 5 : 12) * 60_000;
-  // Ключ Hypixel на паузе после лимита: данные последние полученные, обновятся сами
+  // Профиль сам не обновляется (автоопрос Hypixel выключен): новые данные — кнопкой «Обновить».
+  // Здесь только честное «когда обновлялось»; зелёная точка — данным меньше 15 минут
+  const stale = ok && Date.now() - (state.updatedAt || 0) > 15 * 60_000;
+  // Ключ Hypixel на паузе после лимита: показаны последние полученные данные
   const limited = ok && state.limitedUntil > Date.now();
   const cls = offline ? 'off' : state?.fromCache ? 'stale' : stale || limited ? 'stale' : ok ? 'on' : 'off';
   const title = offline ? 'Сервер трекера не отвечает — показаны последние полученные данные'
-    : limited ? `Сайт израсходовал лимит запросов к Hypixel. Профиль обновится сам примерно в ${new Date(state.limitedUntil).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`
-    : stale ? 'Профиль давно не обновлялся. Нажми «Обновить» или проверь сервер'
-    : 'Профиль обновляется автоматически';
+    : limited ? `Сайт израсходовал лимит запросов к Hypixel. Кнопка «Обновить» снова заработает примерно в ${new Date(state.limitedUntil).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`
+    : 'Свежие данные из Hypixel — кнопкой «Обновить» справа вверху';
   const when = state?.updatedAt ? ` · данные ${ago(state.updatedAt)}` : '';
   return (
     <div className={`live ${cls}`} title={title + when}>
       <span className="dot" />
       {offline ? <>Нет связи с сервером{state?.updatedAt ? ` · данные ${ago(state.updatedAt)}` : ''}</>
         : state?.fromCache ? <>Подключаюсь… · данные {ago(state.updatedAt)}</>
-        : ok ? <>{limited ? 'Лимит Hypixel' : stale ? 'Давно не обновлялось' : 'Живые данные'} · {ago(state.updatedAt)}</>
+        : ok ? <>{limited ? <>Лимит Hypixel · {ago(state.updatedAt)}</> : <><span className="live-w">Обновлено </span>{ago(state.updatedAt)}</>}</>
         : state?.status === 'no_key' ? 'Нет API-ключа' : state?.status === 'error' ? 'Ошибка обновления' : 'Загрузка…'}
     </div>
   );
