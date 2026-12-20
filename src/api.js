@@ -300,8 +300,8 @@ export function useLiveState() {
     document.addEventListener('visibilitychange', vis);
     return () => { es.close(); clearTimeout(retry); clearInterval(t); document.removeEventListener('visibilitychange', vis); };
   }, [load]);
-  // Чужой профиль (и свой профиль друга) сервер обновляет по запросу, пока его смотрят: спрашиваем каждую минуту.
-  // Профиль владельца обновляется сам и приходит событием — ему хватит редкой проверки
+  // Перечитываем то, что уже лежит на сервере (цены, профиль после чужого «Обновить»): в Hypixel эта проверка не ходит,
+  // профиль сервер обновляет только по кнопке «Обновить» (автоопрос выключен на странице «Ключ Hypixel»)
   useEffect(() => {
     const t = setInterval(load, view || !me.admin ? 60_000 : 120_000);
     return () => clearInterval(t);
