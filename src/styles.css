@@ -435,6 +435,8 @@ span.chip:not([role=button]) { cursor: default; }
 .done-bar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 10px; color: var(--muted); }
 .road-step.flash .road-card { box-shadow: 0 0 0 2px var(--accent), 0 0 30px rgba(var(--acc-rgb), .45); transition: box-shadow .3s; }
 .live.stale .dot { background: #ffd25a; }
+/* Узкий телефон: «Обновлено» не помещается рядом с кнопкой — остаётся только время («16 сек назад») */
+@media (max-width: 480px) { .live .live-w { display: none; } }
 .pets-tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; } .pets-tools .search { flex: 1 1 240px; margin-bottom: 0; }
 .wiki-start .sub-h:first-child { margin-top: 0; } .wiki-start .chips { margin-bottom: 12px; }
 .owned { color: var(--green); margin-top: 6px; }

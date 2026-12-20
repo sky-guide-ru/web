@@ -21,7 +21,7 @@ export function explainProfileError({ error = '', errorCode = null, player = 'и
   if ((errorCode === 'RATE' || /429/.test(t)) && /суточн/i.test(t)) {
     return { kind: 'rate', who: 'ограничение Hypixel', title: 'Запросы к Hypixel на сегодня закончились',
       text: 'Hypixel ограничивает, сколько профилей сайт может спросить за сутки. Сайт исправен: уже открытые профили видны по последним данным, новые загрузятся после сброса лимита.',
-      fix: ['Загляни через несколько часов: сайт сам продолжит обновлять профили.'], retry: false };
+      fix: ['Загляни через несколько часов и нажми «Обновить»: лимит к тому времени сбросится.'], retry: false };
   }
   if (errorCode === 'RATE' || /429|rate.?limit|частоту запросов/i.test(t)) {
     return { kind: 'rate', who: 'ограничение Hypixel', title: 'Hypixel просит подождать',

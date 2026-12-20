@@ -481,7 +481,7 @@ img.tex-broken { visibility: hidden; }
   .topbar .who-btn, .topbar .who-btn > div { min-width: 0; }
   .topbar .who-btn .muted.small, .topbar .who-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
-/* Узкий ПК (801-1199px): кооп-соседи — в списке игроков, от «Живых данных» остаётся точка (время — в подсказке) */
+/* Узкий ПК (801-1199px): кооп-соседи — в списке игроков, от значка «Обновлено …» остаётся точка (время — в подсказке) */
 @media (min-width: 801px) and (max-width: 1199px) {
   .topbar .coop-quick { display: none; }
   .topbar .live { font-size: 0; gap: 0; padding: 9px; }
