@@ -1,5 +1,6 @@
 # Changelog
 
+- core 0.5.95. Hypixel — только по действию человека: на странице «Ключ Hypixel» нет переключателя автоопроса; «Сравнение» перечитывает игроков раз в 90 с только из того, что есть на сервере (Hypixel — при открытии), игрок, которого сервер забыл, остаётся на экране как был; тихие перечитывания страницы не сбрасывают профиль на экране, повтор после сбоя/запуска сервера остаётся «открытием». / core 0.5.95: Hypixel only on a person's action; auto-poll switch removed, compare refresh is cache-only.
 
 - Учёт подвисаний и посещений: заход по обычному адресу (/guides/…, /item/…, /news) записывается в свой раздел, а не в «Обзор». / Jank and visit stats: path URLs (/guides/…, /item/…, /news) count for their own section, not Overview.
 - core 0.5.91: советы по чарам инструментов (Turbo своей культуры, полный набор, Endcap). / core 0.5.91: tool enchant advice (own-crop Turbo, full sets, Endcaps).

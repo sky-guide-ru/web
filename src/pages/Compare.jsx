@@ -57,11 +57,17 @@ export default function Compare({ sub }) {
     if (!list.length) { setData(null); return; }
     let alive = true;
     setLoading(true); setErr(null);
-    const load = () => api(`/compare?${list.map(p => `p=${encodeURIComponent(`${p.player}/${p.profile || ''}`)}`).join('&')}`)
-      .then(d => { if (alive) { setData(d); setLoading(false); } })
+    // Открыли сравнение или поменяли игроков (open) — сервер может спросить Hypixel, если данным больше 10 минут.
+    // Перечитывание раз в 90 с — только то, что уже есть на сервере: игрока, которого там уже нет, оставляем как было
+    const load = open => api(`/compare?${list.map(p => `p=${encodeURIComponent(`${p.player}/${p.profile || ''}`)}`).join('&')}`, open ? { headers: { 'X-SB-Open': '1' } } : {})
+      .then(d => {
+        if (!alive) return;
+        setData(prev => (open || !prev?.players ? d : { ...d, players: d.players.map((p, i) => (p.errorCode === 'NOT_OPENED' && prev.players[i] && !prev.players[i].error ? prev.players[i] : p)) }));
+        setLoading(false);
+      })
       .catch(e => { if (alive) { setErr(e.message); setLoading(false); } });
-    load();
-    const t = setInterval(load, 90_000); // профили обновляются раз в 1–3 минуты
+    load(true);
+    const t = setInterval(() => load(false), 90_000);
     return () => { alive = false; clearInterval(t); };
   }, [enc(list)]);
 

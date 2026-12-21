@@ -242,7 +242,9 @@ export function useLiveState() {
       .then(async s => {
         fails.current = 0;
         if (asked !== viewKey(getView())) return; // пока грузилось, переключились на другого игрока
-        if (s.errorCode === 'PASSIVE') return; // вкладка в фоне, профиль ещё не загружен: спросим, когда её откроют
+        // Вкладка в фоне или тихое перечитывание, а профиля на сервере уже нет (перезапуск, вытеснен другими):
+        // в Hypixel сервер ради этого не ходит — оставляем то, что на экране, до следующего открытия
+        if (s.errorCode === 'PASSIVE' || s.errorCode === 'NOT_OPENED') return;
         if (s.member?.profileId) await prepareAccount(s, asked);
         if (asked !== viewKey(getView())) return;
         // Сервер только запускается (или первый запрос к Hypixel упал) и профиля ещё нет —
@@ -252,7 +254,7 @@ export function useLiveState() {
         // Сайт только что обновился и профиль ещё грузится (обычно секунды): спрашиваем каждые 2 с, а не ждём события
         // потока, — оно теряется, если поток переподключился позже, и шапка висела в «Подключаюсь…» до опроса раз в минуту
         if (s.status === 'starting' && !s.member) {
-          if (startTries.current < 30) { startTries.current++; setTimeout(() => { if (viewKey(getView()) === asked) load(); }, 2000); }
+          if (startTries.current < 30) { startTries.current++; setTimeout(() => { if (viewKey(getView()) === asked) load(o); }, 2000); }
           return;
         }
         startTries.current = 0;
@@ -265,7 +267,7 @@ export function useLiveState() {
       .catch(() => {
         if (++fails.current >= 2) return setOffline(true);
         clearTimeout(again.current);
-        again.current = setTimeout(() => load(), 3000);
+        again.current = setTimeout(() => load(o), 3000); // повтор того же действия: открытие остаётся открытием
       })
       .finally(() => { busy.current = false; });
   }, []);
