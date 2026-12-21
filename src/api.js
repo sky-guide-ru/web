@@ -129,6 +129,9 @@ export function useView() {
   return v;
 }
 
+/** Пометка для useLiveState().load: запрос по действию человека (открыл профиль) */
+const OPEN = Object.freeze({ open: true });
+
 export async function api(path, opts = {}) {
   // Вкладка в фоне: сервер отдаст данные из кэша и не станет ради неё спрашивать Hypixel (лимит ключа)
   const bg = typeof document !== 'undefined' && document.hidden ? { 'X-SB-Hidden': '1' } : {};
@@ -229,10 +232,13 @@ export function useLiveState() {
   // «Нет связи» пишем только после подтверждённого сбоя: один неудачный запрос (сервер перезапускается, моргнула сеть)
   // перепроверяем через 3 с, а до ответа шапка остаётся в «Загрузка…» или с прежними данными
   const fails = useRef(0), busy = useRef(false), again = useRef(null);
-  const load = useCallback(() => {
+  // load(OPEN) — человек сам открыл профиль (заход на сайт, перезагрузка, выбор ника, возврат на вкладку): сервер
+  // возьмёт свежие данные у Hypixel, если сохранённым больше 10 минут. Тихие перечитывания (раз в минуту, события
+  // потока, повторы) идут без пометки и в Hypixel не ходят — правила Hypixel запрещают постоянный опрос игроков
+  const load = useCallback(o => {
     const asked = viewKey(getView());
     busy.current = true;
-    return api('/state')
+    return api('/state', o === OPEN ? { headers: { 'X-SB-Open': '1' } } : {})
       .then(async s => {
         fails.current = 0;
         if (asked !== viewKey(getView())) return; // пока грузилось, переключились на другого игрока
@@ -269,10 +275,10 @@ export function useLiveState() {
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     setState(readStateCache());
-    load();
+    load(OPEN);
   }, [vk, load]);
   useEffect(() => {
-    load();
+    load(OPEN);
     let es = null, retry = null, tries = 0, opened = false;
     const connect = () => {
       es = new EventSource('/api/stream');
@@ -296,12 +302,12 @@ export function useLiveState() {
     // Запасной путь, если поток не переподключился сам: раз в 30 с и при возврате на вкладку
     const t = setInterval(checkBuild, 30_000);
     // Вернулись на вкладку: свежие данные сразу (пока вкладка была в фоне, сервер профиль ради неё не обновлял)
-    const vis = () => { if (!document.hidden) { checkBuild(); load(); } };
+    const vis = () => { if (!document.hidden) { checkBuild(); load(OPEN); } };
     document.addEventListener('visibilitychange', vis);
     return () => { es.close(); clearTimeout(retry); clearInterval(t); document.removeEventListener('visibilitychange', vis); };
   }, [load]);
   // Перечитываем то, что уже лежит на сервере (цены, профиль после чужого «Обновить»): в Hypixel эта проверка не ходит,
-  // профиль сервер обновляет только по кнопке «Обновить» (автоопрос выключен на странице «Ключ Hypixel»)
+  // профиль сервер обновляет только когда его открывают (load(OPEN), кэш 10 минут) или по кнопке «Обновить»
   useEffect(() => {
     const t = setInterval(load, view || !me.admin ? 60_000 : 120_000);
     return () => clearInterval(t);

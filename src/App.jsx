@@ -190,15 +190,15 @@ function LiveDot({ state, offline }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 5000); return () => clearInterval(t); }, []);
   const ok = state?.status === 'ok';
-  // Профиль сам не обновляется (автоопрос Hypixel выключен): новые данные — кнопкой «Обновить».
-  // Здесь только честное «когда обновлялось»; зелёная точка — данным меньше 15 минут
+  // Профиль сам не обновляется (автоопрос Hypixel выключен): свежие данные — при открытии профиля, если сохранённым
+  // больше 10 минут, или кнопкой «Обновить». Здесь только честное «когда обновлялось»; зелёная точка — меньше 15 минут
   const stale = ok && Date.now() - (state.updatedAt || 0) > 15 * 60_000;
   // Ключ Hypixel на паузе после лимита: показаны последние полученные данные
   const limited = ok && state.limitedUntil > Date.now();
   const cls = offline ? 'off' : state?.fromCache ? 'stale' : stale || limited ? 'stale' : ok ? 'on' : 'off';
   const title = offline ? 'Сервер трекера не отвечает — показаны последние полученные данные'
     : limited ? `Сайт израсходовал лимит запросов к Hypixel. Кнопка «Обновить» снова заработает примерно в ${new Date(state.limitedUntil).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`
-    : 'Свежие данные из Hypixel — кнопкой «Обновить» справа вверху';
+    : 'Профиль обновляется, когда его открывают (если данным больше 10 минут), или кнопкой «Обновить» справа вверху';
   const when = state?.updatedAt ? ` · данные ${ago(state.updatedAt)}` : '';
   return (
     <div className={`live ${cls}`} title={title + when}>
