@@ -1,6 +1,7 @@
 # Changelog
 
 
+- Учёт подвисаний и посещений: заход по обычному адресу (/guides/…, /item/…, /news) записывается в свой раздел, а не в «Обзор». / Jank and visit stats: path URLs (/guides/…, /item/…, /news) count for their own section, not Overview.
 - core 0.5.91: советы по чарам инструментов (Turbo своей культуры, полный набор, Endcap). / core 0.5.91: tool enchant advice (own-crop Turbo, full sets, Endcaps).
 - core 0.5.90. Снайп аукциона убран: в «Заработке» нет вкладки «Дешёвые лоты AH» (старый адрес #/money/snipes открывает «Методы»), из «Твоих вещей» убрана ссылка на неё; на «Рынке» → Auction House нет кнопки «Скопировать /viewauction самого дешёвого лота», цена лота осталась. / core 0.5.90. Auction sniping removed: no «Cheap AH listings» tab in Money, the link from «Your items» is gone.
 - core 0.5.87. Открытого API для сторонних больше нет: из подвала убрана ссылка «API и правила», со страницы «Сервер» — карточка расхода ключей API. / core 0.5.87: no public API for third parties; footer API link and the API keys card on the server page removed.

@@ -4,11 +4,12 @@
 // дольше 0,1 с, по разделам). Если в браузере включено «Не отслеживать» — просмотры и подвисания не считаются.
 import { me } from './api.js';
 import { LANG } from './i18n.js';
+import { sectionOf } from './telemetrySection.js';
 
 const dnt = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
 // Метки utm из адреса входа (?utm_source=discord) — запоминаем сразу, пока страница не поменяла адрес
 const utm = /[?&]utm_source=/.test(location.search) ? location.search.slice(0, 500) : '';
-const section = () => (location.hash.replace(/^#\/?/, '') || 'overview').split(/[/?]/)[0].toLowerCase().slice(0, 24);
+const section = () => sectionOf(location.hash, location.pathname);
 const queue = [];
 let timer = null;
 
