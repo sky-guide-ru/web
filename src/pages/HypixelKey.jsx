@@ -23,7 +23,7 @@ export default function HypixelKey() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, text }
 
-  // Автоопрос профилей: по умолчанию выключен (правила Hypixel), профили обновляются кнопкой «Обновить»
+  // Автоопрос профилей: по умолчанию выключен (правила Hypixel), профили обновляются при открытии (кэш 10 минут) и кнопкой «Обновить»
   const [poll, setPoll] = useState(null);
   const [pollBusy, setPollBusy] = useState(false);
   const [pollErr, setPollErr] = useState(null);
@@ -98,7 +98,7 @@ export default function HypixelKey() {
           <p className="muted small">
             {poll.on
               ? 'Сайт сам обновляет профили по расписанию: свой — раз в 1–15 минут, открытые чужие — раз в 3–10 минут. Правила Hypixel запрещают такой постоянный опрос.'
-              : 'Профили обновляются только кнопкой «Обновить» справа вверху. Открытый профиль показывает последние сохранённые данные; новый игрок загружается при первом открытии. История и лента пополняются при каждом обновлении.'}
+              : 'Профиль обновляется, только когда его открывает человек (если данным больше 10 минут), и кнопкой «Обновить» справа вверху (не чаще раза в минуту). Фоновая вкладка и тихие перечитывания страницы в Hypixel не ходят. История и лента пополняются при каждом обновлении.'}
           </p>
           <div className="hk-row">
             <button type="button" className={poll.on ? 'db-pri' : 'btn'} onClick={togglePoll} disabled={pollBusy}>
