@@ -187,7 +187,7 @@ export function useUpgrades(id) {
   return st;
 }
 
-const MARK = { good: ['выгодно', 'var(--green)'], bad: ['дорого за мало', 'var(--red)'], small: ['мелкая прибавка', 'var(--muted)'], core: ['основа', 'var(--gold)'], situational: ['по ситуации', 'var(--link)'] };
+const MARK = { have: ['стоит', 'var(--green)'], good: ['выгодно', 'var(--green)'], bad: ['дорого за мало', 'var(--red)'], small: ['мелкая прибавка', 'var(--muted)'], core: ['основа', 'var(--gold)'], situational: ['по ситуации', 'var(--link)'] };
 const Mark = ({ m }) => (MARK[m] ? <span className="badge wc-mk" style={{ '--badge': MARK[m][1] }}>{MARK[m][0]}</span> : null);
 const pctS = v => `+${String(Math.round(v * 10) / 10).replace('.', ',')}%`;
 /** «+12% урона · +24% EHP» */
@@ -238,26 +238,29 @@ function Best({ steps, metric, open, pieces }) {
 }
 
 function Ench({ list, metric }) {
-  const main = list.filter(e => e.common || e.gain), rest = list.filter(e => !main.includes(e));
-  const row = e => <UpLine key={e.id} name={e.name} x={e.max} cost={e.cost} badge={MARK[e.mark] && <Mark m={e.mark} />}
-    lead={gainText(e.gain, metric)} text={[e.ultimate ? 'Ultimate: только одна на вещь' : '', clean(e), e.conflicts?.length ? `не вместе с ${e.conflicts.join(', ')}` : ''].filter(Boolean).join(' · ')} />;
+  const main = list.filter(e => !e.done && (e.common || e.gain)), done = list.filter(e => e.done), rest = list.filter(e => !main.includes(e) && !e.done);
+  const row = e => <UpLine key={e.id} name={e.name} x={e.max} cost={e.done ? undefined : e.cost} badge={e.done ? <Mark m="have" /> : MARK[e.mark] && <Mark m={e.mark} />}
+    lead={e.done ? '' : gainText(e.gain, metric)} text={e.done ? '' : [e.have ? `сейчас ${e.have}` : '', e.ultimate ? 'Ultimate: только одна на вещь' : '', clean(e), e.conflicts?.length ? `не вместе с ${e.conflicts.join(', ')}` : ''].filter(Boolean).join(' · ')} />;
   return <>
     <div className="muted small wc-note"><Rich text="Максимальный уровень книгой. Цена — книга или книги ниже уровнем, объединённые на наковальне." /></div>
     {main.map(row)}
+    {done.length > 0 && <details className="wc-more"><summary>Уже на максимуме · {done.length}</summary>{done.map(row)}</details>}
     {rest.length > 0 && <details className="wc-more"><summary>Остальные чары · {rest.length}</summary>{rest.map(row)}</details>}
   </>;
 }
 
 function Reforges({ list, metric, open }) {
-  return list.map(r => <UpLine key={r.stone} name={`Reforge ${r.name}`} cost={r.cost} badge={r.best ? <Mark m="good" /> : MARK[r.mark] && r.mark !== 'good' ? <Mark m={r.mark} /> : null} onClick={() => open?.(r.stone)}
+  return list.map(r => <UpLine key={r.stone} name={`Reforge ${r.name}`} cost={r.current ? undefined : r.cost} badge={r.current ? <Mark m="have" /> : r.best ? <Mark m="good" /> : MARK[r.mark] && r.mark !== 'good' ? <Mark m={r.mark} /> : null} onClick={() => open?.(r.stone)}
     lead={gainText(r.gain, metric)} text={[r.stoneName, r.ability].filter(Boolean).join(' · ')} />);
 }
 
 const GROUP_TAB = [['stars', 'Звёзды'], ['gems', 'Gemstone'], ['books', 'Книги'], ['scrolls', 'Свитки'], ['parts', 'Детали'], ['pet', 'Питомец'], ['fuel', 'Топливо'], ['upgrade', 'Улучшения миньона']];
 
 /** Вкладки улучшений по ответу сервера; у брони — переключатель «Этот кусок / Весь сет» */
-export function useUpgradeTabs(p, open) {
-  const u = useUpgrades(p.id);
+export function useUpgradeTabs(p, open, mine = null) {
+  // своя вещь: шаги от того, что уже вложено в экземпляр игрока (ответ /api/item/:id/upgrades → copies[].wiki)
+  const common = useUpgrades(p.id);
+  const u = mine || common;
   const [scope, setScope] = useState('piece');
   if (!u) return { tabs: [], head: null };
   const set = u.set && scope === 'set';
@@ -283,11 +286,11 @@ export function useUpgradeTabs(p, open) {
 }
 
 /** «Улучшить и применить»: только вкладки, которые подходят к вещи */
-export function UpgradeCard({ p, open }) {
+export function UpgradeCard({ p, open, mine = null }) {
   const st = p.stars;
   p = { ...p, usedIn: p.usedIn || [], upgradesTo: p.upgradesTo || [], upgradesFrom: p.upgradesFrom || [], gems: p.gems || [] };
   const usedIn = p.usedIn.filter(x => !p.upgradesTo.some(u => u.id === x.id));
-  const up = useUpgradeTabs(p, open);
+  const up = useUpgradeTabs(p, open, mine);
   const tabs = [...up.tabs];
   if (st && !tabs.some(t => t[0] === 'Звёзды')) tabs.push(['Звёзды', <Stars st={st} />]);
   if (p.gems.length && !tabs.some(t => t[0] === 'Gemstone')) tabs.push(['Gemstone', <Gems gems={p.gems} />]);
