@@ -181,7 +181,7 @@ export function ItemView({ id, uuid, onOpen }) {
           {copy.family && <AccFamily f={copy.family} id={data.id} open={open} sellable={copy.sellable !== false} />}
         </div>}
         {/* две колонки-стопки: описание (и сет) слева, «Как получить» справа, «Улучшить» — в ту, что короче */}
-        <Cols key={data.id} left={<>{lore}{obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}</>} right={how} float={<UpgradeCard p={w} open={open} />} />
+        <Cols key={data.id} left={<>{lore}{obtain.data?.set && <ArmorSet set={obtain.data.set} open={open} />}</>} right={how} float={<UpgradeCard p={w} open={open} mine={copy?.wiki || null} />} />
         {/* график смотрят в последнюю очередь — всегда внизу во всю ширину */}
         {chart && <div className="wk-card wk-mine wc-wide">{chart}</div>}
       </div>
@@ -536,7 +536,7 @@ class ItemBoundary extends Component {
 
 const PLACES = {
   inventory: 'инвентарь', armor: 'надето', equipment: 'экипировка', wardrobe: 'гардероб', enderChest: 'эндер-сундук',
-  vault: 'личное хранилище', talismans: 'Accessory Bag', quiver: 'колчан', potions: 'Potion Bag', fishingBag: 'Fishing Bag',
+  vault: 'личное хранилище', talismans: 'Accessory Bag', quiver: 'колчан', potions: 'Potion Bag', fishingBag: 'Fishing Bag', toolkit: 'Toolkit',
 };
 // Где этот предмет лежит у игрока: «инвентарь ×1 · рюкзак 3 ×2 · мешки ×120»
 export function whereOwned(inv, id) {

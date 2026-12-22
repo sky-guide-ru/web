@@ -58,7 +58,7 @@ function SetsView({ sets, openItem }) {
   );
 }
 
-const PLACE_RU = { inventory: 'Инвентарь', enderChest: 'Ender Chest', wardrobe: 'Wardrobe', wardrobeEquipment: 'Wardrobe (Equipment)', vault: 'Personal Vault', talismans: 'Accessory Bag', armor: 'Надето', equipment: 'Экипировка', quiver: 'Quiver', fishingBag: 'Fishing Bag', potions: 'Potion Bag' };
+const PLACE_RU = { inventory: 'Инвентарь', enderChest: 'Ender Chest', wardrobe: 'Wardrobe', wardrobeEquipment: 'Wardrobe (Equipment)', vault: 'Personal Vault', talismans: 'Accessory Bag', armor: 'Надето', equipment: 'Экипировка', quiver: 'Quiver', fishingBag: 'Fishing Bag', potions: 'Potion Bag', toolkit: 'Toolkit' };
 
 // Все предметы из всех хранилищ с подписью, где лежат
 function allStored(data) {
@@ -93,6 +93,7 @@ function Storage({ openItem }) {
     { id: 'inventory', label: 'Инвентарь' }, { id: 'enderChest', label: 'Ender Chest' }, { id: 'wardrobe', label: 'Wardrobe' }, { id: 'equipmentSets', label: 'Наборы снаряжения' },
     { id: 'vault', label: 'Personal Vault' }, { id: 'talismans', label: 'Accessory Bag' }, { id: 'quiver', label: 'Quiver' },
     { id: 'sacksBag', label: 'Сумка мешков' }, { id: 'potions', label: 'Potion Bag' },
+    ...(data.toolkit?.length ? [{ id: 'toolkit', label: 'Toolkit' }] : []),
     ...(data.rift ? [{ id: 'riftInventory', label: 'Rift: инвентарь' }, { id: 'riftEnder', label: 'Rift: эндер-сундук' }] : []),
     ...Object.keys(data.backpacks || {}).sort((a, b) => a - b).map(k => ({ id: `bp${k}`, label: `Backpack ${Number(k) + 1}` })),
   ];
