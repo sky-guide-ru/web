@@ -7,14 +7,16 @@ import { openNewsLink } from '../newsLinks.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { useApp } from '../App.jsx';
 import { Rich } from '../guides/Rich.jsx';
+import { EN, LOCALE } from '../i18n.js';
 import './RoutePlan.css';
 
 const STYLES = [['auto', 'как выгоднее'], ['buy', 'покупать'], ['farm', 'фармить']];
 const HOW = { buy: 'купить', farm: 'добыть самому', 'farm-or-buy': 'добыть или купить' };
 const LANE_MAX = 5;
-const title = t => (t && typeof t === 'object' ? t.ru || t.en || '' : t || '');
+// название цели приходит парой { ru, en }: на /en/ — английское
+const title = t => (t && typeof t === 'object' ? (EN ? t.en || t.ru : t.ru || t.en) || '' : t || '');
 const whyOf = s => s.why?.[0]?.why || '';
-const numOf = s => (s.have != null && s.need != null ? `${Number(s.have).toLocaleString('ru-RU')} / ${Number(s.need).toLocaleString('ru-RU')}` : '');
+const numOf = s => (s.have != null && s.need != null ? `${Number(s.have).toLocaleString(LOCALE)} / ${Number(s.need).toLocaleString(LOCALE)}` : '');
 const icoOf = s => s.icon || (String(s.id).startsWith('item:') ? s.id.slice(5) : 'BARRIER');
 
 /** Строки «как выполнить»: шаги с сервера (NPC, место, координаты, цена), иначе путь из справочника и расчёты плана */
