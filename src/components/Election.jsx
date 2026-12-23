@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { EN, LOCALE } from '../i18n.js';
 import { Card, Empty } from './ui.jsx';
 import { ItemIcon } from './ItemIcon.jsx';
+import { endDot } from '../api.js';
 import { useNow, left } from '../pages/Events.jsx';
 import { useNewsPopup } from '../news.js';
 import { updateInfo } from '../update.js';
@@ -81,7 +82,7 @@ export function ElectionCard({ cal, now }) {
                   </div>
                   {c.why && <div className="tiny el-why">{c.why}</div>}
                   {c.strong && c.isNew && <div className="tiny el-why">Сильные перки обычно поднимают голоса.</div>}
-                  {c.ifWin && i < 2 && <div className="el-ifwin">Если победит: {c.ifWin}, {day(e.closes)} – {day(e.closes + YEAR_MS)}.</div>}
+                  {c.ifWin && i < 2 && <div className="el-ifwin">Если победит: {c.ifWin}, {day(e.closes)} – {day(e.closes + YEAR_MS)}{endDot(day(e.closes + YEAR_MS))}</div>}
                 </div>
               </div>
             ))}

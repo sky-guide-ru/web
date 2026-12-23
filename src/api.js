@@ -421,7 +421,12 @@ export const prettyId = id => (id ? String(id).split('_').filter(Boolean).map(w 
 // Чем отличаются два предмета с одним названием, если редкость тоже совпала: «данжевая версия», а не сырой STARRED_BAT_WAND
 export const variantLabel = id => (/^STARRED_/.test(id) ? 'данжевая версия ✪' : /^DUNGEON_/.test(id) ? 'из данжа' : id);
 
+/** Точка в конце фразы, если строка перед ней уже не кончается точкой («117,6 тыс.», «31 дек.») */
+export const endDot = s => (/\.$/.test(String(s ?? '')) ? '' : '.');
+
 export function plural(n, one, few, many) {
+  // По-английски форм две, перевод — по русскому слову: «421 items», а не «421 item». У «раз / раза / раз» множественное — вторая
+  if (EN) return Math.abs(n) === 1 ? one : one === many ? few : many;
   const a = Math.abs(n) % 100, b = a % 10;
   if (a > 10 && a < 20) return many;
   if (b > 1 && b < 5) return few;

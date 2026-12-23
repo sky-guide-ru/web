@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { Card, Stat, Empty, Progress } from '../components/ui.jsx';
 import { RefsProvider, Rich } from '../guides/Rich.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { useApi, coins, num, plural, useHashTab } from '../api.js';
+import { useApi, coins, num, plural, endDot, useHashTab } from '../api.js';
 import { useApp } from '../App.jsx';
 import StashSell, { sellTile } from './StashSell.jsx';
 import { WarpChip } from '../guides/warps.jsx';
@@ -206,7 +206,7 @@ function Essence({ res }) {
             <div className={`essence-sell small ${t.price > 0 ? '' : 'no'}`}>
               <b>Продать:</b>{' '}
               {t.price > 0
-                ? <>можно, на базаре ~{coins(t.price)} за штуку{t.amount > 0 && <> — весь запас <span className="gold">{coins(t.value)}</span></>}.</>
+                ? <>можно, на базаре ~{coins(t.price)} за штуку{t.amount > 0 && <> — весь запас <span className="gold">{coins(t.value)}</span></>}{endDot(t.amount > 0 ? coins(t.value) : '')}</>
                 : <>на базаре сейчас нет цены — эту эссенцию только тратят.</>}
               {t.sellNote && <div className="tiny muted"><Rich text={t.sellNote} /></div>}
             </div>

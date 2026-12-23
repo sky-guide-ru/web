@@ -2256,7 +2256,7 @@ tr.grp td { background: rgba(255,255,255,.04); font-weight: 700; font-size: 12px
   .sl-head { display: none; }
   .sl-row { grid-template-columns: 22px minmax(0,1fr) auto; grid-template-areas: 'c i v' 'c w v' 'c d d'; row-gap: 4px; }
   .sl-row input { grid-area: c; align-self: start; margin-top: 8px; }
-  .sl-item { grid-area: i; } .sl-where { grid-area: w; flex-direction: row; align-items: center; gap: 6px; padding-left: 42px; }
+  .sl-row .sl-item { grid-area: i; } .sl-where { grid-area: w; flex-direction: row; align-items: center; gap: 6px; padding-left: 42px; }
   .sl-val { grid-area: v; } .sl-dem { grid-area: d; padding-left: 42px; }
   .sl-keep, .sl-crow { grid-template-columns: minmax(0,1fr); }
 }

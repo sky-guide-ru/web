@@ -1045,7 +1045,7 @@ function MoneyMethods({ openItem, mode, owner }) {
       <MoneyPicks picks={plan.picks} methods={methods} onOpen={id => setOpen(id)} />
       <div className="mt-filters">
         <input className="search mt-search" placeholder="Поиск метода: слеер, данж, гемы…" value={q} onChange={e => setQ(e.target.value)} />
-        <Pick label="Доступность" value={avail} onChange={setAvail} options={[['', 'Все'], ['now', 'Доступны сейчас'], ['soft', 'С докупкой'], ['near', 'Не хватает одного'], ['locked', 'Пока закрыты']]} />
+        <Pick label="Доступность" value={avail} onChange={setAvail} options={[['', 'Все'], ['now', 'Доступны сейчас'], ['soft', 'Не всё готово'], ['near', 'Не хватает одного'], ['locked', 'Пока закрыты']]} />
         <Pick label="Формат" value={effort} onChange={setEffort} options={[['', 'Любой'], ['afk', 'Пассивно'], ['semi', 'Спокойная игра'], ['focus', 'Активная игра'], ['party', 'Нужна команда'], ['daily', 'Раз в день']]} />
         <Pick label="Риск" value={risk} onChange={setRisk} options={[['', 'Любой'], ['low', 'Низкий'], ['mid', 'Средний'], ['high', 'Высокий']]} />
         <Pick label="Сортировка" value={sort} onChange={setSort} options={Object.entries(METHOD_SORTS).map(([k, [l]]) => [k, l])} />
