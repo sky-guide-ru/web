@@ -5,6 +5,7 @@ import Collectibles from './Collectibles.jsx';
 import Forge from './Forge.jsx';
 import Dragons from './Dragons.jsx';
 import Bestiary from './Bestiary.jsx';
+import Setup from './Setup.jsx';
 
 // Свои компоненты для гайдов: id гайда → компонент ({ guide, state }).
 // Гайды без своего компонента рисуются общим рендером (GenericGuide из parts.jsx).
@@ -17,4 +18,5 @@ export const CUSTOM = {
   forge: Forge,
   dragons: Dragons,
   bestiary: Bestiary,
+  setup: Setup,
 };

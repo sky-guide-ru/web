@@ -196,13 +196,13 @@ export default function PlayerSwitcher({ state, view }) {
 }
 
 /** Под шапкой: гостю — только важные пометки (нет такого профиля, выключен API); вошедшему на чужом профиле — тихая подсказка */
-export function FriendBanner({ state, view }) {
+export function FriendBanner({ state, view, onRefresh, refreshing }) {
   if (!view || state?.view?.failed) return null;
   const name = state?.player?.name || view.player;
   const prof = state?.member?.profileName || view.profile;
   const missing = state?.view?.missingProfile && state?.member;
-  const apiOff = state?.member?.apiDisabled;
   const hint = !me.guest;
+  const apiOff = apiOffOf(state?.member).length > 0;
   if (!hint && !missing && !apiOff) return null;
   return (
     <div className="friend-banner quiet">
@@ -211,17 +211,47 @@ export function FriendBanner({ state, view }) {
       {missing && (
         <div className="api-off-note">Профиля «{state.view.missingProfile}» у {name} нет, поэтому открыт <b>{state.member.profileName}</b>. Другие профили — в списке под ником.</div>
       )}
-      {apiOff && <ApiOffNote name={name} />}
+      {apiOff && <ApiAccessNote member={state?.member} name={name} onRefresh={onRefresh} refreshing={refreshing} />}
     </div>
   );
 }
 
-/** У игрока в настройках выключен доступ к инвентарю: без пояснения профиль выглядит пустым («0 уровень») */
-export function ApiOffNote({ name, self = false }) {
+// Переключатели SkyBlock Menu → Settings → API Settings, по порядку меню (core parse/api-access.js отдаёт member.apiAccess)
+const SWITCHES = [
+  ['skills', 'Skills', 'diamond_sword', 'скиллы'],
+  ['collections', 'Collections', 'painting', 'коллекции'],
+  ['inventory', 'Inventory', 'chest', 'снаряжение, аксессуары и вещи'],
+  ['vault', 'Personal Bank Vault', 'ender_chest', 'вещи в Personal Vault'],
+  ['museum', 'Museum', 'gold_block', 'музей'],
+];
+const MARK = { on: '✓', off: '✗', unknown: '?' };
+
+/** Сайт видит профиль не целиком: какие переключатели API выключены, чего из-за этого не видно, как включить.
+ *  Без пояснения профиль с выключенным API выглядит пустым («0 уровень»). Показывается, только если что-то точно выключено. */
+const accessOf = member => member?.apiAccess || (member?.apiDisabled ? { inventory: 'off' } : null);
+const apiOffOf = member => { const acc = accessOf(member); return acc ? SWITCHES.filter(([k]) => acc[k] === 'off') : []; };
+
+export function ApiAccessNote({ member, name, self = false, onRefresh, refreshing }) {
+  const acc = accessOf(member);
+  const off = apiOffOf(member);
+  if (!off.length) return null;
   return (
-    <div className="api-off-note">
-      {self ? 'У тебя' : <>У <b>{name}</b></>} в настройках Hypixel выключен доступ к инвентарю через API, поэтому снаряжение, аксессуары, деньги и план здесь неполные.
-      {' '}Включить: в игре <b>SkyBlock Menu → Settings → API Settings</b>, затем подождать пару минут.
+    <div className="api-off-note api-access" role="status">
+      <b>{self ? 'Сайт видит твой профиль не целиком' : <>Сайт видит профиль <span className="api-nick">{name}</span> не целиком</>}</b>
+      {member?.apiAccess && (
+        <div className="api-sw">
+          {SWITCHES.map(([k, n, icon]) => (
+            <span key={k} className={`api-sw-item ${acc[k] || 'unknown'}`} title={acc[k] === 'unknown' ? 'Пока нет данных: раздел выключен или в нём ещё пусто' : undefined}>
+              <img src={`/api/texture/${icon}`} alt="" width={16} height={16} />{n} {MARK[acc[k]] || '?'}
+            </span>
+          ))}
+        </div>
+      )}
+      <div>Не видно: {off.map(([, , , what]) => what).join(', ')}. Поэтому план и «Заработок» здесь неполные.{!self && <span className="muted"> Это настройка самого игрока: попроси его включить.</span>}</div>
+      <div className="api-actions">
+        <a className="btn small" href="#/guides/setup">Как включить</a>
+        {onRefresh && <button className="btn ghost small" onClick={onRefresh} disabled={refreshing}>{refreshing ? 'Проверяю…' : 'Проверить снова'}</button>}
+      </div>
     </div>
   );
 }

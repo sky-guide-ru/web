@@ -7,7 +7,7 @@ import { restorePlace } from './keepPlace.js';
 import { BootText, bootTitle, onBootPage } from './seoBoot.jsx';
 import { chunk } from './update.js';
 import { useLiveState, ago, api, setView, viewKey, me, showLogin } from './api.js';
-import PlayerSwitcher, { FriendBanner, ApiOffNote } from './components/PlayerSwitcher.jsx';
+import PlayerSwitcher, { FriendBanner, ApiAccessNote } from './components/PlayerSwitcher.jsx';
 import { TooltipProvider } from './components/Tooltip.jsx';
 import { RefsProvider } from './guides/Rich.jsx';
 import { ItemIcon } from './components/ItemIcon.jsx';
@@ -224,6 +224,7 @@ function ProfileProblem({ state, view, reload }) {
       <h3>{x.title}{state.view.profile ? ` (профиль ${state.view.profile})` : ''}</h3>
       <p>{x.text}</p>
       <ul className="pp-fix">{x.fix.map(f => <li key={f}>{f}</li>)}</ul>
+      {['bad_name', 'not_found', 'no_profile'].includes(x.kind) && <p className="small"><a className="link" href="#/guides/setup">Как открыть свой профиль для сайта — по шагам</a></p>}
       <div className="row-gap">
         {x.retry && <button className="btn" onClick={again} disabled={busy}>{busy ? 'Проверяю…' : 'Попробовать ещё раз'}</button>}
         {canBack && <button className={`btn ${x.retry ? 'ghost' : ''}`} onClick={() => setView(null)}>{me.guest ? '← Ввести другой ник' : '← К своему профилю'}</button>}
@@ -419,8 +420,8 @@ export default function App() {
               </div>
             </header>
             <HypixelBanner updatedAt={state?.member ? state.updatedAt : 0} />
-            <FriendBanner state={state} view={view} />
-            {!view && state?.member?.apiDisabled && <ApiOffNote self />}
+            <FriendBanner state={state} view={view} onRefresh={refresh} refreshing={refreshing} />
+            {!view && <ApiAccessNote member={state?.member} self onRefresh={refresh} refreshing={refreshing} />}
             {P.id !== 'overview' && <GoalStrip member={m} />}
             {state?.status === 'no_key' && !m && (
               <div className="card warn-card">

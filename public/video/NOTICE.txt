@@ -1,0 +1,4 @@
+enable-api.mp4 — ролик «как включить API Settings в SkyBlock» из SkyCrypt
+(https://github.com/SkyCryptWebsite/SkyCryptv2, static/video/enable-api-h264.mp4, правка от 19.12.2026).
+Copyright (c) 2025-present SkyCrypt LLC. License: AGPL-3.0-only (REUSE.toml репозитория SkyCrypt).
+enable-api.jpg — кадр из этого ролика (на 12,5 с), та же лицензия.
