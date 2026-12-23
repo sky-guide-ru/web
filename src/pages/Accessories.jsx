@@ -255,11 +255,13 @@ export default function Accessories({ state, sub }) {
   });
   let spent = 0, gain = 0, tun = 0;
   const inB = [], outB = [];
-  for (const s of planSteps) { if (spent + s.cost <= budget) { spent += s.cost; gain += s.gain; tun += s.tuning || 0; inB.push({ s, spent }); } else outB.push(s); }
+  // Нет лотов на аукционе — купить сейчас нельзя: в бюджет не считаем, показываем отдельно, как в «Что делать»
+  const waiting = planSteps.filter(s => s.noLots);
+  for (const s of planSteps) { if (s.noLots) continue; if (spent + s.cost <= budget) { spent += s.cost; gain += s.gain; tun += s.tuning || 0; inB.push({ s, spent }); } else outB.push(s); }
   const recs = inB.filter(r => r.s.kind === 'recomb');
   const mp = m.magicalPower || acc.calculatedMp || 0;
 
-  const howText = s => (s.kind === 'buy' ? (HOW_L[byId.get(s.id)?.how || s.how] || '') : s.kind === 'tier' ? `из ${s.from}` : s.kind === 'recomb' ? `Recombobulator 3000 · ${RARITY_RU[s.rarity]} → ${RARITY_RU[s.to]}` : 'Accessory Enrichment');
+  const howText = s => (s.kind === 'buy' ? (HOW_L[byId.get(s.id)?.how || s.how] || '') : s.kind === 'tier' ? `апгрейд из ${s.from}` : s.kind === 'recomb' ? `Recombobulator 3000 · ${RARITY_RU[s.rarity]} → ${RARITY_RU[s.to]}` : 'Accessory Enrichment');
   const PlanRow = ({ s, fits, total }) => (
     <div className={`pl-row ${fits ? 'in' : 'out'}`} onClick={() => openItem(s.target || s.id)} role="button" tabIndex={0}>
       <ItemIcon id={s.target || s.id} size={28} />
@@ -447,6 +449,11 @@ export default function Accessories({ state, sub }) {
                       <div className="pl-sep">Дальше не хватает бюджета: нужно ещё {coins(spent + outB[0].cost - budget)}</div>
                       {outB.slice(0, more ? 999 : 3).map(s => <PlanRow key={'o' + s.kind + s.id} s={s} fits={false} />)}
                       {outB.length > 3 && <button className="btn ghost small pl-more" onClick={() => setMore(v => !v)}>{more ? 'Свернуть' : `Показать ещё ${outB.length - 3}`}</button>}
+                    </>}
+                    {waiting.length > 0 && <>
+                      <div className="pl-sep">Сейчас нет лотов на аукционе, загляни позже</div>
+                      {waiting.slice(0, more ? 999 : 3).map(s => <PlanRow key={'w' + s.kind + s.id} s={s} fits={false} />)}
+                      {waiting.length > 3 && outB.length <= 3 && <button className="btn ghost small pl-more" onClick={() => setMore(v => !v)}>{more ? 'Свернуть' : `Показать ещё ${waiting.length - 3}`}</button>}
                     </>}
                     {!planSteps.length && <div className="muted small" style={{ padding: 12 }}>Под эти фильтры шагов нет.</div>}
                   </div>}

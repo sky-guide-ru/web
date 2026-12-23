@@ -95,7 +95,7 @@ export default function GemsCard({ gems, openItem }) {
         {market && s.budget?.steps > 0 && <span><b className="gold">{s.budget.steps}</b>выгодных шагов на ~{coins(s.budget.cost)}</span>}
       </div>
       <p className="small muted gnote">
-        <Rich text={market ? 'Камни подобраны под роль каждой вещи и под твои деньги: за один слот — не дороже 1% монет. Fine даёт около половины статов Perfect за малую долю цены.' : 'Камни подобраны под роль каждой вещи. Добываются в Crystal Hollows, 80 штук крафтятся в камень следующего качества.'} />
+        <Rich text={market ? 'Камни подобраны под роль каждой вещи и под твои деньги: камень — не дороже 1% монет, а если таких нет — самый дешёвый. Fine даёт около половины статов Perfect за малую долю цены.' : 'Камни подобраны под роль каждой вещи. Добываются в Crystal Hollows, 80 штук крафтятся в камень следующего качества.'} />
       </p>
       <details className="gwhich small">
         <summary>Какой камень куда</summary>
