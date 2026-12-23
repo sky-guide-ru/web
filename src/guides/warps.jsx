@@ -50,7 +50,7 @@ export function useWarpAccess() {
 /** 'ok' | 'scroll' | 'rank' | 'plain' (варпа нет в таблице) */
 export function warpStatus(e, a) {
   if (!e) return 'plain';
-  if (e.rarity === 'free' || a.bingo) return 'ok';
+  if (e.rarity === 'free' || e.auto || a.bingo) return 'ok'; // auto: свиток выдаётся сам (Crystal Hollows)
   if (e.rarity === 'EPIC' && a.mvp === false) return 'rank';
   return a.marks[e.warp] ? 'ok' : 'scroll';
 }

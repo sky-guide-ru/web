@@ -13,7 +13,7 @@ const rankOf = s => (s >= 300 ? 'S+' : s >= 269.5 ? 'S' : s >= 230 ? 'A' : s >= 
 /** Та же формула, что dungeonScore в core (src/guides/dungeons-rooms.js), — там она покрыта тестами. */
 export function scoreOf(fl, v) {
   const dead = Math.max(0, v.deaths);
-  const skill = Math.max(0, Math.floor(100 - dead * 2 + (v.spirit && dead > 0 ? 1 : 0) - v.failed * 14));
+  const skill = Math.max(20, Math.floor(20 + 80 * Math.min(100, v.rooms) / 100 - dead * 2 + (v.spirit && dead > 0 ? 1 : 0) - v.failed * 10));
   const roomPts = Math.floor(60 * Math.min(100, v.rooms) / 100);
   const secretPts = Math.floor(Math.min(40, 40 * v.secrets / fl.secretReq));
   const t = v.minutes * 60 + v.seconds - fl.offset;
@@ -51,7 +51,7 @@ export function ScoreCalc({ s }) {
     if (r.secretPts < 40) tips.push(`Секреты: нужно ${fl.secretReq}% — это ещё +${40 - r.secretPts} очков.`);
     if (v.crypts < 5) tips.push(`Crypts: взорви ещё ${5 - v.crypts} — +${5 - v.crypts}.`);
     if (r.speed < 100) tips.push(`Время: лимит этажа ${r.limit} мин, сейчас −${100 - r.speed} очков.`);
-    if (r.roomPts < 60) tips.push(`Комнаты: зачисти все — +${60 - r.roomPts}.`);
+    if (r.roomPts < 60) tips.push(`Комнаты: зачисти все — +${scoreOf(fl, { ...v, rooms: 100 }).total - r.total}.`); // комнаты дают Explore и Skill
     if (fl.mimic && !v.mimic) tips.push('Mimic: убей его — +2.');
   }
   return (
