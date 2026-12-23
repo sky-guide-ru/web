@@ -298,11 +298,12 @@ function Records({ x, h, bingo }) {
     ['SKYBLOCK_MENU', 'Задания SkyBlock-уровня', num(x.leveling.tasksDone), x.leveling.symbol ? `символ: ${title(x.leveling.symbol)}` : null],
     ['SOULFLOW', 'Soulflow', num(x.soulflow)],
     x.gifts && ['WHITE_GIFT', 'Подарки', `${num(x.gifts.total_received || 0)} / ${num(x.gifts.total_given || 0)}`, 'получено / отдано'],
-    ['SKULL_ITEM', 'Смертей', num(x.deaths), `посещено зон: ${num(x.zones)}`],
+    ['SKULL_ITEM', 'Смертей', num(x.deaths)],
+    ['COMPASS', 'Посещено зон', num(x.zones)],
     x.dragons != null && ['DRAGON_EGG', 'Драконов призвано', num(typeof x.dragons === 'object' ? x.dragons.total : x.dragons), `Special Zealot: ${num(x.zealotLoot)}`],
     ['ABIPHONE_XII_MEGA', 'Абифон: контактов', num(x.abiphone)],
     ['HEAVY_PEARL', 'Жемчуг Matriarch', num(x.matriarchPearls)],
-    ['TRAPPER_CREST', 'Trapper: шкур', num(x.trapperPelts)],
+    ['SKYBLOCK_PELT', 'Trapper: шкур', num(x.trapperPelts)],
   ].filter(Boolean);
   const dc = x.deathCauses || [];
   if (dc.length) tiles.push(['ZOMBIE_HEART', 'Чаще всего убивает', prettyId(dc[0].id), `${num(dc[0].n)} ${plural(dc[0].n, 'раз', 'раза', 'раз')}${dc[1] ? ` · затем ${prettyId(dc[1].id)} (${num(dc[1].n)})` : ''}`]);

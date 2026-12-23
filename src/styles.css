@@ -723,7 +723,9 @@ button.ps-row:hover, .ps-row-main:hover, .ps-row:has(.ps-row-main:hover) { backg
 .ex-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ex-note { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; }
 .ex-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-.ex-records { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+/* flex, а не сетка: число плиток зависит от профиля, последний ряд растягивается целиком */
+.ex-records { display: flex; flex-wrap: wrap; gap: 10px; }
+.ex-records > .ex-tile { flex: 1 1 210px; }
 .ex-hunts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
 .ex-tile { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-lg); background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.05); transition: transform .15s, border-color .15s; min-width: 0; }
 .ex-tile:hover { transform: translateY(-1px); border-color: rgba(var(--acc-rgb), .35); }

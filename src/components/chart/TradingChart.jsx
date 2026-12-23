@@ -1,4 +1,5 @@
-import { readLocal as readSetting, saveLocal as writeSetting } from '../../storage.js';
+import { localEntries, onLocalChange, readLocal as readSetting, saveLocal as writeSetting } from '../../storage.js';
+import { onAccountChange } from '../../accountSync.js';
 import { topDialog } from '../../dialogs.js';
 import { LOCALE } from '../../i18n.js';
 // Биржевой график товара Bazaar для раздела «Рынок»: управление как на биржах.
@@ -6,6 +7,7 @@ import { LOCALE } from '../../i18n.js';
 // зум колесом и щипком, перетаскивание, перекрестие со сводкой бара, объём снизу, текущие цены покупки и продажи,
 // индикаторы (скользящие средние, полосы Боллинджера, RSI, MACD), рисование (уровень, линия тренда),
 // логарифмическая и процентная шкала, снимок графика, полный экран. Настройки запоминаются в браузере.
+// Индикаторы, рисование, магнит и шкала — только в режиме «Для опытных» (s.pro, меню «Ещё»), по умолчанию выключен.
 // Отрисовка — TradingView Lightweight Charts™ (Apache-2.0, ссылка на TradingView остаётся на графике).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -13,7 +15,7 @@ import {
   CrosshairMode, PriceScaleMode, LineStyle, ColorType,
 } from 'lightweight-charts';
 import { api, saveLocal } from '../../api.js';
-import { sma, ema, bollinger, rsi, macd, heikinAshi, snapTime } from './indicators.js';
+import { sma, ema, bollinger, rsi, macd, heikinAshi, snapTime, startPro, chartView } from './indicators.js';
 import { Ico, Px } from '../Icons.jsx';
 
 export const TFS = [
@@ -37,7 +39,7 @@ const AH_LABELS = {
   empty: 'История этого предмета ещё копится: сайт просматривает аукцион раз в 3 минуты. Первые свечи появятся через 5 минут, на крупных периодах — через час и через день.',
 };
 const DEFAULTS = {
-  tf: '1h', type: 'candles', side: 'buy', other: false, lines: true, scale: 'normal', magnet: false,
+  tf: '1h', type: 'candles', side: 'buy', other: false, lines: true, scale: 'normal', magnet: false, pro: false,
   ind: { vol: true, ma: false, ema: false, bb: false, rsi: false, macd: false },
   p: { ma: 20, ema: 50, bb: 20, rsi: 14 },
 };
@@ -46,8 +48,14 @@ const C = { up: '#62d14b', down: '#ff7d6b', buy: '#7cc8ff', sell: '#ffd25a', tex
 function loadSettings() {
   try {
     const s = JSON.parse(readSetting(SETTINGS) || '{}');
-    return { ...DEFAULTS, ...s, ind: { ...DEFAULTS.ind, ...s.ind }, p: { ...DEFAULTS.p, ...s.p } };
+    const hasDrawings = Object.entries(localEntries()).some(([k, v]) => k.startsWith('sb-chart-draw:') && v && v !== '[]');
+    return { ...DEFAULTS, ...s, pro: startPro(s, hasDrawings), ind: { ...DEFAULTS.ind, ...s.ind }, p: { ...DEFAULTS.p, ...s.p } };
   } catch { return DEFAULTS; }
+}
+
+/** Выбирал ли игрок режим сам (или пользовался им после появления переключателя). */
+function storedPro() {
+  try { return typeof JSON.parse(readSetting(SETTINGS) || '{}').pro === 'boolean'; } catch { return false; }
 }
 
 // Время у серий — UTC (строго по возрастанию даже при переводе часов), а подписи шкалы и перекрестия — местные
@@ -113,31 +121,45 @@ const Period = ({ value, onChange, min = 2, max = 400 }) => (
  *   paused — график на скрытой вкладке «Рынка»: не опрашиваем сервер, а при возврате догружаем пропущенные свечи
  */
 export default function TradingChart({ id, name, height = 520, onLive, market = 'bz', paused = false }) {
-  const [s, setS] = useState(loadSettings);
+  const [saved, setS] = useState(loadSettings);
+  const s = useMemo(() => chartView(saved), [saved]);
   const ah = market === 'ah';
   // У аукциона минутных свечей нет (скан раз в 3 минуты): там 1 мин показывается как 5 мин
   const tf = ah && s.tf === '1m' ? '5m' : s.tf;
   const mq = ah ? '&m=ah' : '';
   const L = ah ? AH_LABELS : BZ_LABELS;
-  const set = useCallback(patch => setS(prev => {
-    const next = typeof patch === 'function' ? patch(prev) : { ...prev, ...patch };
-    saveLocal(SETTINGS, JSON.stringify(next));
-    return next;
-  }), []);
-  const setInd = (k, v) => set(p => ({ ...p, ind: { ...p.ind, [k]: v } }));
-  const setP = (k, v) => set(p => ({ ...p, p: { ...p.p, [k]: v } }));
+  // За основу берём сохранённое, а не своё состояние: рядом живёт график второго рынка, и настройки могли прийти из аккаунта.
+  // pro пишем только по явному действию, иначе «выключено» по умолчанию перебьёт аккаунт, где уже есть индикаторы.
+  const set = useCallback(patch => {
+    const cur = loadSettings();
+    const part = typeof patch === 'function' ? patch(cur) : patch;
+    const next = { ...cur, ...part };
+    saveLocal(SETTINGS, JSON.stringify('pro' in part || storedPro() ? next : { ...next, pro: undefined }));
+    setS(next);
+  }, []);
+  useEffect(() => {
+    if (paused) return;
+    const refresh = () => setS(prev => { const now = loadSettings(); return JSON.stringify(now) === JSON.stringify(prev) ? prev : now; });
+    refresh();
+    const offs = [onLocalChange(key => { if (key === SETTINGS) refresh(); }), onAccountChange(refresh)];
+    return () => offs.forEach(off => off?.());
+  }, [paused]);
+  const pro = s.pro;
+  const setInd = (k, v) => set(p => ({ ind: { ...p.ind, [k]: v }, ...(k === 'vol' ? {} : { pro: true }) }));
+  const setP = (k, v) => set(p => ({ p: { ...p.p, [k]: v }, pro: true }));
 
   const [data, setData] = useState(null); // { candles, hasMore, live }
   const [err, setErr] = useState(null);
   const [legend, setLegend] = useState(null);
   const [tool, setTool] = useState(null); // 'h' | 't'
   const [pend, setPend] = useState(null); // первая точка линии тренда
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(false); // false | 'native' | 'page' — запасной на всё окно для iPhone
   const [youngOff, setYoungOff] = useState(() => { try { return readSetting('sb-chart-young-off') === '1'; } catch { return false; } });
   const drawKey = `sb-chart-draw:${id}`;
-  const [draw, setDraw] = useState(() => { try { return JSON.parse(readSetting(drawKey) || '[]'); } catch { return []; } });
+  const [drawn, setDraw] = useState(() => { try { return JSON.parse(readSetting(drawKey) || '[]'); } catch { return []; } });
   useEffect(() => { try { setDraw(JSON.parse(readSetting(`sb-chart-draw:${id}`) || '[]')); } catch { setDraw([]); } }, [id]);
-  const saveDraw = list => { setDraw(list); saveLocal(drawKey, JSON.stringify(list)); };
+  const draw = useMemo(() => (pro ? drawn : []), [pro, drawn]);
+  const saveDraw = list => { setDraw(list); saveLocal(drawKey, JSON.stringify(list)); set({ pro: true }); };
 
   const wrap = useRef(null), box = useRef(null), chart = useRef(null), ser = useRef({ list: [], lines: [], draws: [] });
   const loadingOlder = useRef(false), fitNext = useRef(true), shiftBy = useRef(0);
@@ -247,7 +269,7 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
       if (e.key !== 'Escape' || topDialog()) return;
       setTool(null); setPend(null);
       // запасной полный экран (iPhone) браузер сам по Esc не закрывает
-      if (wrap.current?.classList.contains('tc-full')) { wrap.current.classList.remove('tc-full'); document.body.classList.remove('tc-lock'); setFull(false); }
+      setFull(f => (f === 'page' ? false : f));
     };
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
@@ -370,19 +392,22 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
 
   // ---------- полный экран ----------
   useEffect(() => {
-    const f = () => setFull(document.fullscreenElement === wrap.current || (wrap.current?.classList.contains('tc-full') ?? false));
+    const f = () => setFull(v => (document.fullscreenElement === wrap.current ? 'native' : v === 'page' ? v : false));
     document.addEventListener('fullscreenchange', f);
     return () => document.removeEventListener('fullscreenchange', f);
   }, []);
   const toggleFull = () => {
     const el = wrap.current;
     if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
-    if (el.classList.contains('tc-full')) { el.classList.remove('tc-full'); document.body.classList.remove('tc-lock'); setFull(false); return; }
+    if (full) { setFull(false); return; }
     // iPhone не умеет полный экран для блока — растягиваем на всё окно сами
-    if (el.requestFullscreen) el.requestFullscreen().catch(() => { el.classList.add('tc-full'); document.body.classList.add('tc-lock'); setFull(true); });
-    else { el.classList.add('tc-full'); document.body.classList.add('tc-lock'); setFull(true); }
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => setFull('page'));
+    else setFull('page');
   };
-  useEffect(() => () => document.body.classList.remove('tc-lock'), []);
+  useEffect(() => {
+    document.body.classList.toggle('tc-lock', full === 'page');
+    return () => document.body.classList.remove('tc-lock');
+  }, [full]);
 
   const shot = () => {
     const cv = chart.current?.takeScreenshot(true, false);
@@ -413,11 +438,10 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
 
   const toEnd = () => chart.current?.timeScale().scrollToRealTime();
   const scaleItems = <>
-    {[['normal', 'Обычная'], ['log', 'Логарифмическая'], ['pct', 'В процентах']].map(([v, l]) => <button key={v} type="button" data-close className={`tc-item ${s.scale === v ? 'on' : ''}`} onClick={() => set({ scale: v })}>{l}</button>)}
-    <button type="button" data-close className="tc-item" onClick={resetView}>Сбросить масштаб</button>
+    {[['normal', 'Обычная'], ['log', 'Логарифмическая'], ['pct', 'В процентах']].map(([v, l]) => <button key={v} type="button" data-close className={`tc-item ${s.scale === v ? 'on' : ''}`} onClick={() => set({ scale: v, pro: true })}>{l}</button>)}
   </>;
   return (
-    <div className={`tc ${full ? 'is-full' : ''}`} ref={wrap}>
+    <div className={`tc ${full ? 'is-full' : ''} ${full === 'page' ? 'tc-full' : ''}`} ref={wrap}>
       <div className="tc-bar" role="toolbar" aria-label="Управление графиком">
         <div className="tc-tfs" role="group" aria-label="Период свечи">
           {TFS.filter(([v]) => !ah || v !== '1m').map(([v, l, t]) => <button key={v} type="button" className={`tc-tf ${tf === v ? 'on' : ''}`} title={t} aria-pressed={tf === v} onClick={() => set({ tf: v })}>{l}</button>)}
@@ -426,6 +450,7 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
         <Menu label={<><span aria-hidden>{typeInfo[2]}</span><span className="tc-lbl">{typeInfo[1]}</span></>} title="Вид графика">
           {TYPES.map(([v, l, ic]) => <button key={v} type="button" data-close className={`tc-item ${s.type === v ? 'on' : ''}`} onClick={() => set({ type: v })}><span className="tc-ic" aria-hidden>{ic}</span>{l}</button>)}
         </Menu>
+        {pro && <>
         <Menu label={<><span aria-hidden>ƒx</span><span className="tc-lbl">Индикаторы</span>{Object.entries(s.ind).filter(([k, v]) => v && k !== 'vol').length > 0 && <b className="tc-count">{Object.entries(s.ind).filter(([k, v]) => v && k !== 'vol').length}</b>}</>} title="Индикаторы">
           <div className="tc-pop-h">На графике цены</div>
           <div className="tc-row"><Check on={s.ind.ma} onChange={v => setInd('ma', v)} color={C.ma}>Скользящая средняя</Check><Period value={s.p.ma} onChange={v => setP('ma', v)} /></div>
@@ -453,26 +478,32 @@ export default function TradingChart({ id, name, height = 520, onLive, market = 
             <button type="button" data-close className="tc-item danger" onClick={() => saveDraw([])}><span className="tc-ic"><Ico name="trash" size={14} /></span>Удалить всё</button>
           </>}
         </Menu>
+        </>}
         <div className="tc-seg" role="group" aria-label="Какая цена">
           <button type="button" className={s.side === 'buy' ? 'on buy' : ''} aria-pressed={s.side === 'buy'} title={L.tip[0]} onClick={() => set({ side: 'buy' })}>{L.side[0]}</button>
           <button type="button" className={s.side === 'sell' ? 'on sell' : ''} aria-pressed={s.side === 'sell'} title={L.tip[1]} onClick={() => set({ side: 'sell' })}>{L.side[1]}</button>
         </div>
         <span className="tc-grow" />
-        <Menu className="tc-desk" align="right" label={<><span aria-hidden>↕</span><span>{s.scale === 'log' ? 'Шкала: лог.' : s.scale === 'pct' ? 'Шкала: %' : 'Шкала'}</span></>} title="Шкала цены">
-          {scaleItems}
-        </Menu>
-        <button type="button" className={`tc-btn tc-desk ${s.magnet ? 'on' : ''}`} title="Магнит: перекрестие прилипает к ценам свечей" aria-pressed={s.magnet} onClick={() => set({ magnet: !s.magnet })}><Ico name="magnet" size={14} /><span className="tc-lbl">Магнит</span></button>
-        <button type="button" className="tc-btn tc-desk" title="Прокрутить к последней свече" onClick={toEnd}><span aria-hidden>⇥</span><span className="tc-lbl">К концу</span></button>
-        <button type="button" className="tc-btn tc-desk" title="Сохранить снимок графика картинкой" onClick={shot}><Ico name="camera" size={14} /><span className="tc-lbl">Снимок</span></button>
-        <button type="button" className="tc-btn tc-desk" title={full ? 'Выйти из полного экрана (Esc)' : 'Во весь экран'} aria-pressed={full} onClick={toggleFull}><Ico name={full ? 'shrink' : 'expand'} size={14} /><span className="tc-lbl">{full ? 'Свернуть' : 'Весь экран'}</span></button>
-        {/* На телефоне редкие кнопки спрятаны в одно меню «⋯», чтобы панель влезла в две строки */}
-        <Menu className="tc-more" align="right" label={<span aria-hidden>⋯</span>} title="Ещё: шкала, магнит, снимок, весь экран">
+        {full && <button type="button" className="tc-btn" title="Выйти из полного экрана (Esc)" onClick={toggleFull}><Ico name="shrink" size={14} /><span className="tc-lbl">Свернуть</span></button>}
+        {/* Редкие кнопки — в одном меню «Ещё»: на панели только период, вид, цена */}
+        <Menu className="tc-more" align="right" label={<><span aria-hidden>⋯</span><span className="tc-lbl">Ещё</span></>} title="Ещё">
           <button type="button" data-close className="tc-item" onClick={toggleFull}><span className="tc-ic"><Ico name={full ? 'shrink' : 'expand'} size={14} /></span>{full ? 'Свернуть' : 'Во весь экран'}</button>
           <button type="button" data-close className="tc-item" onClick={toEnd}><span className="tc-ic" aria-hidden>⇥</span>К последней свече</button>
+          <button type="button" data-close className="tc-item" onClick={resetView}><span className="tc-ic" aria-hidden>↺</span>Сбросить масштаб</button>
           <button type="button" data-close className="tc-item" onClick={shot}><span className="tc-ic"><Ico name="camera" size={14} /></span>Снимок картинкой</button>
-          <div className="tc-row"><Check on={s.magnet} onChange={v => set({ magnet: v })}>Магнит к ценам свечей</Check></div>
-          <div className="tc-pop-h">Шкала цены</div>
-          {scaleItems}
+          {!pro && <>
+            <div className="tc-pop-h">Показывать</div>
+            <div className="tc-row"><Check on={s.ind.vol} onChange={v => setInd('vol', v)} color="#727272">{L.vol}</Check></div>
+            <div className="tc-row"><Check on={s.other} onChange={v => set({ other: v })} color={s.side === 'buy' ? C.sell : C.buy}>{s.side === 'buy' ? L.other[1] : L.other[0]} пунктиром</Check></div>
+            <div className="tc-row"><Check on={s.lines} onChange={v => set({ lines: v })} color={C.buy}>Текущие цены линиями</Check></div>
+          </>}
+          {pro && <>
+            <div className="tc-row"><Check on={s.magnet} onChange={v => set({ magnet: v, pro: true })}>Магнит к ценам свечей</Check></div>
+            <div className="tc-pop-h">Шкала цены</div>
+            {scaleItems}
+          </>}
+          <div className="tc-pop-h">Для опытных</div>
+          <div className="tc-row"><Check on={pro} onChange={v => { setTool(null); setPend(null); set({ pro: v }); }}>Индикаторы и рисование</Check></div>
         </Menu>
       </div>
 
