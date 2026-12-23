@@ -51,7 +51,7 @@ export function ScoreCalc({ s }) {
     if (r.secretPts < 40) tips.push(`Секреты: нужно ${fl.secretReq}% — это ещё +${40 - r.secretPts} очков.`);
     if (v.crypts < 5) tips.push(`Crypts: взорви ещё ${5 - v.crypts} — +${5 - v.crypts}.`);
     if (r.speed < 100) tips.push(`Время: лимит этажа ${r.limit} мин, сейчас −${100 - r.speed} очков.`);
-    if (r.roomPts < 60) tips.push(`Комнаты: зачисти все — +${60 - r.roomPts}.`);
+    if (r.roomPts < 60) tips.push(`Комнаты: зачисти все — +${scoreOf(fl, { ...v, rooms: 100 }).total - r.total}.`); // комнаты дают Explore и Skill
     if (fl.mimic && !v.mimic) tips.push('Mimic: убей его — +2.');
   }
   return (
