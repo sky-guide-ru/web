@@ -706,12 +706,12 @@ function MethodView({ mt, openItem, onClose }) {
       <div className="mm2-hero">
         <div className="mm2-num now">
           <div className="l">Сейчас</div>
-          <div className="v">{income1 ? `${income1}/ч` : 'зависит от дня'}</div>
+          <div className="v">{income1 ? `≈${income1}/ч` : 'зависит от дня'}</div>
           <div className="s">{range ? `от ${coins(range[0])} до ${coins(range[1])}` : mt.source === 'personal' ? 'по твоим сессиям' : mt.source === 'estimate' ? 'ориентир' : ' '}</div>
         </div>
         <div className={`mm2-num max ${mt.future ? '' : 'off'}`}>
           <div className="l">Весь набор улучшений</div>
-          <div className="v">{mt.future ? `${coins(mt.future)}/ч` : '—'}</div>
+          <div className="v">{mt.future ? `≈${coins(mt.future)}/ч` : '—'}</div>
           <div className="s">{mt.future ? `+${coins(mt.future - mt.coinsPerHour)}${totalCost ? ` · вложить ${coins(totalCost)}${set?.unpriced ? '+' : ''}` : set?.unpriced ? ' · цена неизвестна' : ''}` : income1 ? 'улучшений не нашлось' : ' '}</div>
         </div>
       </div>
