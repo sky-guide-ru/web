@@ -763,10 +763,10 @@ export function DropsBlock({ d }) {
   const { state, openItem } = useApp();
   const me = useWikiMe(state);
   const aatrox = useAatrox();
-  const slayer = !!d.slayer;
+  const slayer = d.slayer || null;
   const mf = mfNow(me, { slayer, aatrox });
   // noMf: в Rift статы основного мира не работают, прибавку от Magic Find не показываем
-  const plus = it => { const b = !d.noMf && it.chance != null && it.chance < 1 ? dropBonus(it.chance, me, mf, false) : 0; return b > 0 ? <span className="wm-add">(+{pct(b)})</span> : null; };
+  const plus = it => { const b = !d.noMf && it.chance != null ? dropBonus(it.chance, me, mf, false) : 0; return b > 0 ? <span className="wm-add">(+{pct(b)})</span> : null; };
   return (
     <div className="gb-drops">
       {d.groups.map(g => (
@@ -783,7 +783,7 @@ export function DropsBlock({ d }) {
                   {it.price > 0 && <> · <span className="gb-price">{coins(it.price)}</span></>}
                 </span>
               </span>
-              <span className="ch">{it.chance == null ? '—' : it.chance >= 1 ? '100%' : <>{pct(it.chance)}{plus(it)}</>}</span>
+              <span className="ch">{it.chance == null ? '—' : <>{it.chance >= 1 ? '100%' : pct(it.chance)}{plus(it)}</>}</span>
             </button>
           ))}
         </div>
