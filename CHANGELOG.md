@@ -1,5 +1,6 @@
 # Changelog
 
+- core 0.5.123: «Заработок» — Pests, добыча и темп Dungeons по условиям игрока.
 - core 0.5.120. «Заработок» → «Культуры»: убраны столбец «Было» и плитка «Было в расчёте», подсказка называет участки и бонус комплекта.
 - core 0.5.119. «Заработок»: своё число нор Diana — до 600, подсказка говорит, по какому темпу считается доход без него.
 - core 0.5.118. Вики и гайды: Magic Find прибавляется ко всему дропу моба, а не только к редкому, кроме предметов, на которые он не действует; на боссах Slayer считаются уровни своего Slayer, Pathfinder — +20 и +40 на боссах Slayer. / core 0.5.118. Wiki and guides: Magic Find raises all mob drops except those it does not affect; own Slayer levels count on Slayer bosses, Pathfinder is +20, or +40 on Slayer bosses.
