@@ -559,13 +559,13 @@ export function CollectionsBlock({ d }) {
           <div key={c.id} className={`gb-col${c.maxed ? ' maxed' : ''}`}>
             <div className="gb-fish-top">
               <ItemIcon id={c.icon} size={30} onClick={() => openItem(c.icon)} />
-              <div className="gb-part-body"><b><Rich text={c.name} /></b><span className="muted small">{num(c.amount)}</span></div>
+              <div className="gb-part-body"><b><Rich text={c.name} /></b>{c.amount != null && <span className="muted small">{num(c.amount)}</span>}</div>
               {c.tier != null && <span className={`gb-coltier${c.maxed ? ' max' : ''}`}>{c.maxed ? 'MAX' : `${ROMAN[c.tier] || c.tier}/${ROMAN[c.max] || c.max}`}</span>}
             </div>
             {c.tier != null && <span className="gb-bar"><i style={{ width: `${pct * 100}%` }} /></span>}
             {c.next && (
               <div className="small">
-                <span className="muted">До {ROMAN[c.next.tier] || c.next.tier}: ещё {num(c.next.left)}.</span>
+                {c.amount != null ? <span className="muted">До {ROMAN[c.next.tier] || c.next.tier}: ещё {num(c.next.left)}.</span> : <span className="muted">Для тира {ROMAN[c.next.tier] || c.next.tier} нужно {num(c.next.need)}.</span>}
                 {c.next.unlocks.length > 0 && <> Откроет: {c.next.unlocks.map((u, i) => <span key={i}>{i ? ', ' : ''}<Rich text={u.text} item={u.item || undefined} /></span>)}</>}
               </div>
             )}
