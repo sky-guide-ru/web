@@ -39,7 +39,10 @@ export default function Landing() {
           <button className="btn" type="submit">Открыть профиль</button>
         </form>
         {err && <div className="landing-err">{err}</div>}
-        <div className="muted small">В игре должен быть включён доступ к API: SkyBlock Menu → Settings → API Settings.</div>
+        <a className="landing-setup" href="#/guides/setup">
+          <img src="/api/texture/comparator" alt="" width={32} height={32} />
+          <span><b>Первый раз в SkyBlock?</b><span className="muted small">Чтобы сайт увидел профиль целиком, проверь в игре, что доступ для сайтов включён. Как это сделать →</span></span>
+        </a>
         <div className="landing-links">
           <a href="#/guides" className="link">Гайды</a> · <a href="#/market" className="link">Рынок</a> · <a href="#/wiki" className="link">Вики предметов</a> · <a href="#/compare" className="link">Сравнение</a> {showLogin && <> · <a href={EN ? '/login?next=%2Fen%2F' : '/login'} className="link">Вход</a></>}
         </div>
