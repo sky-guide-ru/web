@@ -123,3 +123,12 @@ export function summary(bars, vols = []) {
   for (const v of vols) vol += v.value || 0;
   return { open: first.open, close: last.close, change: last.close - first.open, pct: first.open ? (last.close / first.open - 1) * 100 : 0, high: hi, low: lo, volume: vol };
 }
+
+/** Настройки, которые видны только в режиме «Для опытных»: индикаторы (кроме объёма), магнит, особая шкала. */
+export const usesPro = s => !!s && (Object.entries(s.ind || {}).some(([k, v]) => v && k !== 'vol') || !!s.magnet || (!!s.scale && s.scale !== 'normal'));
+
+/** Кто уже пользовался индикаторами или рисовал до появления режима, тому он включён сразу; явный выбор не трогаем. */
+export const startPro = (s, hasDrawings) => (typeof s?.pro === 'boolean' ? s.pro : usesPro(s) || !!hasDrawings);
+
+/** Что показывать на графике: в простом виде настройки для опытных не действуют, но остаются сохранёнными. */
+export const chartView = s => (s.pro ? s : { ...s, ind: { vol: !!s.ind?.vol }, magnet: false, scale: 'normal' });

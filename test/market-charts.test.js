@@ -1,7 +1,7 @@
 // Индикаторы графиков цен (src/components/chart/indicators.js). Сами свечи и их хранилище проверяет core
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sma, ema, bollinger, rsi, macd, heikinAshi, snapTime, summary } from '../src/components/chart/indicators.js';
+import { sma, ema, bollinger, rsi, macd, heikinAshi, snapTime, summary, startPro, chartView } from '../src/components/chart/indicators.js';
 
 const T0 = 1_790_000_000; // секунды, вторник 2026-09-21
 
@@ -43,3 +43,18 @@ test('snapTime и summary', () => {
   assert.ok(s.high >= s.low);
 });
 
+
+test('режим «Для опытных»: включён тем, кто уже пользовался, простой вид ничего не теряет', () => {
+  const plain = { ind: { vol: true, rsi: false }, magnet: false, scale: 'normal' };
+  assert.equal(startPro({}, false), false);
+  assert.equal(startPro(plain, false), false);
+  assert.equal(startPro(plain, true), true, 'есть рисунки');
+  assert.equal(startPro({ ind: { rsi: true } }, false), true);
+  assert.equal(startPro({ scale: 'log' }, false), true);
+  assert.equal(startPro({ magnet: true }, false), true);
+  assert.equal(startPro({ pro: false, ind: { rsi: true } }, true), false, 'выключил сам');
+  const saved = { pro: false, tf: '1h', ind: { vol: false, rsi: true }, magnet: true, scale: 'log' };
+  assert.deepEqual(chartView(saved), { pro: false, tf: '1h', ind: { vol: false }, magnet: false, scale: 'normal' });
+  assert.equal(saved.ind.rsi, true);
+  assert.equal(chartView({ ...saved, pro: true }).scale, 'log');
+});

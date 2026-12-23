@@ -19,7 +19,6 @@
 .tc-buy { color: var(--accent2); } .tc-sell { color: var(--gold); }
 
 .tc-menu { position: relative; flex: none; }
-.tc-more { display: none; }
 /* Выпадающее меню — position: fixed не нужен: панель прокручивается по горизонтали, а меню всплывает под кнопкой */
 .tc-pop { position: absolute; top: calc(100% + 6px); z-index: var(--z-dropdown); min-width: 230px; max-height: min(70vh, 460px); overflow: auto; padding: var(--sp-2); border-radius: var(--r-lg); background: var(--surface-pop); border: 1px solid var(--card-b); box-shadow: 0 18px 50px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 2px; }
 .tc-pop-left { left: 0; } .tc-pop-right { right: 0; }
@@ -60,6 +59,8 @@
 .tc.tc-full { position: fixed; inset: 0; z-index: var(--z-modal); }
 .tc.is-full .tc-stage { flex: 1 1 auto; height: auto; }
 body.tc-lock { overflow: hidden; }
+body.tc-lock .bottom-nav { display: none; }
+.card.mk-chart:has(.tc-full) { position: relative; z-index: var(--z-modal); }
 
 @media (max-width: 900px) {
   /* На телефоне панель в две строки: сверху все периоды ровной сеткой, снизу Покупка/Продажа и иконки,
@@ -67,8 +68,7 @@ body.tc-lock { overflow: hidden; }
   .tc-bar { gap: 4px; row-gap: 6px; }
   .tc-tfs { flex: 1 1 100%; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; padding: 2px; border-radius: var(--r-md); background: rgba(0,0,0,.25); border: 1px solid var(--card-b); }
   .tc-tf { min-width: 0; min-height: 30px; padding: 4px 0; font-size: var(--fs-xs); }
-  .tc-sep, .tc-grow, .tc-desk { display: none; }
-  .tc-more { display: block; }
+  .tc-sep, .tc-grow { display: none; }
   .tc-tfs { order: -2; } .tc-seg { order: -1; }
   .tc-seg { flex: 1 1 auto; min-width: 0; }
   .tc-seg button { flex: 1 1 0; min-width: 0; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; }
@@ -80,7 +80,8 @@ body.tc-lock { overflow: hidden; }
   .tc-lg-vol { display: none !important; }
   .card.mk-chart { padding: 10px; }
   .tc-lg-head { font-size: var(--fs-sm); }
-  .tc-pop { position: fixed; left: 8px !important; right: 8px !important; top: auto; bottom: 8px; min-width: 0; max-height: 65vh; }
+  .tc-pop { position: fixed; left: 8px !important; right: 8px !important; top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); min-width: 0; max-height: 65vh; }
+  .tc.is-full .tc-pop { bottom: 8px; }
 }
 @media (max-width: 360px) {
   .tc-bar { gap: 3px; }
@@ -191,3 +192,5 @@ body.tc-lock { overflow: hidden; }
 .mk-rar:hover { background: var(--surface-hover); }
 .mk-rar:focus-visible { outline: none; box-shadow: var(--ring); }
 .mk-rar.on { border-color: var(--rc, var(--accent)); background: color-mix(in srgb, var(--rc, #62d14b) 18%, transparent); }
+/* Открытое меню — выше следующих карточек; в полном экране слой задан выше */
+.card.mk-chart:has(.tc-pop):not(:has(.is-full)) { position: relative; z-index: var(--z-dropdown); }
