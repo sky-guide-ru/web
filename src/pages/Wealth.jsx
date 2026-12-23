@@ -172,7 +172,7 @@ export function PassiveTab({ openItem }) {
           <div className="row-gap">{(ck.perks || []).map(p => <span key={p} className="chip">{p}</span>)}</div>
           <p className="small"><Rich text={ck.diff >= 0
             ? 'Печенье окупается одними Bits: бонусы получаются бесплатно.'
-            : 'Ради одних Bits печенье не окупается. Брать стоит ради бонусов: для Slayers и Dungeons это +15 Magic Find на 4 дня.'} /></p>
+            : `Ради одних Bits печенье не окупается. Брать стоит ради бонусов: для Slayers и Dungeons это ${ck.perks?.[0] || 'Magic Find'} на 4 дня.`} /></p>
         </div>
       )}
       <h4 className="sub-h">Bank</h4>

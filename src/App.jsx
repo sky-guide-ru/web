@@ -95,7 +95,7 @@ function PageSkeleton() {
 }
 
 // Разделы, которые гость видит и без ника (остальные без выбранного игрока показывают стартовую страницу)
-const GUEST_FREE = new Set(['guides', 'market', 'wiki', 'compare', 'top', 'news', 'progress-survey']);
+const GUEST_FREE = new Set(['guides', 'events', 'market', 'wiki', 'compare', 'top', 'news', 'progress-survey']);
 
 const PAGES = [
   { id: 'overview', label: 'Обзор', icon: 'nether_star', fb: '✦', C: Overview },
@@ -109,7 +109,7 @@ const PAGES = [
   { id: 'stash', label: 'Запасы', icon: 'leather', fb: '🎒', C: Stash },
   { id: 'collections', label: 'Коллекции', icon: 'painting', fb: '📦', C: Collections },
   { id: 'minions', label: 'Миньоны', icon: 'hopper', fb: '⛏', C: Minions },
-  { id: 'greenhouse', label: 'Greenhouse', icon: 'sapling', fb: '🌱', C: Greenhouse },
+  { id: 'greenhouse', label: 'Greenhouse', icon: 'oak_sapling', fb: '🌱', C: Greenhouse },
   { id: 'guides', label: 'Гайды', icon: 'written_book', fb: '📚', C: Guides },
   { id: 'events', label: 'События', icon: 'clock_00', fb: '📅', C: Events, free: true },
   { id: 'compare', label: 'Сравнение', icon: 'comparator', fb: '⚖', C: Compare, free: true },

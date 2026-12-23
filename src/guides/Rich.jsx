@@ -163,6 +163,9 @@ export function RefLink({ refKey, children }) {
   );
 }
 
+/** «90 тыс..» → «90 тыс.»: сокращение с точкой оказалось в конце предложения. Многоточие «...» не трогаем. */
+const oneDot = s => s.replace(/(?<=[\p{L}%])\.\.(?!\.)/gu, '.');
+
 /** Текст со ссылками. item — ссылка по умолчанию: если в тексте нет других ссылок, весь текст ведёт на этот предмет.
  *  auto={false} — только refs страницы, без общего словаря.
  *  links={false} — текст внутри элемента, у которого уже есть своё действие. */
@@ -170,11 +173,12 @@ export function Rich({ text, item, auto = true, links = true }) {
   const ctx = useContext(RefsCtx);
   useGlobalVersion();
   if (text == null || text === '') return null;
-  if (!links) return <span>{String(text)}</span>;
+  text = oneDot(String(text));
+  if (!links) return <span>{text}</span>;
   // /warp name — плашка, которая знает, сработает ли телепорт у игрока (warps.jsx); остальной текст — ссылки
-  const parts = splitWarps(String(text)).flatMap(p => (typeof p === 'string' ? splitRefs(p, ctx, auto) : [p]));
+  const parts = splitWarps(text).flatMap(p => (typeof p === 'string' ? splitRefs(p, ctx, auto) : [p]));
   const linked = parts.some(p => typeof p === 'object');
-  if (item && !linked) return <RefLink refKey={`i:${item}`}>{String(text)}</RefLink>;
+  if (item && !linked) return <RefLink refKey={`i:${item}`}>{text}</RefLink>;
   const warps = [...new Set(parts.filter(p => p?.warp).map(p => p.warp))];
   return (
     <>
