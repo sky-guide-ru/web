@@ -171,18 +171,17 @@ function Crops() {
       <div className="mi-stats">
         <div className="mi-stat"><div className="muted small">Лучшая культура</div><div className="mi-stat-v gold">{best.name}</div><div className="muted tiny">{coins(best.perHour)}/ч · Fortune {fmtFF(best.fortune)}</div></div>
         {g && <div className="mi-stat"><div className="muted small">Общий Farming Fortune</div><div className="mi-stat-v">≈{fmtFF(g.used)}</div><div className="muted tiny">{g.custom ? 'своё значение' : g.note || 'по снаряжению профиля'}</div></div>}
-        {perCrop && <div className="mi-stat"><div className="muted small">Было в расчёте</div><div className="mi-stat-v muted">{fmtFF(best.wasFortune)}</div><div className="muted tiny">одно число на все культуры</div></div>}
       </div>
       <div className="budget">
         <span>Общий Farming Fortune:</span>
         <input type="range" min="0" max="2500" step="10" value={ff} onChange={e => setFf(+e.target.value)} aria-label="Общий Farming Fortune" />
         <b>{fmtFF(ff)}</b>
         {stored && <button className="chip" onClick={() => setFf(null)}>по снаряжению</button>}
-        <span className="muted tiny"><Rich text="Без инструмента в руке: броня, Equipment, аксессуары, питомец, Farming и Anita. Бонусы сетов и временные бонусы не входят: если в Stats больше, поставь своё число. Расчёт при ~19,5 блока/с и 90% времени в фарме, только урожай без Pests." /></span>
+        <span className="muted tiny"><Rich text="Без инструмента в руке: броня, Equipment, аксессуары, питомец, Farming, Anita, участки и бонус комплекта. Временные бонусы не входят: если в Stats больше, поставь своё число. Расчёт при ~19,5 блока/с и 90% времени в фарме, только урожай без Pests." /></span>
       </div>
       <div className="table-wrap">
         <table className="table cr-table">
-          <thead><tr><th>Культура</th><th>Fortune</th>{perCrop && <><th className="num">Инструмент</th><th className="num hide-sm">Crop Upgrade</th></>}<th className="num">В час</th><th className="hide-sm"></th>{perCrop && <th className="num hide-sm">Было</th>}</tr></thead>
+          <thead><tr><th>Культура</th><th>Fortune</th>{perCrop && <><th className="num">Инструмент</th><th className="num hide-sm">Crop Upgrade</th></>}<th className="num">В час</th><th className="hide-sm"></th></tr></thead>
           <tbody>{data.map((c, i) => {
             const f = c.ff;
             return (
@@ -193,7 +192,6 @@ function Crops() {
                   <td className="num hide-sm">{f.upgradeLvl}/9</td></>}
                 <td className="num gold"><b>{coins(c.perHour)}</b></td>
                 <td className="hide-sm"><div className="cr-bar"><div style={{ width: `${(c.perHour / max) * 100}%` }} /></div></td>
-                {perCrop && <td className="num hide-sm muted">{c.wasPerHour != null ? <>{coins(c.wasPerHour)} <span className={c.perHour >= c.wasPerHour ? 'green' : 'red'}>{c.perHour >= c.wasPerHour ? '▲' : '▼'}</span></> : '—'}</td>}
               </tr>
             );
           })}</tbody>
