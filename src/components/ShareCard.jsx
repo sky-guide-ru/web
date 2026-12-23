@@ -8,6 +8,7 @@ import { LOCALE } from '../i18n.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { shareTiles, autoPick, MAX_TILES } from './shareTiles.js';
+import { loadImg, within, WAIT } from './shareImages.js';
 
 const W = 1200, H = 630;
 const FONT = '"Onest", "Inter Variable", system-ui, sans-serif';
@@ -22,10 +23,6 @@ export const THEMES = {
   emerald: { label: 'Изумруд', bg: ['#0a1210', '#0b0b0b', '#0a0f10'], glow: ['rgba(74,222,128,.15)', 'rgba(45,212,191,.08)'], accent: '#4ade80', accent2: '#2dd4bf' },
 };
 const DEFAULT_THEME = 'gold';
-
-function loadImg(src) {
-  return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-}
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -43,7 +40,7 @@ async function fontsReady() {
 /** Нарисовать карточку. Возвращает Promise, когда аватар, значки и шрифты готовы */
 export async function drawShareCard(canvas, { name, member: m, tiles, theme = DEFAULT_THEME }, alive = () => true) {
   const T = THEMES[theme] || THEMES[DEFAULT_THEME];
-  const [head, logo, ...ico] = await Promise.all([loadImg(`/api/head/${m.uuid}?size=128`), loadImg('/favicon.svg?v=2'), ...tiles.map(t => loadImg(`/api/texture/${t.icon}`)), fontsReady()]);
+  const [head, logo, ...ico] = await Promise.all([loadImg(`/api/head/${m.uuid}?size=128`), loadImg('/favicon.svg?v=2'), ...tiles.map(t => loadImg(`/api/texture/${t.icon}`)), within(fontsReady(), WAIT)]);
   if (!alive()) return; // пока грузились картинки, игрок уже выбрал другие плитки
   const ctx = canvas.getContext('2d');
   canvas.width = W; canvas.height = H;
@@ -176,7 +173,9 @@ export default function ShareCard({ name, member, analysis, onClose }) {
   useEffect(() => {
     let live = true;
     setBusy(true);
-    drawShareCard(ref.current, { name, member, tiles, theme }, () => live).then(() => { if (live) { setReady(true); setBusy(false); } });
+    drawShareCard(ref.current, { name, member, tiles, theme }, () => live)
+      .then(() => { if (live) { setReady(true); setBusy(false); } })
+      .catch(() => { if (live) setMsg({ text: 'Карточка не нарисовалась — выбери другие плитки или обнови страницу', ok: false }); });
     return () => { live = false; };
   }, [name, member, key]);
 
