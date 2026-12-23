@@ -302,9 +302,9 @@ export function WikiMob({ id, open, state }) {
   const crumbs = [['Вики', '#/wiki'], ['Мобы', '#/wiki/mobs'], [st.data?.name || id]];
   if (!st.data) return <><Crumbs list={crumbs} /><Loading st={st} what="Моб" /></>;
   const m = st.data;
-  const slayer = m.steps.some(s => s.kind === 'slayer');
+  const slayer = m.steps.find(s => s.kind === 'slayer')?.slayer || null;
   const mf = mfNow(me, { slayer, aatrox });
-  const plus = d => { const b = dropBonus(d.chance, me, mf, d.item.pet); return b > 0 ? <span className="wm-add">(+{pct(b)})</span> : null; };
+  const plus = d => { const b = d.noMf ? 0 : dropBonus(d.chance, me, mf, d.item.pet); return b > 0 ? <span className="wm-add">(+{pct(b)})</span> : null; };
   const rw = [[m.reward.combatXp, 'Combat XP'], [m.reward.fishingXp, 'Fishing XP'], [m.reward.coins, 'монет'], [m.reward.xp, 'XP']].filter(x => x[0] > 0);
   return <>
     <Crumbs list={crumbs} />
@@ -317,14 +317,14 @@ export function WikiMob({ id, open, state }) {
     <div className="ww-grid2">
       {m.steps.length > 0 && <div className="ww-card"><h4 className="sub-h">Как найти</h4><ol className="ww-steps">{m.steps.map((s, i) => <li key={i}><span className="ww-n">{i + 1}</span><div><MobStep s={s} mob={m} /></div></li>)}</ol></div>}
       {rw.length > 0 && <div className="ww-card"><h4 className="sub-h">За убийство</h4><div className="ww-stats">{rw.map(([v, l]) => <div key={l}><b>{num(v)}</b><span>{l}</span></div>)}</div>
-        <MfButton me={me} slayer={slayer} aatrox={aatrox} /></div>}
+        {!m.drops.every(d => d.noMf) && <MfButton me={me} slayer={slayer} aatrox={aatrox} />}</div>}
     </div>
     <div className="ww-card" data-news="wiki-mob-drops"><h4 className="sub-h">Дроп</h4>
       {!m.drops.length && <div className="muted small">Дроп этого моба в справочнике пока не указан.</div>}
       {m.dropGroups.map(g => <div key={g} className="ww-dg"><div className="ww-dgh"><span>{DROP_G[g]}</span>{g === 'rare' && m.drops.some(d => d.group === g && d.per) && <span>шанс за каждый свой {m.drops.find(d => d.per).perName}</span>}</div>
         {m.drops.filter(d => d.group === g).map((d, i) => <button key={i} type="button" className="ww-drop" onClick={() => open(d.item.id)}>
           <ItemIcon id={d.item.id} size={28} /><span className="nm" style={{ color: rc(d.item.rarity) }}>{d.item.name}{d.item.count > 1 ? ` ×${num(d.item.count)}` : ''}</span>
-          <span className="ch">{d.chance == null ? (d.text || '—') : d.per ? <><b>{pct(d.chance)} за глаз</b>{plus(d)}</> : d.chance >= 1 ? '100%' : <>{pct(d.chance)}{plus(d)}</>}</span></button>)}</div>)}
+          <span className="ch">{d.chance == null ? (d.text || '—') : d.per ? <><b>{pct(d.chance)} за глаз</b>{plus(d)}</> : <>{d.chance >= 1 ? '100%' : pct(d.chance)}{plus(d)}</>}</span></button>)}</div>)}
     </div>
   </>;
 }

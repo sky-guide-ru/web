@@ -10,38 +10,41 @@ export function useWikiMe(state) {
 }
 
 const has = (o, re) => (o?.perks || []).some(p => re.test(`${p.name || ''} ${p.title || ''}`));
-/** Aatrox с перком Pathfinder (мэр или министр): +20% Magic Find на боссах Slayer */
+/** Aatrox с перком Pathfinder (мэр или министр): +20 Magic Find, на боссах Slayer +40 */
+const pathfinder = slayer => (slayer ? 40 : 20);
 export function useAatrox() {
   const el = useElection();
   return !!el && (has(el.mayor, /pathfinder/i) || has(el.minister, /pathfinder/i));
 }
 
-const LEVEL_KEYS = new Set(['combat', 'slayers']);
+const LEVEL_KEYS = new Set(['combat', 'slayer']);
+const SLAYER_NAME = { zombie: 'Zombie Slayer', spider: 'Spider Slayer', wolf: 'Wolf Slayer', enderman: 'Enderman Slayer', blaze: 'Blaze Slayer', vampire: 'Vampire Slayer' };
 const fmt = v => num(Math.round(v * 10) / 10);
 
-/** Magic Find сейчас: постоянный + активные баффы (+ Aatrox на боссах Slayer), не выше потолка */
-export function mfNow(me, { slayer = false, aatrox = false } = {}) {
+/** Magic Find сейчас: постоянный + активные баффы, на боссе Slayer (slayer — его ключ) ещё уровни этого Slayer и Aatrox; не выше потолка */
+export function mfNow(me, { slayer = null, aatrox = false } = {}) {
   if (!me?.mf) return null;
   const temp = (me.mf.temp || []).filter(t => t.active).reduce((s, t) => s + t.mf, 0);
-  return Math.min(me.mf.cap || 500, me.mf.total + temp + (slayer && aatrox ? 20 : 0));
+  return Math.min(me.mf.cap || 500, me.mf.total + temp + (slayer ? me.mf.slayers?.[slayer] || 0 : 0) + (aatrox ? pathfinder(slayer) : 0));
 }
 
-/** Прибавка к шансу редкого дропа (≤5%): шанс × MF/100; питомцам ещё Pet Luck */
+/** Прибавка к шансу дропа с моба: шанс × MF/100 (с 0.27.3 — к любому, не только ≤5%); питомцам ещё Pet Luck */
 export function dropBonus(chance, me, mf, pet) {
-  if (!me || mf == null || chance == null || chance > 0.05 || chance <= 0) return 0;
+  if (!me || mf == null || chance == null || chance <= 0) return 0;
   return chance * (mf + (pet ? me.petLuck || 0 : 0)) / 100;
 }
 
 /** Кнопка «Твой Magic Find: N ›» и окно с источниками по группам */
-export function MfButton({ me, slayer = false, aatrox = false }) {
+export function MfButton({ me, slayer = null, aatrox = false }) {
   const [open, setOpen] = useState(false);
   const mf = mfNow(me, { slayer, aatrox });
   if (mf == null) return null;
-  const src = me.mf.sources || [];
+  const own = slayer && me.mf.slayers?.[slayer];
+  const src = [...(me.mf.sources || []), ...(own ? [{ key: 'slayer', label: SLAYER_NAME[slayer] || 'Slayer', mf: own }] : [])];
   const groups = [
     ['Уровни', src.filter(s => LEVEL_KEYS.has(s.key))],
     ['Аксессуары и улучшения', src.filter(s => !LEVEL_KEYS.has(s.key))],
-    ['Сейчас действует', [...(me.mf.temp || []).filter(t => t.active), ...(slayer && aatrox ? [{ key: 'aatrox', label: 'Aatrox: Pathfinder (боссы Slayer)', mf: 20 }] : [])]],
+    ['Сейчас действует', [...(me.mf.temp || []).filter(t => t.active), ...(aatrox ? [{ key: 'aatrox', label: 'Aatrox: Pathfinder', mf: pathfinder(slayer) }] : [])]],
   ].filter(g => g[1].length);
   return <>
     <button type="button" className="btn ghost small wm-btn" onClick={() => setOpen(true)}>Твой Magic Find: {fmt(mf)} ›</button>
@@ -49,7 +52,7 @@ export function MfButton({ me, slayer = false, aatrox = false }) {
       <div className="modal card wm-modal" role="dialog" aria-modal="true" aria-label="Magic Find" onClick={e => e.stopPropagation()}>
         <button className="x-btn modal-x" onClick={() => setOpen(false)} aria-label="Закрыть">×</button>
         <h3 className="wm-h">Magic Find {fmt(mf)}</h3>
-        <div className="muted small">Добавляется к шансу редкого дропа (до 5%). Откуда он у тебя:</div>
+        <div className="muted small">Увеличивает почти весь дроп с мобов. Откуда он у тебя:</div>
         {groups.map(([t, list]) => <div key={t}>
           <div className="sub-h">{t} · {fmt(list.reduce((s, x) => s + x.mf, 0))}</div>
           {list.map(x => <div key={x.key + x.label} className="wm-row"><span>{x.label}</span><b>+{fmt(x.mf)}</b></div>)}
