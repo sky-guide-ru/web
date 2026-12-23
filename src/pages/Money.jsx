@@ -757,7 +757,7 @@ function MethodView({ mt, openItem, onClose }) {
             </Sec>
           )}
           {mt.gem && <GemDetails gem={mt.gem} now={mt.coinsPerHour} />}
-          {mt.id === 'diana' && <p className="small"><DianaBurrowsPick /> <span className="muted tiny">Сколько нор раскапываешь за час. Без этого числа доход — общий ориентир и в «Лучшее для тебя» не попадает.</span></p>}
+          {mt.id === 'diana' && <p className="small"><DianaBurrowsPick /> <span className="muted tiny">Сколько нор раскапываешь за час. Без этого числа доход — при 300–500 норах в час, это оценка по другим игрокам.</span></p>}
           {mt.mode === 'active' && <MySessions mt={mt} />}
           {mt.detail && <Fold ic="paper" title="Как посчитано"><p className="small"><Rich text={mt.detail} /></p></Fold>}
           {mt.steps?.length > 0 && (

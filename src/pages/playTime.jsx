@@ -78,10 +78,10 @@ export function useDianaBurrows() {
   const v = Math.round(Number(raw)) || 0;
   const set = x => {
     if (!paceOwner) return;
-    saveLocal(`${DKEY}@${paceOwner}`, JSON.stringify(Math.max(0, Math.min(400, Math.round(Number(x) || 0)))));
+    saveLocal(`${DKEY}@${paceOwner}`, JSON.stringify(Math.max(0, Math.min(600, Math.round(Number(x) || 0)))));
     window.dispatchEvent(new Event(DEV));
   };
-  return [v > 0 && v <= 400 ? v : 0, set];
+  return [v > 0 && v <= 600 ? v : 0, set];
 }
 
 export function DianaBurrowsPick() {
@@ -91,7 +91,7 @@ export function DianaBurrowsPick() {
   return (
     <label className="tiny muted play-day">
       Нор в час (своё число):{' '}
-      <input type="number" min="0" max="400" inputMode="numeric" style={{ width: 70 }} value={draft}
+      <input type="number" min="0" max="600" inputMode="numeric" style={{ width: 70 }} value={draft}
         onChange={e => setDraft(e.target.value)} onBlur={() => set(draft)} onKeyDown={e => { if (e.key === 'Enter') set(draft); }} />
     </label>
   );
