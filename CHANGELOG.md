@@ -1,5 +1,6 @@
 # Changelog
 
+- core 0.5.112. Коллекции: если тир открыт, а собранного не видно, вместо «0» показан порог следующего тира; «Special Zealot» на плитке драконов без перевода. / core 0.5.112: an unlocked collection tier with no visible amount shows the next threshold instead of 0; “Special Zealot” stays untranslated.
 - core 0.5.95. Hypixel — только по действию человека: на странице «Ключ Hypixel» нет переключателя автоопроса; «Сравнение» перечитывает игроков раз в 90 с только из того, что есть на сервере (Hypixel — при открытии), игрок, которого сервер забыл, остаётся на экране как был; тихие перечитывания страницы не сбрасывают профиль на экране, повтор после сбоя/запуска сервера остаётся «открытием». / core 0.5.95: Hypixel only on a person's action; auto-poll switch removed, compare refresh is cache-only.
 
 - Учёт подвисаний и посещений: заход по обычному адресу (/guides/…, /item/…, /news) записывается в свой раздел, а не в «Обзор». / Jank and visit stats: path URLs (/guides/…, /item/…, /news) count for their own section, not Overview.

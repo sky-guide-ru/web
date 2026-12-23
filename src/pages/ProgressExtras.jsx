@@ -299,7 +299,7 @@ function Records({ x, h, bingo }) {
     ['SOULFLOW', 'Soulflow', num(x.soulflow)],
     x.gifts && ['WHITE_GIFT', 'Подарки', `${num(x.gifts.total_received || 0)} / ${num(x.gifts.total_given || 0)}`, 'получено / отдано'],
     ['SKULL_ITEM', 'Смертей', num(x.deaths), `посещено зон: ${num(x.zones)}`],
-    x.dragons != null && ['DRAGON_EGG', 'Драконов призвано', num(typeof x.dragons === 'object' ? x.dragons.total : x.dragons), `особый лут зилотов: ${num(x.zealotLoot)}`],
+    x.dragons != null && ['DRAGON_EGG', 'Драконов призвано', num(typeof x.dragons === 'object' ? x.dragons.total : x.dragons), `Special Zealot: ${num(x.zealotLoot)}`],
     ['ABIPHONE_XII_MEGA', 'Абифон: контактов', num(x.abiphone)],
     ['HEAVY_PEARL', 'Жемчуг Matriarch', num(x.matriarchPearls)],
     ['TRAPPER_CREST', 'Trapper: шкур', num(x.trapperPelts)],

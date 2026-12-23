@@ -138,7 +138,7 @@ function MinionCard({ t, openItem }) {
         {Array.from({ length: t.max }, (_, i) => i + 1).map(n => <span key={n} className={set.has(n) ? 'on' : gaps.has(n) ? 'gap' : ''} title={`${roman(n)}: ${set.has(n) ? 'скрафчен' : gaps.has(n) ? 'пропущен — скрафти ради уникального крафта' : 'ещё нет'}`} />)}
       </div>
       <div className="tiny minion-next">
-        {t.locked ? <span className="warn"><Ico name="lock" size={11} /> {t.locked.kind === 'collection' ? `нужна коллекция ${t.locked.text}${t.locked.need ? ` (${num(t.locked.have)} / ${num(t.locked.need)})` : ''}` : t.locked.kind === 'slayer' && t.locked.tier ? `нужен ${t.locked.text} (сейчас ${t.locked.have})` : t.locked.text}</span>
+        {t.locked ? <span className="warn"><Ico name="lock" size={11} /> {t.locked.kind === 'collection' ? `нужна коллекция ${t.locked.text}${t.locked.need ? ` (${t.locked.have != null ? `${num(t.locked.have)} / ` : ''}${num(t.locked.need)})` : ''}` : t.locked.kind === 'slayer' && t.locked.tier ? `нужен ${t.locked.text} (сейчас ${t.locked.have})` : t.locked.text}</span>
           : t.next ? (t.next.noRecipe ? <span className="muted">{roman(t.next.tier)}: рецепта на верстаке нет</span> : <span>{roman(t.next.tier)}: {t.next.cost != null ? <b className="gold">~{coins(t.next.cost)}</b> : <span className="muted" title="Часть материалов сейчас нельзя купить на рынке">часть не продаётся</span>} <span className="muted">· {t.next.parts.map(p => `${p.n}× ${p.name}`).join(', ')}</span></span>)
           : <span className="gold">максимум</span>}
       </div>

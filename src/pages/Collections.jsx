@@ -56,12 +56,12 @@ export default function Collections({ state }) {
     if (!e) return null;
     const unlock = e.next?.unlocks?.[0];
     return (
-      <button key={id} className="museum-tile coll-tile" onClick={() => { setOpen(id); setCatId('all'); setFilter('all'); setQ(''); setAll(true); setTimeout(() => document.getElementById(`coll-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }} title={`${e.name}: ${num(e.amount)} / ${num(e.next?.need)}`}>
+      <button key={id} className="museum-tile coll-tile" onClick={() => { setOpen(id); setCatId('all'); setFilter('all'); setQ(''); setAll(true); setTimeout(() => document.getElementById(`coll-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }} title={e.seen === false ? e.name : `${e.name}: ${num(e.amount)} / ${num(e.next?.need)}`}>
         <ItemIcon id={e.icon} size={36} />
         <span className="museum-tile-text">
           <b>{e.name} {roman(e.next?.tier)}</b>
           <span className="museum-bar"><i style={{ width: `${(e.next?.progress || 0) * 100}%` }} /></span>
-          <span className="tiny muted">ещё {short(e.next?.left || 0)}{unlock ? ` · ${unlock.ru}` : ''}</span>
+          <span className="tiny muted">{e.seen === false ? `нужно ${short(e.next?.need || 0)}` : `ещё ${short(e.next?.left || 0)}`}{unlock ? <> · {unlock.ru}</> : null}</span>
         </span>
       </button>
     );
@@ -73,7 +73,7 @@ export default function Collections({ state }) {
         <Stat label="Максимальных" value={`${co.maxed} / ${co.total}`} sub={`${Math.round(co.maxed / co.total * 100)}% коллекций`} accent="#ffd25a" icon={<img src="/api/texture/nether_star" alt="" />} />
         <Stat label="Тиров открыто" value={`${co.tiers} / ${co.tiersMax}`} sub="каждый тир — новые рецепты" accent="#62d14b" icon={<img src="/api/texture/experience_bottle" alt="" />} />
         <Stat label="SkyBlock XP" value={`${num(co.sbXp)}`} sub={`из ${num(co.sbXpMax)} · по 4 за тир`} accent="#60a5fa" icon={<img src="/api/texture/emerald" alt="" />} />
-        <Stat label="Не начато" value={co.notStarted.length} sub={co.notStarted.length ? 'хватит одной штуки для I тира' : 'начаты все'} accent="#f472b6" icon={<img src="/api/texture/painting" alt="" />} />
+        <Stat label="Не начато" value={co.notStarted.length} sub={co.notStarted.length ? 'ещё ничего не собрано' : 'начаты все'} accent="#f472b6" icon={<img src="/api/texture/painting" alt="" />} />
       </div>
 
       {co.coop && (
@@ -141,10 +141,10 @@ function CollRow({ e, open, onToggle, openItem, coop }) {
         <ItemIcon id={e.icon} size={34} />
         <span className="coll-main">
           <span className="coll-title"><b>{e.name}</b><span className={`coll-tier ${e.maxed ? 'gold' : ''}`}>{roman(e.tier)} / {roman(e.max)}</span></span>
-          {e.maxed ? <span className="tiny gold">максимум · {short(e.amount)}</span> : (
+          {e.maxed ? <span className="tiny gold">{e.seen === false ? 'максимум' : `максимум · ${short(e.amount)}`}</span> : (
             <>
               <Progress value={e.next.progress} color={e.started ? 'var(--accent)' : 'var(--muted)'} />
-              <span className="tiny muted">{short(e.amount)} / {short(e.next.need)} · ещё {short(e.next.left)}{coop && e.coopShare != null && e.amount ? ` · твой вклад ${Math.round(e.coopShare * 100)}%` : ''}</span>
+              <span className="tiny muted">{e.seen === false ? `для тира ${roman(e.next.tier)} нужно ${short(e.next.need)}` : <>{short(e.amount)} / {short(e.next.need)} · ещё {short(e.next.left)}{coop && e.coopShare != null && e.amount ? ` · твой вклад ${Math.round(e.coopShare * 100)}%` : ''}</>}</span>
             </>
           )}
         </span>
