@@ -1,7 +1,7 @@
 import { Rich } from './guides/Rich.jsx';
 import { PageBoundary } from './components/PageBoundary.jsx';
 import { BASE, EN, stripLang, LOCALE } from './i18n.js';
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, lazy, memo, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Ico } from './components/Icons.jsx';
 import { restorePlace } from './keepPlace.js';
 import { BootText, bootTitle, onBootPage } from './seoBoot.jsx';
@@ -97,25 +97,26 @@ function PageSkeleton() {
 // Разделы, которые гость видит и без ника (остальные без выбранного игрока показывают стартовую страницу)
 const GUEST_FREE = new Set(['guides', 'events', 'market', 'wiki', 'compare', 'top', 'news', 'progress-survey']);
 
+// prices: true — раздел читает время цен (state.pricesAt, pricesLoaded) и перерисовывается на каждое событие цен
 const PAGES = [
-  { id: 'overview', label: 'Обзор', icon: 'nether_star', fb: '✦', C: Overview },
+  { id: 'overview', label: 'Обзор', icon: 'nether_star', fb: '✦', C: Overview, prices: true },
   { id: 'roadmap', label: 'Что делать', icon: 'map', fb: '🗺', C: Roadmap },
   { id: 'skills', label: 'Прогресс', icon: 'experience_bottle', fb: '📈', C: Skills },
   { id: 'news', label: 'Новости и патчи', icon: 'bell', fb: '🔔', C: News, free: true },
-  { id: 'gear', label: 'Снаряжение', icon: 'diamond_sword', fb: '⚔', C: Gear },
-  { id: 'accessories', label: 'Аксессуары', icon: 'ender_eye', fb: '💍', C: Accessories },
+  { id: 'gear', label: 'Снаряжение', icon: 'diamond_sword', fb: '⚔', C: Gear, prices: true },
+  { id: 'accessories', label: 'Аксессуары', icon: 'ender_eye', fb: '💍', C: Accessories, prices: true },
   { id: 'pets', label: 'Питомцы', icon: 'bone', fb: '🐾', C: Pets },
-  { id: 'museum', label: 'Музей', icon: 'item_frame', fb: '🏛', C: Museum },
-  { id: 'stash', label: 'Запасы', icon: 'leather', fb: '🎒', C: Stash },
+  { id: 'museum', label: 'Музей', icon: 'item_frame', fb: '🏛', C: Museum, prices: true },
+  { id: 'stash', label: 'Запасы', icon: 'leather', fb: '🎒', C: Stash, prices: true },
   { id: 'collections', label: 'Коллекции', icon: 'painting', fb: '📦', C: Collections },
-  { id: 'minions', label: 'Миньоны', icon: 'hopper', fb: '⛏', C: Minions },
+  { id: 'minions', label: 'Миньоны', icon: 'hopper', fb: '⛏', C: Minions, prices: true },
   { id: 'greenhouse', label: 'Greenhouse', icon: 'oak_sapling', fb: '🌱', C: Greenhouse },
   { id: 'guides', label: 'Гайды', icon: 'written_book', fb: '📚', C: Guides },
   { id: 'events', label: 'События', icon: 'clock_00', fb: '📅', C: Events, free: true },
   { id: 'compare', label: 'Сравнение', icon: 'comparator', fb: '⚖', C: Compare, free: true },
   { id: 'top', label: 'Рейтинг', icon: 'gold_block', fb: '🏆', C: Leaderboard, free: true },
   { id: 'money', label: 'Заработок', icon: 'gold_ingot', fb: '💰', C: Money },
-  { id: 'market', label: 'Рынок', icon: 'emerald', fb: '💎', C: Market },
+  { id: 'market', label: 'Рынок', icon: 'emerald', fb: '💎', C: Market, prices: true },
   { id: 'wiki', label: 'Вики', icon: 'book', fb: '📖', C: Wiki },
   // Разделы владельца: в меню один пункт «Сервер», остальные — плитками на нём (OWNER_SECTIONS). Видит владелец,
   // друг с правом «Сервер: смотреть» и тот, кому роль на /account открыла хоть один раздел
@@ -143,6 +144,24 @@ const LINK_PAGES = [
 
 const AppCtx = createContext(null);
 export const useApp = () => useContext(AppCtx);
+
+// Тот же профиль, у которого сдвинулось только время цен (pricesAt): на чужом профиле так почти каждое перечитывание,
+// а события цен приходят раз в минуту (useLiveState оставляет остальное прежними объектами). Разделам без цен
+// (план, гайды, прогресс…) и всему, что читает useApp(), отдаём прежний объект: перерисовка большой страницы на одни
+// цены — это подвисание на слабом телефоне. Разделы с ценами помечены prices: true и получают свежий объект
+// (test/price-pages.test.js следит, чтобы раздел, который читает pricesAt, не остался без пометки)
+const pricesOnly = (a, b) => {
+  if (!a || !b || a === b) return a === b;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every(k => k === 'pricesAt' || a[k] === b[k]);
+};
+function useSteadyState(state) {
+  const held = useRef(state);
+  if (!pricesOnly(held.current, state)) held.current = state;
+  return held.current;
+}
+// Страница перерисовывается, только когда ей пришло новое (memo): состояние шапки и меню её не касаются
+const PageView = memo(function PageView({ C, state, sub }) { return <C state={state} sub={sub} />; });
 
 // Обычные адреса открытых разделов (/guides/fishing, /market, /item/HYPERION) — для поисковиков (server/seo).
 // Сайт внутри по-прежнему ходит по #/…; адрес без # понимаем при первом заходе.
@@ -274,6 +293,7 @@ function BrandMark() {
 
 export default function App() {
   const { state, reload, pulse, offline, view } = useLiveState();
+  const steady = useSteadyState(state);
   const [page, sub] = useHash();
   const [item, setItem] = useState(() => history.state?.item || pathItem()); // после перезагрузки карточка остаётся открытой; /item/ID — сразу карточка
   const [itemUuid, setItemUuid] = useState(() => history.state?.itemUuid || null); // какой именно свой экземпляр открыли (для чек-листа улучшений)
@@ -358,10 +378,13 @@ export default function App() {
     setTimeout(() => setRefreshMsg(null), 2500);
   };
 
+  // Подсказки, блоки гайдов и всё, что читает useApp(), перерисовываются от нового состояния, а не от каждой перерисовки шапки
+  const ctx = useMemo(() => ({ state: steady, openItem, sub, reload }), [steady, openItem, sub, reload]);
+
   // Редактор нод «Что делать» — отдельная страница на весь экран, без меню и подвала сайта
   if (P.id === 'plangraph') {
     return (
-      <AppCtx.Provider value={{ state, openItem, sub, reload }}>
+      <AppCtx.Provider value={ctx}>
         <TooltipProvider>
           <PageBoundary resetKey="plangraph"><Suspense fallback={<PageSkeleton />}><PlanGraph state={state} /></Suspense></PageBoundary>
         </TooltipProvider>
@@ -370,7 +393,7 @@ export default function App() {
   }
 
   return (
-    <AppCtx.Provider value={{ state, openItem, sub, reload }}>
+    <AppCtx.Provider value={ctx}>
       <TooltipProvider>
       <RefsProvider refs={null}>{/* подсказки по игровым терминам в любом <Rich> на любой странице (guides/globalRefs.js) */}
         {/* В разделах владельца («Сервер» и его плитки) — без движущихся украшений: снег, гирлянда и огоньки фона мешают читать таблицы */}
@@ -436,7 +459,7 @@ export default function App() {
             })()}
             <div className="page" key={P.id + viewKey(view) + pulse * 0}>
               <PageBoundary resetKey={`${page}/${sub || ''}/${viewKey(view)}`}><Suspense fallback={<PageSkeleton />}>
-              {!state && onBootPage() && (landing || !P.free || offline) ? <BootText /> : landing ? <Landing /> : !me.guest && !state && !offline ? <PageSkeleton /> : P.free ? <P.C state={state} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <P.C state={state} sub={sub} /> : offline && !state ? (
+              {!state && onBootPage() && (landing || !P.free || offline) ? <BootText /> : landing ? <Landing /> : !me.guest && !state && !offline ? <PageSkeleton /> : P.free ? <PageView C={P.C} state={P.prices ? state : steady} sub={sub} /> : state?.view?.failed && !state.member ? null : state && (state.member || (state.status !== 'starting' && !(view && state.status === 'loading'))) ? <PageView C={P.C} state={P.prices ? state : steady} sub={sub} /> : offline && !state ? (
                 <div className="card warn-card">
                   <h3>Сервер трекера не отвечает</h3>
                   {me.admin
