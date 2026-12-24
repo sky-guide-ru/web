@@ -1,5 +1,6 @@
 # Changelog
 
+- Телефон: страница не перерисовывается на одни события цен — «Шаги» плана и большие гайды не замирают раз в минуту (замер на слабом телефоне: в покое 0 задач дольше 0,1 с против 2–9). Разделы, которые читают время цен, помечены `prices: true` в `PAGES` (сторож `test/price-pages.test.js`); `Rich` в `memo`. / Phone: price-only updates no longer re-render the whole page; price pages are flagged `prices: true`.
 - «Сервер» → «Подвисания»: под строками «Компьютер» и «Телефон» — разделы этого устройства (общий список — только у дней до 24.12.2026). / Server page: jank sections are listed per device.
 - core 0.5.126: «Заработок» — выключенные перки HotM не считаются, учтены бонусы вещей с условием.
 - core 0.5.124: «Заработок» — холод Glacite Tunnels по Cold Resistance игрока.
