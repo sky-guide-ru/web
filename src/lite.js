@@ -1,4 +1,5 @@
 import { onAccountChange } from './accountSync.js';
+import { lowEnd } from './devicePower.js';
 import { readLocal as readSetting, saveLocal as writeSetting } from './storage.js';
 import { useSyncExternalStore } from 'react';
 
@@ -22,7 +23,7 @@ export function autoLite(w = window) {
     if (mm('(prefers-reduced-motion: reduce)')) return true; // человек сам попросил меньше движения
     if (slowMarked()) return true; // браузер рисует медленно (обычно выключено аппаратное ускорение)
     if (c.saveData || /(^|-)2g$|^3g$/.test(c.effectiveType || '')) return true; // экономия трафика, медленная сеть
-    if ((n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2)) return true;
+    if (lowEnd(n)) return true; // до 2 ГБ памяти или до 2 ядер (devicePower.js — тот же порог «слабого» у учёта подвисаний)
     return mm('(pointer: coarse)') && mm('(max-width: 900px)'); // телефон или планшет
   } catch { return false; }
 }
