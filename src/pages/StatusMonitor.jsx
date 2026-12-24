@@ -336,8 +336,11 @@ export default function StatusMonitor() {
             {['desktop', 'mobile'].map(k => { const j = s.jank[k]; return j.minutes > 0 && <Fragment key={k}>
               <span title={`Наблюдали ${num(j.minutes)} мин, подвисаний ${num(j.n)}, в среднем по ${j.avgMs ?? '—'} мс. Дольше 0,5 с — в ${num(j.over500)} из ${num(j.reports)} открытий раздела`}>{k === 'desktop' ? 'Компьютер' : 'Телефон'} (в минуту)</span>
               <b>{j.perMin == null ? '—' : String(j.perMin).replace('.', DEC)}{j.avgMs ? <span className="muted"> · по {j.avgMs} мс</span> : null}</b>
+              {/* Разделы этого устройства: в общем списке телефон тонул в минутах компьютера */}
+              {(j.sections || []).slice(0, 3).map(([sec, v, min]) => <Fragment key={`${k}-${sec}`}><span className="muted" title={`Открыт ${num(min)} мин`}>· {SECTIONS[sec] || sec}</span><b className="muted">{String(v).replace('.', DEC)} в мин</b></Fragment>)}
             </Fragment>; })}
-            {s.jank.sections.slice(0, 5).map(([k, v, min]) => <Fragment key={k}><span title={`Открыт ${num(min)} мин`}>{SECTIONS[k] || k}</span><b>{String(v).replace('.', DEC)} в мин</b></Fragment>)}
+            {/* Дни до 24.12.2026 (и старый сервер) знают только общий список ПК и телефона */}
+            {!(s.jank.desktop.sections?.length || s.jank.mobile.sections?.length) && s.jank.sections.slice(0, 5).map(([k, v, min]) => <Fragment key={k}><span title={`Открыт ${num(min)} мин`}>{SECTIONS[k] || k}</span><b>{String(v).replace('.', DEC)} в мин</b></Fragment>)}
           </div>
         </>}
       </div>
