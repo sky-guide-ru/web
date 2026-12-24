@@ -1651,6 +1651,7 @@ html:has(.modal-bg) .news-pop { visibility: hidden; }
 .mon-delta { font-style: normal; font-size: 11px; font-weight: 700; margin-left: 4px; white-space: nowrap; color: var(--muted); }
 .mon-delta.up { color: var(--green); } .mon-delta.down { color: var(--red); }
 .mon-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; } .mon-two h4 { margin: 0; font-size: 13px; }
+.mon-jank .mon-two h4 { font-size: 15px; } .mon-jank h5 { margin: 14px 0 0; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; } .mon-jank .st-kv { margin-top: 6px; }
 @media (max-width: 600px) { .mon-two { grid-template-columns: 1fr; } }
 .mon-bars { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 5px; font-size: 13px; }
 .mon-bars li { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: 8px; }

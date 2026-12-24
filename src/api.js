@@ -133,6 +133,12 @@ export function useView() {
 const OPEN = Object.freeze({ open: true });
 
 export async function api(path, opts = {}) {
+  return (await request(path, opts)).json();
+}
+
+// Ответ сервера после всех проверок (вход истёк, нужен новый пароль, ошибка) — api() разбирает его как JSON,
+// useLiveState читает текстом: так видно, что ответ тот же, что и минуту назад, без разбора мегабайта заново
+async function request(path, opts = {}) {
   // Вкладка в фоне: сервер отдаст данные из кэша и не станет ради неё спрашивать Hypixel (лимит ключа)
   const bg = typeof document !== 'undefined' && document.hidden ? { 'X-SB-Hidden': '1' } : {};
   const r = await fetch(`/api${path}`, { ...opts, headers: { ...viewHeaders(), ...bg, ...(opts.headers || {}) } });
@@ -150,7 +156,7 @@ export async function api(path, opts = {}) {
     const j = r.headers.get('content-type')?.includes('json') ? await r.json().catch(() => ({})) : {};
     throw Object.assign(new Error(`Ошибка ${r.status}`), { status: r.status, code: j.errorCode || null, serverMessage: j.error || '' });
   }
-  return r.json();
+  return r;
 }
 
 // Сайт только что обновился и ещё загружает профиль — через сколько повторить запрос и сколько раз (≈2 минуты)
@@ -167,16 +173,30 @@ function readStateCache() {
 // Делаем это в простое браузера, а не в том же кадре, где перерисовывается страница (иначе раз в минуту рывок)
 const idle = (fn, o) => (window.requestIdleCallback ? window.requestIdleCallback(fn, o) : setTimeout(fn, 200));
 let pendingCache = null;
-function writeStateCache(s) {
+// text — ответ сервера как есть (это и есть JSON состояния): не нужно заново собирать мегабайт строкой.
+// Пишем мимо saveLocal: кэш профиля никто не слушает, а уведомление перерисовывало всё, что хранит настройки
+function writeStateCache(s, text) {
   if (me.guest || !s?.member || s.demo || s.view?.owner === false) return; // демо и чужие профили не кэшируем
   const queued = pendingCache;
-  pendingCache = s;
+  pendingCache = text ?? s;
   if (queued) return; // уже ждёт простоя — запишется последнее состояние
   idle(() => {
-    const json = JSON.stringify(pendingCache);
+    const json = typeof pendingCache === 'string' ? pendingCache : JSON.stringify(pendingCache);
     pendingCache = null;
-    if (json.length < 2_500_000) saveLocal(STATE_CACHE, json);
+    if (json.length < 2_500_000) writeLocalRaw(STATE_CACHE, json);
   }, { timeout: 5000 });
+}
+
+// Ответ /api/state, в котором поменялось только время цен (pricesAt): на чужом профиле так почти каждое
+// перечитывание — разбор профиля сервер не пересчитывает, а события цен приходят раз в минуту
+const PRICES_AT = /"pricesAt":\{[^{}]*\}/;
+function onlyPricesMoved(prev, text) {
+  const a = PRICES_AT.exec(prev.text), b = PRICES_AT.exec(text);
+  // первое «pricesAt» в тексте — то, что лежит в корне ответа (иначе считаем ответ новым и разбираем целиком)
+  if (!a || !b || a.index !== b.index || a[0] !== `"pricesAt":${JSON.stringify(prev.s.pricesAt)}`) return null;
+  if (prev.text.length - a[0].length !== text.length - b[0].length) return null;
+  if (prev.text.slice(0, a.index) !== text.slice(0, b.index) || prev.text.slice(a.index + a[0].length) !== text.slice(b.index + b[0].length)) return null;
+  try { return JSON.parse(b[0].slice('"pricesAt":'.length)); } catch { return null; }
 }
 
 // Подписка на живые обновления (SSE) + перезагрузка состояния
@@ -232,25 +252,42 @@ export function useLiveState() {
   // «Нет связи» пишем только после подтверждённого сбоя: один неудачный запрос (сервер перезапускается, моргнула сеть)
   // перепроверяем через 3 с, а до ответа шапка остаётся в «Загрузка…» или с прежними данными
   const fails = useRef(0), busy = useRef(false), again = useRef(null);
+  // Последний ответ, который стоит на экране: { vk, text, s }. Тот же ответ ещё раз (перечитывание раз в минуту,
+  // событие потока без перемен) не разбираем и не отдаём странице: иначе вся страница перерисовывается заново,
+  // а на слабом телефоне «Шаги» плана и большие гайды на этом замирают на 0,2–1 с
+  const shown = useRef({ vk: null, text: null, s: null });
   // load(OPEN) — человек сам открыл профиль (заход на сайт, перезагрузка, выбор ника, возврат на вкладку): сервер
   // возьмёт свежие данные у Hypixel, если сохранённым больше 10 минут. Тихие перечитывания (раз в минуту, события
   // потока, повторы) идут без пометки и в Hypixel не ходят — правила Hypixel запрещают постоянный опрос игроков
   const load = useCallback(o => {
     const asked = viewKey(getView());
     busy.current = true;
-    return api('/state', o === OPEN ? { headers: { 'X-SB-Open': '1' } } : {})
-      .then(async s => {
+    return request('/state', o === OPEN ? { headers: { 'X-SB-Open': '1' } } : {})
+      .then(r => r.text())
+      .then(async text => {
         fails.current = 0;
         if (asked !== viewKey(getView())) return; // пока грузилось, переключились на другого игрока
+        const prev = shown.current.vk === asked && shown.current.text != null ? shown.current : null;
+        const same = !!prev && prev.text === text;
+        // Поменялось только время цен: профиль и разбор те же — оставляем их прежними объектами (страница не считает
+        // заново то, что от них зависит), новое только pricesAt
+        const prices = !same && prev ? onlyPricesMoved(prev, text) : null;
+        const s = same ? prev.s : prices ? { ...prev.s, pricesAt: prices } : JSON.parse(text);
         // Вкладка в фоне или тихое перечитывание, а профиля на сервере уже нет (перезапуск, вытеснен другими):
         // в Hypixel сервер ради этого не ходит — оставляем то, что на экране, до следующего открытия
         if (s.errorCode === 'PASSIVE' || s.errorCode === 'NOT_OPENED') return;
-        if (s.member?.profileId) await prepareAccount(s, asked);
-        if (asked !== viewKey(getView())) return;
-        // Сервер только запускается (или первый запрос к Hypixel упал) и профиля ещё нет —
-        // держим профиль из кэша, но показываем настоящий статус сервера
-        setState(prev => (!s.member && prev?.fromCache && prev._vk === asked ? { ...prev, status: s.status, error: s.error } : { ...s, _vk: asked }));
-        setPulse(p => p + 1); setOffline(false); writeStateCache(s);
+        if (!same) {
+          // Синхронизация настроек аккаунта нужна, когда пришёл новый профиль; время цен её не касается (своя проверка раз в минуту — accountSync.js)
+          if (s.member?.profileId && !prices) await prepareAccount(s, asked);
+          if (asked !== viewKey(getView())) return;
+          // Сервер только запускается (или первый запрос к Hypixel упал) и профиля ещё нет —
+          // держим профиль из кэша, но показываем настоящий статус сервера
+          setState(p => (!s.member && p?.fromCache && p._vk === asked ? { ...p, status: s.status, error: s.error } : { ...s, _vk: asked }));
+          setPulse(p => p + 1);
+          if (!prices) writeStateCache(s, text);
+          shown.current = { vk: asked, text, s };
+        }
+        setOffline(false);
         // Сайт только что обновился и профиль ещё грузится (обычно секунды): спрашиваем каждые 2 с, а не ждём события
         // потока, — оно теряется, если поток переподключился позже, и шапка висела в «Подключаюсь…» до опроса раз в минуту
         if (s.status === 'starting' && !s.member) {
@@ -276,6 +313,7 @@ export function useLiveState() {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
+    shown.current = { vk: null, text: null, s: null }; // на экране уже не последний ответ, а кэш браузера или пусто
     setState(readStateCache());
     load(OPEN);
   }, [vk, load]);

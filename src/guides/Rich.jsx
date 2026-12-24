@@ -4,7 +4,7 @@ import { closeOnEscape } from '../dialogs.js';
 // подсказка с объяснением, «как это делать» и связанными предметами. Словарь приходит с сервера: guide.refs (server/guides/refs.js).
 // Плюс общий словарь всего сайта (globalRefs.js): любой игровой термин в <Rich text=…/> получает подсказку сам,
 // даже если страница не прислала refs. Корневой <RefsProvider> стоит в App.jsx, так что Rich работает на любой странице.
-import { createContext, useContext, useMemo, useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { createContext, memo, useContext, useMemo, useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { RARITY_COLOR } from '../api.js';
@@ -168,8 +168,11 @@ const oneDot = s => s.replace(/(?<=[\p{L}%])\.\.(?!\.)/gu, '.');
 
 /** Текст со ссылками. item — ссылка по умолчанию: если в тексте нет других ссылок, весь текст ведёт на этот предмет.
  *  auto={false} — только refs страницы, без общего словаря.
- *  links={false} — текст внутри элемента, у которого уже есть своё действие. */
-export function Rich({ text, item, auto = true, links = true }) {
+ *  links={false} — текст внутри элемента, у которого уже есть своё действие.
+ *  memo: страница перерисовывается целиком (новые данные профиля, цены), а тексты в ней почти всегда те же —
+ *  тот же текст не разбирается по словарю заново (на «Шагах» плана и в больших гайдах это сотни текстов).
+ *  Словарь и подсказки страницы приходят через контекст и useGlobalVersion — их смена перерисовывает и так. */
+export const Rich = memo(function Rich({ text, item, auto = true, links = true }) {
   const ctx = useContext(RefsCtx);
   useGlobalVersion();
   if (text == null || text === '') return null;
@@ -188,6 +191,6 @@ export function Rich({ text, item, auto = true, links = true }) {
       {warps.map(w => <WarpAlt key={`alt-${w}`} warp={w} />)}
     </>
   );
-}
+});
 
 export const useRefs = () => useContext(RefsCtx);

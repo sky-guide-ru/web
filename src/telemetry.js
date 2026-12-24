@@ -1,10 +1,14 @@
 // Свой учёт посещений и ошибок: события уходят только на наш сервер (POST /api/t), без cookie и сторонних счётчиков.
 // Что отправляется: раздел сайта (#/money → money), откуда пришли и метки utm (только при входе), время загрузки страницы,
 // гость или вошедший, тексты ошибок JavaScript и подвисания страницы (сколько раз и насколько браузер был занят
-// дольше 0,1 с, по разделам). Если в браузере включено «Не отслеживать» — просмотры и подвисания не считаются.
+// дольше 0,1 с, по разделам и вкладкам; что было перед подвисанием; мощность устройства одним словом, версия сайта,
+// облегчённый режим — подробно ниже). Если в браузере включено «Не отслеживать» — просмотры и подвисания не считаются.
+/* global __BUILD__ */
 import { me } from './api.js';
+import { powerOf } from './devicePower.js';
 import { LANG } from './i18n.js';
-import { sectionOf } from './telemetrySection.js';
+import { CAUSES, DUR_EDGES, createMarks, durIndex } from './telemetryJank.js';
+import { sectionOf, subsectionOf } from './telemetrySection.js';
 
 const dnt = navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true;
 // Метки utm из адреса входа (?utm_source=discord) — запоминаем сразу, пока страница не поменяла адрес
@@ -81,37 +85,89 @@ addEventListener('unhandledrejection', e => reportError(e.reason instanceof Erro
 
 // ---------- Подвисания ----------
 // Браузер выполняет код страницы в одном потоке: пока идёт долгая задача, клики и прокрутка ждут.
-// Считаем задачи дольше 0,1 с (столько человек уже замечает) по разделам: сколько секунд раздел был открыт,
-// сколько раз подвис, самое долгое и суммарное подвисание. Отправляем одной записью при уходе со вкладки
-// и раз в 5 минут. Работает в Chrome, Edge, Opera и на Android; Safari и Firefox такого замера не дают.
+// Считаем задачи дольше 0,1 с (столько человек уже замечает) по разделам и вкладкам («Гайды → Hunting», «Что делать →
+// Шаги»): сколько секунд вкладка была открыта, сколько раз подвисла, самое долгое и суммарное подвисание; что было
+// перед каждым подвисанием — открытие сайта, переход, нажатие или фоновое обновление данных (telemetryJank.js) —
+// и сколько оно длилось: до 0,2 / 0,5 / 1 с / дольше. К записи — мощность устройства одним словом (слабое, среднее,
+// мощное — devicePower.js), версия сайта и включён ли облегчённый режим. Что именно нажали, адреса запросов, время
+// и модель устройства не отправляются. Один посетитель или многие — сервер считает сам по хешу дня (monitor jank).
+// Отправляем одной записью при уходе со вкладки и раз в 5 минут. Работает в Chrome, Edge, Opera и на Android;
+// Safari и Firefox такого замера не дают.
 const JANK_MIN = 100;
+const BUILD = typeof __BUILD__ !== 'undefined' ? __BUILD__ : {};
 if (!dnt && typeof PerformanceObserver !== 'undefined' && PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
-  const acc = {}; // раздел → [секунд открыт, подвисаний, самое долгое мс, всего мс]
-  const row = p => (acc[p] ||= [0, 0, 0, 0]);
+  const marks = createMarks();
+  const CAUSE0 = 4, DUR0 = CAUSE0 + CAUSES.length, WIDTH = DUR0 + DUR_EDGES.length + 1;
+  // вкладка → [секунд открыта, подвисаний, самое долгое мс, всего мс, причины (CAUSES), длительности (DUR_EDGES и дольше)]
+  const acc = {};
+  const row = k => (acc[k] ||= Array(WIDTH).fill(0));
+  const where = () => subsectionOf(location.hash, location.pathname);
   let shown = document.hidden ? 0 : performance.now();
-  let shownIn = section();
+  let shownIn = where();
   const tick = () => {
     if (shown) { row(shownIn)[0] += (performance.now() - shown) / 1000; shown = document.hidden ? 0 : performance.now(); }
-    shownIn = section();
+    shownIn = where();
+  };
+  // Причину подвисания ищем через 2,5 с: о пришедшем ответе сервера браузер сообщает чуть позже, чем о самом подвисании
+  const pending = [];
+  let later = null;
+  const settle = (all = false) => {
+    clearTimeout(later); later = null;
+    const ready = performance.now() - 2000;
+    while (pending.length && (all || pending[0].end < ready)) {
+      const p = pending.shift(), r = row(p.key);
+      r[1]++; r[2] = Math.max(r[2], p.ms); r[3] += p.ms;
+      r[CAUSE0 + CAUSES.indexOf(marks.causeAt(p.start, p.end))]++;
+      r[DUR0 + durIndex(p.ms)]++;
+    }
+    marks.prune(performance.now() - 15_000);
+    if (pending.length) later = setTimeout(settle, 2500);
   };
   try {
     new PerformanceObserver(list => {
+      const key = where(); // вкладка, где подвисло (после нажатия на вкладку адрес уже новый)
       for (const e of list.getEntries()) {
         if (e.duration < JANK_MIN) continue;
-        const r = row(section()), d = Math.round(e.duration);
-        r[1]++; r[2] = Math.max(r[2], d); r[3] += d;
+        pending.push({ key, start: e.startTime, end: e.startTime + e.duration, ms: Math.round(e.duration) });
       }
+      if (pending.length && !later) later = setTimeout(settle, 2500);
     }).observe({ type: 'longtask' });
   } catch { /* старый браузер */ }
+  // Ответы сервера: адрес не нужен — только когда начался запрос и когда пришёл ответ (картинки, скрипты и сам учёт не в счёт)
+  try {
+    new PerformanceObserver(list => {
+      for (const e of list.getEntries()) if (e.initiatorType === 'fetch' || e.initiatorType === 'xmlhttprequest') marks.response(e.startTime, e.responseEnd);
+    }).observe({ type: 'resource', buffered: true });
+  } catch { /* без этого фоновое обновление попадёт в «без действия» */ }
+  if (document.readyState === 'complete') marks.loaded(performance.now());
+  else addEventListener('load', () => marks.loaded(performance.now()), { once: true });
+  const nav = () => { marks.mark('nav', performance.now()); tick(); };
+  // Нажатие: что именно нажали, не записывается. Вкладки разделов меняют адрес без hashchange (useHashTab,
+  // history.replaceState) — после нажатия сверяем, не открылась ли другая вкладка
+  const input = () => { marks.mark('input', performance.now()); setTimeout(() => { if (where() !== shownIn) tick(); }, 0); };
+  addEventListener('hashchange', nav);
+  addEventListener('popstate', nav);
+  addEventListener('click', input, { capture: true, passive: true });
+  addEventListener('keydown', input, { capture: true, passive: true });
   const send = () => {
+    settle(true);
     tick();
-    const out = {};
-    for (const [p, r] of Object.entries(acc)) if (r[0] >= 3 || r[1]) out[p] = [Math.round(r[0]), r[1], r[2], r[3]];
+    // По вкладкам (x) и, как раньше, по разделам (s): сервер до 24.12.2026 читает только s
+    const x = {}, s = {};
+    for (const [k, r] of Object.entries(acc)) {
+      if (!(r[0] >= 3 || r[1])) continue;
+      x[k] = [Math.round(r[0]), ...r.slice(1)];
+      const t = (s[k.split('/')[0]] ||= [0, 0, 0, 0]);
+      t[0] += r[0]; t[1] += r[1]; t[2] = Math.max(t[2], r[2]); t[3] += r[3];
+    }
     for (const k of Object.keys(acc)) delete acc[k];
-    if (Object.keys(out).length) push({ t: 'jank', s: out });
+    for (const t of Object.values(s)) t[0] = Math.round(t[0]);
+    if (Object.keys(x).length) {
+      push({ t: 'jank', s, x, pw: powerOf(navigator), b: String(BUILD.sha || '').slice(0, 7), c: String(BUILD.core || ''),
+        lt: document.documentElement.classList.contains('lite') ? 1 : 0 });
+    }
   };
-  addEventListener('hashchange', tick);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { send(); flush(); } else { shown = performance.now(); shownIn = section(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { send(); flush(); } else { shown = performance.now(); shownIn = where(); } });
   addEventListener('pagehide', () => { send(); flush(); });
   setInterval(send, 5 * 60_000);
 }
