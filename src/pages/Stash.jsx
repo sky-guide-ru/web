@@ -320,7 +320,7 @@ function ShopBox({ t }) {
       {sp && (
         <div className="tiny essence-route">
           NPC <b>{sp.npc}</b> · {sp.island}{sp.coords && <> · координаты {sp.coords.join(' ')}</>}
-          {sp.warp && <> · дорога: <WarpChip warp={sp.warp} />{sp.dist > 15 ? `, дальше ~${sp.dist} блоков пешком` : ', NPC рядом'}</>}
+          {sp.warp && <> · дорога: <WarpChip warp={sp.warp} />{sp.dist > 15 ? `, дальше ~${sp.dist} ${plural(sp.dist, 'блок', 'блока', 'блоков')} пешком` : ', NPC рядом'}</>}
           {sp.note && <div className="muted">{sp.note}</div>}
         </div>
       )}

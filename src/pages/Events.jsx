@@ -224,7 +224,7 @@ export function EventsStrip({ className = '' }) {
       {cal.mayor && <span className="ev-strip-item" style={{ '--ev': cal.mayor.color }}>{cal.mayor.icon && <ItemIcon id={cal.mayor.icon} size={22} />}<span>Мэр <b>{cal.mayor.name}</b>{cal.minister ? <span className="muted">, министр {cal.minister.name}</span> : null}</span></span>}
       {active.map(e => <span key={e.id} className="ev-strip-item is-active" style={{ '--ev': e.color }}><i />{e.name} <span className="muted">ещё {left(e.end - now)}</span></span>)}
       {next.map(e => <span key={e.id} className="ev-strip-item" style={{ '--ev': e.color }}><i />{e.name} <span className="muted">через {left(e.start - now)}</span></span>)}
-      {xmas && toNY != null && <span className="ev-strip-item ev-strip-ny" style={{ '--ev': 'var(--gold)' }}><Ico name="snow" size={14} />Новый год <span className="muted">{toNY <= 1 ? 'уже завтра' : `через ${toNY} дн.`}</span></span>}
+      {xmas && toNY != null && <span className="ev-strip-item ev-strip-ny" style={{ '--ev': 'var(--gold)' }}><Ico name="snow" size={14} />Новый год (1 января) <span className="muted">{toNY <= 1 ? 'уже завтра' : `через ${toNY} дн.`}</span></span>}
       <span className="link ev-strip-more">календарь →</span>
     </a>
   );

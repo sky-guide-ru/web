@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Card, Tabs, Empty, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, useApi, useHashTab, saveLocal, useProfileStore } from '../api.js';
+import { coins, num, plural, endDot, useApi, useHashTab, saveLocal, useProfileStore } from '../api.js';
 import { useApp } from '../App.jsx';
 import { PassiveTab } from './Wealth.jsx';
 import MyItems from './MyItems.jsx';
@@ -281,7 +281,7 @@ function Flips({ openItem, liquid = 50 }) {
         </div>
         <div className="fs-row">
           <label className="small muted">Капитал, млн: <input type="range" min="1" max="500" step="1" value={Math.min(500, Number(capital) || 1)} onChange={e => setCapital(e.target.value)} aria-label="Капитал, млн" /> <b>{num(Number(capital) || 0)}</b></label>
-          <div className="row-gap" role="group" aria-label="Лимит ордеров">{[14, 21, 28].map(n => <button key={n} className={`chip ${orders === n ? 'active' : ''}`} onClick={() => setOrders(n)}>{n} ордеров</button>)}</div>
+          <div className="row-gap" role="group" aria-label="Лимит ордеров">{[14, 21, 28].map(n => <button key={n} className={`chip ${orders === n ? 'active' : ''}`} onClick={() => setOrders(n)}>{n} {plural(n, 'ордер', 'ордера', 'ордеров')}</button>)}</div>
         </div>
         <div className="fs-slots" style={{ gridTemplateColumns: `repeat(${Math.min(orders, 14)}, minmax(0, 1fr))` }} aria-label="Занятые ордера">
           {Array.from({ length: orders }, (_, i) => set[i]
@@ -302,8 +302,8 @@ function Flips({ openItem, liquid = 50 }) {
           ))}</tbody>
         </table></div>}
         <p className="small">{set.length < orders
-          ? <>Свободно ордеров: {orders - set.length}, денег осталось {coins(Math.max(0, budget - setInvest))}. <Rich text="Больше капитала — больше набор; Bazaar Flipper в Community Shop даёт +7 ордеров." /></>
-          : <>Все {orders} ордеров заняты, свободно {coins(Math.max(0, budget - setInvest))}.</>}</p>
+          ? <>Свободно ордеров: {orders - set.length}, денег осталось {coins(Math.max(0, budget - setInvest))}{endDot(coins(Math.max(0, budget - setInvest)))} <Rich text="Больше капитала — больше набор; Bazaar Flipper в Community Shop даёт +7 ордеров." /></>
+          : <>Заняты все ордера ({orders}), свободно {coins(Math.max(0, budget - setInvest))}{endDot(coins(Math.max(0, budget - setInvest)))}</>}</p>
         <p className="muted tiny">Набор подбирается по доходу на вложенную монету: дорогие флипы, которые съедают весь капитал, уступают нескольким дешёвым. Полный список — ниже.</p>
       </section>
       <h4 className="sub-h">Все флипы</h4>
@@ -583,19 +583,19 @@ function BarRows({ rows, openItem, unit = '/ч' }) {
 
 // Гемы: «сейчас надето» против «лучшего из имеющегося», статы по источникам, порог тиков, продажа по каналам, чувствительность
 function GemDetails({ gem, now }) {
-  const n = v => Math.round(v || 0).toLocaleString('ru-RU');
+  const n = v => Math.round(v || 0).toLocaleString(LOCALE);
   const s = gem.sensitivity || {};
   return (
     <Fold ic="emerald" title="Гемы: вещи, статы и продажа">
       {gem.worn && <p className="small"><Rich text={`Сейчас надето (${[gem.worn.tool, gem.worn.armor, gem.worn.pet].filter(Boolean).join(', ')}): ≈${coins(gem.worn.perHour)}/ч. Расчёт выше — с лучшими вещами из всех мест хранения.`} /></p>}
       {gem.sources?.length > 0 && (
         <table className="tiny mm-gem-src"><thead><tr><th>Откуда</th><th>Mining Speed</th><th>Fortune</th><th>Pristine</th></tr></thead>
-          <tbody>{gem.sources.map((r, i) => <tr key={i}><td><Rich text={r.label} /></td><td>{n(r.mining_speed)}</td><td>{n((r.mining_fortune || 0) + (r.gemstone_fortune || 0))}</td><td>{r.pristine ? r.pristine.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) : '—'}</td></tr>)}</tbody>
+          <tbody>{gem.sources.map((r, i) => <tr key={i}><td><Rich text={r.label} /></td><td>{n(r.mining_speed)}</td><td>{n((r.mining_fortune || 0) + (r.gemstone_fortune || 0))}</td><td>{r.pristine ? r.pristine.toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : '—'}</td></tr>)}</tbody>
         </table>
       )}
       {gem.tick && <p className="small"><Rich text={`Блок ломается за ${gem.tick.ticks} тиков; до ${gem.tick.next} не хватает ${n(gem.tick.missing)} Mining Speed. Вне способности меньшая прибавка скорости доход не поднимает.`} /></p>}
       {gem.channels?.length > 0 && (
-        <div className="small">Продажа: {gem.channels.map((c, i) => <div key={i} className="mm-cr"><span><Rich text={`${c.name} — ${c.units.toLocaleString('ru-RU')} шт./ч (${c.market})`} /></span><b>{coins(c.perHour)}/ч</b></div>)}</div>
+        <div className="small">Продажа: {gem.channels.map((c, i) => <div key={i} className="mm-cr"><span><Rich text={`${c.name} — ${c.units.toLocaleString(LOCALE)} шт./ч (${c.market})`} /></span><b>{coins(c.perHour)}/ч</b></div>)}</div>
       )}
       {(s.normalPrice != null || s.halfDemand != null) && (
         <p className="muted tiny">
