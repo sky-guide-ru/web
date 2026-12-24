@@ -41,6 +41,72 @@ function Bars({ rows, total, label = k => k }) {
   );
 }
 
+// ---------- Подвисания ----------
+const rate = v => (v == null ? '—' : String(v).replace('.', DEC));
+const CAUSE_RU = { load: 'Открытие сайта', nav: 'Переход', input: 'Нажатие', data: 'Фоновое обновление', other: 'Без действия (чтение, прокрутка)' };
+const CAUSE_SHORT = { load: 'открытие', nav: 'переход', input: 'нажатие', data: 'фон', other: 'без действия' };
+const POWER_RU = { weak: 'Слабое (до 2 ГБ или 2 ядер)', mid: 'Среднее', strong: 'Мощное (8 ГБ и 8 ядер)' };
+const DUR_RU = ['до 0,2 с', '0,2–0,5 с', '0,5–1 с', 'дольше 1 с'];
+// Вкладки разделов (web telemetrySection.js TABS): как они подписаны на самих страницах
+const TABS_RU = {
+  'roadmap/route': 'Путь', 'roadmap/steps': 'Шаги', 'roadmap/map': 'Карта прогрессии', 'roadmap/plan': 'План покупок',
+  'stash/sacks': 'Мешки', 'stash/essence': 'Essence и перки', 'stash/sell': 'Что продать',
+  'money/methods': 'Методы', 'money/crops': 'Культуры', 'money/flips': 'Флипы Bazaar', 'money/crafts': 'Крафт и Forge', 'money/mine': 'Твои вещи', 'money/passive': 'Пассивное',
+  'money/movers': 'Движение цен', 'money/bank': 'Пассивное (Bank)', 'money/bits': 'Пассивное (Bits)',
+  'museum/cheap': 'Дешевле всего', 'museum/value': 'XP за монету', 'museum/sets': 'Неполные сеты', 'museum/borrowed': 'Одолжено', 'museum/special': 'Особые',
+  'news/hypixel': 'Патчноуты SkyBlock', 'news/site': 'Обновления сайта', 'market/mine': 'Мои лоты',
+  'top/networth': 'Networth', 'top/level': 'Уровень SkyBlock', 'top/catacombs': 'Catacombs', 'top/slayer': 'Slayers', 'top/skills': 'Skills',
+};
+const subName = key => {
+  const [sec, sub] = key.split('/');
+  if (!sub) return SECTIONS[sec] || sec;
+  const tab = TABS_RU[key] || (sec === 'guides' ? sub.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()) : sub);
+  return `${SECTIONS[sec] || sec} → ${tab}`;
+};
+
+/** Строки «значение — в минуту · минут»: мощность, версия сайта, облегчённый режим */
+function Rated({ rows, label = k => k }) {
+  return <div className="st-kv">{rows.map(([k, v, min, n]) => <Fragment key={k}><span title={`Наблюдали ${num(min)} мин, подвисаний ${num(n)}`}>{label(k)}</span><b>{rate(v)} в мин<span className="muted"> · {num(min)} мин</span></b></Fragment>)}</div>;
+}
+
+/** Один посетитель или многие: по хешу дня, итогами за день */
+function visText(v) {
+  if (!v?.all) return null;
+  if (v.days > 1) return `За ${num(v.days)} дн.: у самого подвисающего посетителя дня — ${v.topShare}% подвисаний; с подвисаниями ${num(v.hit)} из ${num(v.all)} посетителей с замером (по дням).`;
+  if (!v.hit) return `Замер прислали ${num(v.all)}, подвисаний ни у кого.`;
+  if (v.hit === 1) return `Все подвисания — у одного посетителя: ${num(v.topN)} за ${num(v.topMin)} мин (замер прислали ${num(v.all)}).`;
+  return `Подвисания у ${num(v.hit)} из ${num(v.all)} посетителей с замером; у самого подвисающего — ${v.topShare}%: ${num(v.topN)} за ${num(v.topMin)} мин.`;
+}
+
+/** Подвисания одного устройства: где, что было перед ними, сколько длились, мощность, версия, облегчённый режим, кто */
+function JankDevice({ name, j }) {
+  if (!j?.minutes) return <div><h4>{name}</h4><p className="muted small">Замеров нет.</p></div>;
+  const where = j.subs?.length ? j.subs : j.sections || [];
+  const causeRows = Object.entries(j.causes || {}).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+  const causeTotal = causeRows.reduce((a, r) => a + r[1], 0);
+  const durRows = (j.dur || []).map((v, i) => [DUR_RU[i], v]).filter(r => r[1] > 0);
+  const vis = visText(j.vis);
+  return (
+    <div>
+      <h4>{name}: {rate(j.perMin)} в минуту</h4>
+      <p className="muted small">Наблюдали {num(j.minutes)} мин, подвисаний {num(j.n)}{j.avgMs ? `, в среднем по ${j.avgMs} мс` : ''}. Дольше 0,5 с — в {num(j.over500)} из {num(j.reports)} открытий раздела.</p>
+      {where.length > 0 && <>
+        <h5>Где</h5>
+        <div className="st-kv">{where.slice(0, 6).map(([key, v, min, n, cause, share]) => <Fragment key={key}>
+          <span title={`Открыт ${num(min)} мин, подвисаний ${num(n)}`}>{subName(key)}</span>
+          <b>{rate(v)} в мин{cause ? <span className="muted"> · {CAUSE_SHORT[cause]} {share}%</span> : null}</b>
+        </Fragment>)}</div>
+      </>}
+      {causeTotal > 0 && <><h5>Что было перед подвисанием</h5><Bars rows={causeRows} total={causeTotal} label={k => CAUSE_RU[k] || k} /></>}
+      {durRows.length > 0 && <><h5>Сколько длилось</h5><Bars rows={durRows} total={durRows.reduce((a, r) => a + r[1], 0)} /></>}
+      {j.power?.length > 0 && <><h5>Мощность устройства</h5><Rated rows={j.power} label={k => POWER_RU[k] || k} /></>}
+      {j.builds?.length > 0 && <><h5>Версия сайта</h5><Rated rows={j.builds} /></>}
+      {j.lite?.length > 0 && <><h5>Облегчённый режим</h5><Rated rows={j.lite} label={k => (k === 'on' ? 'Включён' : 'Выключен')} /></>}
+      {vis && <><h5>Один посетитель или многие</h5><p className="small">{vis}</p></>}
+    </div>
+  );
+}
+
 /** Изменение к прошлому такому же периоду: ▲ 12% / ▼ 5% */
 function Delta({ now, before }) {
   if (before == null) return null;
@@ -329,21 +395,22 @@ export default function StatusMonitor() {
           <span>Телефон (половина / ¾)</span><b>{sec(s.load.mobile.p50)} / {sec(s.load.mobile.p75)}</b>
           <span>Вошедших на сайт</span><b>{num(s.who.user)}</b>
         </div>
-        {s.jank && (s.jank.desktop.minutes > 0 || s.jank.mobile.minutes > 0) && <>
-          <h3 style={{ marginTop: 18 }}>Подвисания</h3>
-          <p className="muted small">Сколько раз страница не отвечала на клики дольше 0,1 с. Только Chrome, Edge, Opera и Android: Safari и Firefox такого не сообщают.</p>
-          <div className="st-kv">
-            {['desktop', 'mobile'].map(k => { const j = s.jank[k]; return j.minutes > 0 && <Fragment key={k}>
-              <span title={`Наблюдали ${num(j.minutes)} мин, подвисаний ${num(j.n)}, в среднем по ${j.avgMs ?? '—'} мс. Дольше 0,5 с — в ${num(j.over500)} из ${num(j.reports)} открытий раздела`}>{k === 'desktop' ? 'Компьютер' : 'Телефон'} (в минуту)</span>
-              <b>{j.perMin == null ? '—' : String(j.perMin).replace('.', DEC)}{j.avgMs ? <span className="muted"> · по {j.avgMs} мс</span> : null}</b>
-              {/* Разделы этого устройства: в общем списке телефон тонул в минутах компьютера */}
-              {(j.sections || []).slice(0, 3).map(([sec, v, min]) => <Fragment key={`${k}-${sec}`}><span className="muted" title={`Открыт ${num(min)} мин`}>· {SECTIONS[sec] || sec}</span><b className="muted">{String(v).replace('.', DEC)} в мин</b></Fragment>)}
-            </Fragment>; })}
-            {/* Дни до 24.12.2026 (и старый сервер) знают только общий список ПК и телефона */}
-            {!(s.jank.desktop.sections?.length || s.jank.mobile.sections?.length) && s.jank.sections.slice(0, 5).map(([k, v, min]) => <Fragment key={k}><span title={`Открыт ${num(min)} мин`}>{SECTIONS[k] || k}</span><b>{String(v).replace('.', DEC)} в мин</b></Fragment>)}
-          </div>
-        </>}
       </div>
+
+      {s.jank && (s.jank.desktop.minutes > 0 || s.jank.mobile.minutes > 0) && <div className="card span-12 mon-jank">
+        <h3>Подвисания</h3>
+        <p className="muted small">Сколько раз страница не отвечала на клики дольше 0,1 с. Только Chrome, Edge, Opera и Android: Safari и Firefox такого не сообщают.
+          С 24.12.2026 — ещё вкладка, что было перед подвисанием, сколько длилось, мощность устройства, версия сайта и облегчённый режим.</p>
+        <div className="mon-two">
+          {/* Разделы у каждого устройства свои: в общем списке телефон тонул в минутах компьютера */}
+          {['mobile', 'desktop'].map(k => <JankDevice key={k} name={k === 'desktop' ? 'Компьютер' : 'Телефон'} j={s.jank[k]} />)}
+        </div>
+        {/* Дни до 24.12.2026 (и старый сервер) знают только общий список ПК и телефона */}
+        {!(s.jank.desktop.sections?.length || s.jank.mobile.sections?.length) && s.jank.sections.length > 0 && <>
+          <h5>Разделы (компьютер и телефон вместе)</h5>
+          <div className="st-kv">{s.jank.sections.slice(0, 5).map(([k, v, min]) => <Fragment key={k}><span title={`Открыт ${num(min)} мин`}>{SECTIONS[k] || k}</span><b>{rate(v)} в мин</b></Fragment>)}</div>
+        </>}
+      </div>}
 
       </>}
 
