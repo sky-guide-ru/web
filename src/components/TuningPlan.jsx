@@ -15,9 +15,12 @@ export function TuningPlan({ plan }) {
   const w = plan?.weapons?.find(x => x.kind === kind) || plan?.weapons?.[0];
   const l = w?.layouts?.[layout];
   if (!w || !l) return null;
-  const result = layout === 'hp' ? <>EHP примерно <b>+{pct(l.ehpPct)}</b></>
-    : layout === 'bal' ? <>Урон примерно <b>+{pct(l.dmgPct)}</b>, EHP <b>+{pct(l.ehpPct)}</b></>
-      : <>Урон <Rich text={w.name} /> примерно <b>+{pct(l.dmgPct)}</b></>;
+  // Урон мага без известного масштаба способности сервер не считает (dmgPct: null) — показываем только EHP
+  const noDmg = l.dmgPct == null;
+  const result = layout === 'hp' || (noDmg && layout === 'bal') ? <>EHP примерно <b>+{pct(l.ehpPct)}</b></>
+    : noDmg ? <>Урон способности <Rich text={w.name} /> растёт от <Rich text="Intelligence" /></>
+      : layout === 'bal' ? <>Урон примерно <b>+{pct(l.dmgPct)}</b>, EHP <b>+{pct(l.ehpPct)}</b></>
+        : <>Урон <Rich text={w.name} /> примерно <b>+{pct(l.dmgPct)}</b></>;
   return (
     <div className="tune-plan" data-news="tuning-plan">
       {plan.weapons.length > 1 && <>
