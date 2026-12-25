@@ -2185,7 +2185,7 @@ tr.grp td { background: rgba(255,255,255,.04); font-weight: 700; font-size: 12px
 .sbxp-row { display: grid; grid-template-columns: 150px 170px 1fr 170px; gap: 12px; align-items: center; padding: 8px 10px; border-radius: var(--r-lg); background: rgba(255,255,255,.03); color: inherit; text-decoration: none; }
 .sbxp-row:hover { background: rgba(var(--acc-rgb), .08); }
 .sbxp-bar { display: grid; gap: 2px; }
-@media (max-width: 760px) { .sbxp-row { grid-template-columns: 1fr auto; } .sbxp-row .grow, .sbxp-row .sbxp-bar { grid-column: 1 / -1; } .chest-table th:nth-child(6), .chest-table td:nth-child(6) { display: none; } }
+@media (max-width: 760px) { .sbxp-row { grid-template-columns: 1fr auto; } .sbxp-row .grow, .sbxp-row .sbxp-bar { grid-column: 1 / -1; } .chest-table th:nth-child(4), .chest-table td:nth-child(4) { display: none; } }
 
 /* «Где взять»: что уже лежит в Sacks */
 .ob-have { font-size: 11px; padding: 1px 7px; border-radius: var(--r-pill); background: rgba(var(--acc2-rgb), .12); color: var(--gold); white-space: nowrap; }

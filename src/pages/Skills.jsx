@@ -27,7 +27,8 @@ function PlanLink({ steps, cat, hidden }) {
   return <a className="link small" href={`#/roadmap/cat:${encodeURIComponent(cat)}`}>шагов в плане: {n} →</a>;
 }
 
-// «Открывать сундуки или нет»: по открытым этажам, по живым ценам (цена открытия уже вычтена)
+// «Открывать сундуки или нет»: по открытым этажам, по живым ценам (цена открытия уже вычтена). За заход забирают один сундук, самый выгодный;
+// main — вид, который приносит больше всего денег, worth — вещи в нём
 function DungeonChests({ c }) {
   const [open, setOpen] = useState(false);
   if (!c?.floors?.length) return null;
@@ -36,19 +37,19 @@ function DungeonChests({ c }) {
     <div className="chests" data-news="chests">
       <div className="progress-labels"><b>Сундуки: открывать или нет</b>{c.floors.length > 3 && <button className="chip tiny" onClick={() => setOpen(!open)}>{open ? 'последние 3' : `все этажи (${c.floors.length})`}</button>}</div>
       <table className="chest-table small">
-        <thead><tr><th>Этаж</th><th>Сундук</th><th>В среднем</th><th>С ключом</th><th>Kismet</th><th>Ради чего</th></tr></thead>
+        <thead><tr><th>Этаж</th><th>За заход</th><th>Главный сундук</th><th>Ради чего</th><th>С ключом</th><th>Kismet</th></tr></thead>
         <tbody>{list.map(f => (
           <tr key={f.floor}>
             <td><b>{f.floor}</b></td>
-            <td>{f.main}</td>
             <td>{f.ev > 0 ? `+${coins(f.ev)}` : <span className="muted">≈0</span>}</td>
-            <td>{f.keyEv == null ? <span className="muted">—</span> : f.keyWorth ? <span title={f.keyItems.map(k => `${k.name}: +${coins(k.gain)}`).join(', ')}>+{coins(f.keyEv)}</span> : <span className="muted">не стоит</span>}</td>
-            <td>{f.kismetWorth ? <Badge color="#62d14b">да</Badge> : <span className="muted">нет</span>}</td>
+            <td>{f.main}</td>
             <td className="muted"><Rich text={f.worth.slice(0, 2).map(w => w.name).join(', ') || '—'} /></td>
+            <td>{f.keyEv == null ? <span className="muted">—</span> : f.keyWorth ? <span title={f.keyItems.map(k => `${k.name}: +${coins(k.gain)}`).join(', ')}>+{coins(f.keyEv)}</span> : <span className="muted">не стоит</span>}</td>
+            <td>{f.kismetWorth ? <Badge color="#62d14b">да</Badge> : <span className="muted">не стоит</span>}</td>
           </tr>
         ))}</tbody>
       </table>
-      <div className="muted tiny"><Rich text={`Считается сундук на S+: открывать, если внутри предмет дороже цены открытия. Dungeon Chest Key ${coins(c.key)}${c.kismet ? `, Kismet Feather ${coins(c.kismet)}` : ''}.`} /></div>
+      <div className="muted tiny"><Rich text={`«За заход» — если каждый раз на S+ открывать самый выгодный сундук: лут видно до оплаты, цена открытия вычтена. Главный сундук приносит больше всего денег. Dungeon Chest Key ${coins(c.key)}${c.kismet ? `, Kismet Feather ${coins(c.kismet)}` : ''}.`} /></div>
     </div>
   );
 }
