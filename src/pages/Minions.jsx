@@ -11,7 +11,7 @@ import { Ico, Px } from '../components/Icons.jsx';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const roman = n => ROMAN[n] || String(n);
-const secs = s => (s >= 60 ? `${Math.round(s / 6) / 10} мин` : `${String(s).replace('.', DEC)} с`);
+const secs = s => (s >= 60 ? `${String(Math.round(s / 6) / 10).replace('.', DEC)} мин` : `${String(s).replace('.', DEC)} с`);
 
 export default function Minions({ state }) {
   const { openItem } = useApp();

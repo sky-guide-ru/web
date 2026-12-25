@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { EN, LOCALE } from '../i18n.js';
 import { Card, Empty } from './ui.jsx';
 import { ItemIcon } from './ItemIcon.jsx';
-import { endDot } from '../api.js';
+import { endDot, plural } from '../api.js';
 import { useNow, left } from '../pages/Events.jsx';
 import { useNewsPopup } from '../news.js';
 import { updateInfo } from '../update.js';
@@ -75,7 +75,7 @@ export function ElectionCard({ cal, now }) {
                   </div>
                   <div className="ev-bar"><i style={{ width: `${c.pct || 0}%` }} /></div>
                   <div className="muted tiny">
-                    {c.votes != null && <span className="el-votes">{num(c.votes)} {i === 0 ? 'голосов' : ''}</span>}
+                    {c.votes != null && <span className="el-votes">{num(c.votes)} {i === 0 ? plural(c.votes, 'голос', 'голоса', 'голосов') : ''}</span>}
                     <Trend t={c.trend} />
                     {' · '}{c.perks.map(perkName).join(' · ')}
                     {i === 1 ? ' — станет министром' : ''}

@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { ItemIcon } from './ItemIcon.jsx';
 import { Empty } from './ui.jsx';
 import { Rich } from '../guides/Rich.jsx';
-import { coins, num, RARITY_COLOR, RARITY_RU, getRecent } from '../api.js';
+import { coins, num, plural, RARITY_COLOR, RARITY_RU, getRecent } from '../api.js';
 import { EN } from '../i18n.js';
 import { pct } from './WikiItem.jsx';
 import { useWikiMe, useAatrox, mfNow, dropBonus, MfButton, hereStage } from './WikiMe.jsx';
@@ -278,7 +278,7 @@ export function WikiIslands() {
     <Crumbs list={[['Вики', '#/wiki'], ['Острова']]} />
     <div className="ww-head"><h2>Острова</h2></div>
     {!st.data ? <Loading st={st} what="Список" /> : <div className="ww-isl">{st.data.map(i => <a key={i.id} href={`#/wiki/island/${i.id}`}>
-      <b>{i.name}</b><span>{[i.mobs && `${i.mobs} мобов`, i.npcs && `${i.npcs} NPC`, i.souls && `${i.souls} Fairy Souls`].filter(Boolean).join(' · ')}</span></a>)}</div>}
+      <b>{i.name}</b><span>{[i.mobs && `${i.mobs} ${plural(i.mobs, 'моб', 'моба', 'мобов')}`, i.npcs && `${i.npcs} NPC`, i.souls && `${i.souls} Fairy Souls`].filter(Boolean).join(' · ')}</span></a>)}</div>}
   </>;
 }
 
@@ -363,7 +363,7 @@ export function WikiIsland({ id, open }) {
   return <>
     <Crumbs list={crumbs} />
     <div className="ww-card"><h2>{i.name}</h2>
-      <div className="ww-sub"><span>{[i.mobCount && `${i.mobCount} мобов`, i.npcs.length && `${i.npcs.length} NPC`, i.souls && `${i.souls} Fairy Souls`].filter(Boolean).join(' · ')}</span></div>
+      <div className="ww-sub"><span>{[i.mobCount && `${i.mobCount} ${plural(i.mobCount, 'моб', 'моба', 'мобов')}`, i.npcs.length && `${i.npcs.length} NPC`, i.souls && `${i.souls} Fairy Souls`].filter(Boolean).join(' · ')}</span></div>
       {i.requires.length > 0 && <div className="ww-chips" style={{ marginTop: 8 }}>{i.requires.map((r, k) => <span key={k} className="badge warn"><Rich text={r.text || String(r)} /></span>)}</div>}
     </div>
     {i.map && i.npcs.some(n => n.pos) && <div className="ww-card" data-news="map"><h4 className="sub-h">Карта острова</h4>

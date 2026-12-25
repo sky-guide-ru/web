@@ -3,7 +3,7 @@ import { LOCALE, DEC } from '../i18n.js';
 import { useEffect, useState } from 'react';
 import { Stat, Empty, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { coins, num, useApi, ago, saveLocal, useProfileStore } from '../api.js';
+import { coins, num, endDot, useApi, ago, saveLocal, useProfileStore } from '../api.js';
 import { Rich } from '../guides/Rich.jsx';
 
 // Сколько осталось до момента: «12 ч 5 мин»
@@ -43,7 +43,7 @@ export function BankTab({ data } = {}) {
           <li>Процент ступенчатый: <b>2% на первые 10 млн</b>, 1% на следующие 10 млн, дальше 0,5%, 0,2%, 0,1% и меньше (зависит от счёта). Выше потолка баланс процентов не даёт совсем.</li>
           <li>Вехи Музея поднимают проценты до +72%.{b.museumMult > 1 ? <> У тебя сейчас <b>+{Math.round((b.museumMult - 1) * 100)}%</b>: видно по прошлым начислениям, все суммы ниже уже с этим бонусом.</> : ' Бонус считается по прошлым начислениям в истории банка: пока их нет, суммы без него.'}</li>
           <li>При твоём балансе {coins(b.balance)} это <b>{coins(b.expected)} за начисление ≈ {coins(b.expectedPerDay)} в сутки</b>{b.expectedPerDay > 60_000 ? ', то есть больше, чем 50 тыс. в день' : ''}.</li>
-          {b.coop && <li>Это общий Bank кооператива. Личный Bank каждого участника даёт ещё проценты по тем же ступеням, только всё в 5 раз меньше{b.personal > 0 ? `: у тебя ${coins(b.personal)} → +${coins(b.personalExpected)}` : ''}.</li>}
+          {b.coop && <li>Это общий Bank кооператива. Личный Bank каждого участника даёт ещё проценты по тем же ступеням, только всё в 5 раз меньше{b.personal > 0 ? `: у тебя ${coins(b.personal)} → +${coins(b.personalExpected)}${endDot(coins(b.personalExpected))}` : '.'}</li>}
         </ul>
         {b.last && <div className="muted small">Последнее начисление в истории банка: <b className="green">+{coins(b.last.amount)}</b>{b.last.double ? ' (за два сезона сразу)' : ''} {ago(b.last.at)}{b.history.length > 1 ? ` · до этого: ${b.history.slice(1, 4).map(h => '+' + coins(h.amount) + (h.double ? ' (×2)' : '')).join(', ')}` : ''}</div>}
       </div>
@@ -90,7 +90,7 @@ export function BitsTab({ openItem, ctl }) {
     <div className="wealth">
       <div className="budget">
         <label>Твои Bits: <input type="number" min="0" step="100" value={bits || ''} placeholder="0" onChange={e => setBits(Math.max(0, +e.target.value || 0))} style={{ width: 110 }} /></label>
-        <label>Ранг Fame: <select value={fame} onChange={e => setFame(+e.target.value)}>{r.ranks.map(x => <option key={x.idx} value={x.idx}>{x.name} (×{x.mult})</option>)}</select></label>
+        <label>Ранг Fame: <select value={fame} onChange={e => setFame(+e.target.value)}>{r.ranks.map(x => <option key={x.idx} value={x.idx}>{x.name} (×{String(x.mult).replace('.', DEC)})</option>)}</select></label>
         <span className="muted tiny">Сайт не видит баланс Bits и Fame в данных профиля: посмотри их в игре (табло справа и меню Community Shop).</span>
       </div>
 
