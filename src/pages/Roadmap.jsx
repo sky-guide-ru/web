@@ -1,3 +1,4 @@
+import { TuningPlan } from '../components/TuningPlan.jsx';
 import { PartStatus } from '../components/PartStatus.jsx';
 import { useState, useMemo, useEffect } from 'react';
 import { Card, Empty, Badge, Tabs, Progress } from '../components/ui.jsx';
@@ -367,6 +368,7 @@ export default function Roadmap({ state, sub }) {
               </div>
               <p className="why"><Rich text={s.why} /></p>
               {s.calc && <div className="step-calc small" title="Расчёт по данным профиля: без зелий, баффов и сетовых бонусов"><Rich text={s.calc} /></div>}
+              {s.tuning?.weapons?.length > 0 && <TuningPlan plan={s.tuning} />}
               {(() => {
                 // «→ итог» не повторяем, если он слово в слово совпадает с началом объяснения
                 const payoff = s.payoff && !String(s.why || '').toLowerCase().startsWith(String(s.payoff).toLowerCase().replace(/\.$/, '')) ? s.payoff : null;

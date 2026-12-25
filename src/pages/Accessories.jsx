@@ -7,6 +7,7 @@ import { coins, num, RARITY_COLOR, RARITY_RU, friendlyError, usePart, useApi } f
 import { Section } from '../guides/parts.jsx';
 import { useApp } from '../App.jsx';
 import { Rich } from '../guides/Rich.jsx';
+import { TuningPlan } from '../components/TuningPlan.jsx';
 
 // «Аксессуары»: один блок — план «что сделать дальше» и список всех аксессуаров с общими фильтрами.
 // Шаги плана, место в линейке, «что даёт» и «как получить» считает сервер (server/parse/acc-meta.js).
@@ -118,6 +119,7 @@ function AccMechanics() {
       </header>
       {tips.map((t, i) => <div key={i} className="plan-summary acc-tip"><div><b><Rich text={t.title} /></b><div className="muted small"><Rich text={t.why} /></div></div></div>)}
       {list.map((s, i) => <Section key={cur.id + i} s={list.length > 1 ? s : { ...s, title: undefined }} />)}
+      {list.map((s, i) => s.tuning?.weapons?.length > 0 && <div key={'t' + i} className="acc-tuning"><TuningPlan plan={s.tuning} /></div>)}
     </section>
   );
 }
