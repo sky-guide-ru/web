@@ -1,5 +1,6 @@
 # Changelog
 
+- core 0.5.137 (переводы): «Дешевле всего сейчас» — «докупить на …», путь Kat, «Как получить» на Stranded. / core 0.5.137 (translations): «Cheapest now» — «buy the rest for …», Kat path, Stranded «How to get».
 - «Как получить», сводка «Дешевле всего сейчас»: когда способ выбран с учётом своих запасов, показывается «докупить на …» — та же сумма, по которой core выбирает способ (`cheapest.left`, core 0.5.137), а не полная цена пути, которая бывала больше аукциона. Без `left` — как раньше. / How to get: the «Cheapest right now» summary shows what is left to buy when own storage counts, the same amount core picks by.
 - core 0.5.136 (переводы): советы по оружию и броне для Dungeons, превращение вещей у Malik, первая броня новичка, новости на английском. / core 0.5.136 (translations): Dungeons weapon and armor advice, dungeonizing at Malik, first armor, news.
 - core 0.5.133. Skills → Dungeons, «Сундуки: открывать или нет»: доход за заход считается по одному самому выгодному сундуку (лут видно до оплаты), рядом — какой сундук приносит больше всего и ради каких вещей; на телефоне столбец с вещами скрыт, как и раньше. / core 0.5.133. Skills → Dungeons chest table: income per run counts the one best chest, next to the chest that earns the most and what for.
