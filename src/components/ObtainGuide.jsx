@@ -175,8 +175,10 @@ export function ObtainGuide({ id, open, extra = [], fallbackText, guide, skip = 
   const wiki = bare ? null : data?.wiki;
   return (
     <div className="obtain">
-      {!bare && data?.cheapest && methods.length > 1 && (
-        <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — {coins(data.cheapest.total)} монет</div>
+      {/* core выбирает способ по тому, сколько докупить (left = цена − свои запасы): ту же сумму и показываем */}
+      {!bare && data?.cheapest && methods.length > 1 && (data.cheapest.left != null
+        ? <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — докупить на {coins(data.cheapest.left)} монет, остальное у тебя уже есть</div>
+        : <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — {coins(data.cheapest.total)} монет</div>
       )}
       {before}
       {methods.map((m, i) => <Method key={`${id}-${i}`} m={m} id={id} open={open} startOpen={bare ? i === 0 && !before : m.best || i === 0 || (methods.length <= 3 && m.kind !== 'trade')} />)}
