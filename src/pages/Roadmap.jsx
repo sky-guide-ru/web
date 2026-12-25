@@ -367,7 +367,7 @@ export default function Roadmap({ state, sub }) {
                 {mode !== 'none' && <button className="chip tiny" title={mode === 'local' ? 'Скрыть шаг (только в этом браузере)' : 'Скрыть шаг'} onClick={() => hide(s.id)}>скрыть</button>}
               </div>
               <p className="why"><Rich text={s.why} /></p>
-              {s.calc && <div className="step-calc small" title="Расчёт по данным профиля: без зелий, баффов и сетовых бонусов"><Rich text={s.calc} /></div>}
+              {s.calc && <div className="step-calc small" title="Расчёт по данным профиля: без зелий, баффов и бонусов, которые копятся в бою"><Rich text={s.calc} /></div>}
               {s.tuning?.weapons?.length > 0 && <TuningPlan plan={s.tuning} />}
               {(() => {
                 // «→ итог» не повторяем, если он слово в слово совпадает с началом объяснения

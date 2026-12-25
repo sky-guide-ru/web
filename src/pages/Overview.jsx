@@ -58,7 +58,7 @@ function PowerStrip({ p, effects }) {
     ['Strength', r(w.strength), 'strength'], ['Crit Damage', `${r(w.crit_damage)}%`, 'crit_damage'], ['Crit Chance', `${r(w.crit_chance)}%`, 'crit_chance'], ['Intelligence', r(w.intelligence), 'intelligence'],
   ];
   return (
-    <div className="power-strip" title="Посчитано по данным профиля. Сетовые бонусы брони и мэры в API не видны, поэтому в игре цифры могут быть выше">
+    <div className="power-strip" title="Посчитано по данным профиля. Перки мэра и бонусы, которые копятся в бою, сюда не входят, поэтому в игре цифры могут быть выше">
       <div className="power-cells">
         {cells.map(([k, v, key]) => (
           <div key={k} className="power-cell"><span className="muted tiny"><Rich text={k} /></span><b>{v}{buff[key] ? <span className="power-buff" title="От зелий и Century Cake, которые действуют сейчас">+{num(buff[key])}</span> : null}</b></div>
@@ -76,7 +76,7 @@ function PowerStrip({ p, effects }) {
       )}
       {c && <div className="muted small"><Rich text={`Посчитано для боя: ${c.short}. Сейчас надето другое.`} /></div>}
       {weapon && <div className="muted small"><Rich text={`Удар мечом ${weapon.name}: примерно ${num(weapon.hit.normal)}, с критом ${num(weapon.hit.crit)}.`} /></div>}
-      <div className="muted tiny">Примерно: без сетовых бонусов брони. Зелёным — прибавка от зелий, которые действуют сейчас. EHP — сколько урона выдержишь с учётом Defense.</div>
+      <div className="muted tiny">Примерно: без перков мэра и бонусов, которые копятся в бою. Зелёным — прибавка от зелий, которые действуют сейчас. EHP — сколько урона выдержишь с учётом Defense.</div>
     </div>
   );
 }
