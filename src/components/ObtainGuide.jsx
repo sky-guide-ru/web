@@ -177,7 +177,7 @@ export function ObtainGuide({ id, open, extra = [], fallbackText, guide, skip = 
     <div className="obtain">
       {/* core выбирает способ по тому, сколько докупить (left = цена − свои запасы): ту же сумму и показываем */}
       {!bare && data?.cheapest && methods.length > 1 && (data.cheapest.left != null
-        ? <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — докупить на {coins(data.cheapest.left)} монет, остальное есть в запасах</div>
+        ? <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — докупить на {coins(data.cheapest.left)} монет, остальное у тебя уже есть</div>
         : <div className="ob-summary">Дешевле всего сейчас: <b>{data.cheapest.title.replace(/^./, c => c.toLowerCase())}</b> — {coins(data.cheapest.total)} монет</div>
       )}
       {before}
