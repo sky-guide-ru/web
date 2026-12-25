@@ -1,5 +1,5 @@
 import { LOCALE, DEC } from '../i18n.js';
-// Вкладка «Пассивное» (Bank и Bits) на странице «Заработок» и блок Maxwell на странице «Аксессуары».
+// Вкладка «Пассивное» (Bank и Bits) на странице «Заработок».
 import { useEffect, useState } from 'react';
 import { Stat, Empty, Badge } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
@@ -179,45 +179,6 @@ export function PassiveTab({ openItem }) {
       {b && <BankTab data={b} />}
       <h4 className="sub-h">Bits</h4>
       <BitsTab openItem={openItem} ctl={ctl} />
-    </div>
-  );
-}
-
-export function MaxwellCard() {
-  const { data: r } = useApi('/maxwell', []);
-  const [all, setAll] = useState(false);
-  if (!r) return null;
-  const shown = all ? r.powers : r.powers.slice(0, 8);
-  const st = o => Object.entries(o).map(([k, v]) => `${v > 0 ? '+' : ''}${num(Math.round(v))} ${k}`).join(', ');
-  return (
-    <div className="wealth">
-      {r.tips.length > 0 && <div className="plan-summary"><img src="/api/texture/ender_eye" alt="" className="plan-ico" /><div>{r.tips.map((t, i) => <div key={i}>{t}</div>)}</div></div>}
-      <div className="muted small" style={{ marginBottom: 8 }}>
-        Стиль: <b>{r.roleLabel}</b> (по выбранному классу данжа). Статы силы растут с Accessory Power: у тебя {num(r.mp)} AP, это ≈{String(r.scale).replace('.', DEC)}× от значений при 250 AP.
-      </div>
-      <div className="table-wrap">
-        <table className="table">
-          <thead><tr><th>Сила</th><th>Статы сейчас ≈</th><th>Уникальный бонус</th><th>Очки</th><th>Как открыть</th></tr></thead>
-          <tbody>{shown.map(p => (
-            <tr key={p.power} className={p.selected ? 'row-current' : ''}>
-              <td><b>{p.power}</b> {p.selected && <Badge>выбрана</Badge>}</td>
-              <td className="small">{st(p.statsNow)}</td>
-              <td className="small muted">{st(p.unique) || '—'}</td>
-              <td className="gold">{num(p.score)}</td>
-              <td className="small">{p.unlocked ? <span className="green">открыта</span> : <span className="stone-cell"><ItemIcon id={p.stone} size={20} /> 9 × {p.stoneName}{!p.combatOk && <span className="red"> · нужен Combat {p.reqCombat}</span>}</span>}</td>
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
-      {r.powers.length > 8 && <button className="btn ghost small" onClick={() => setAll(!all)} style={{ marginTop: 6 }}>{all ? 'Свернуть' : `Показать все ${r.powers.length}`}</button>}
-      <div className="muted tiny" style={{ marginTop: 6 }}>«Очки» — {r.role === 'mage' ? 'Intelligence (+ бонус к урону способностями)' : 'Strength + Crit Damage'} вместе с уникальным бонусом. 9 одинаковых Power Stone превращает в силу Thaumaturgist в Hub. Стартовые силы ({r.starter.join(', ')}) слабее, их статы в таблицу не вошли.</div>
-
-      <h4 className="sub-h">Stats Tuning: {r.tuning.spent} из {r.tuning.points} очков</h4>
-      <div className="tuning-row">
-        {r.tuning.dist.length ? r.tuning.dist.map(d => <span key={d.key} className="chip">{d.name}: {d.points} очк.{d.gives != null ? ` → +${num(d.gives)}` : ''}</span>) : <span className="muted small">Очки не распределены.</span>}
-        {r.tuning.free > 0 && <span className="chip warn">свободно: {r.tuning.free}</span>}
-      </div>
-      <div className="muted small" style={{ marginTop: 6 }}><Rich text={r.tuning.advice} /> Одно очко даёт: {r.tuning.perPoint.map(p => `${p.v.toString().replace('.', DEC)} ${p.name}`).join(', ')}. Очки появляются за каждые 10 Accessory Power.</div>
     </div>
   );
 }
