@@ -3,10 +3,9 @@
 import { useMemo, useState } from 'react';
 import { Card, Stat, Tabs, Empty, Progress } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
-import { useApi, coins, num, useHashTab } from '../api.js';
+import { useApi, coins, num, plural, useHashTab } from '../api.js';
 import { useApp } from '../App.jsx';
 
-const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
 const STATUS_RU = { donated: 'в музее', borrowed: 'одолжен', counted: 'засчитан высшим тиром', missing: 'нет' };
 
 export default function Museum({ state, sub }) {
@@ -226,7 +225,7 @@ function CatalogInfo({ mu }) {
         {mu.categories.map(c => (
           <div key={c.id} className="museum-cat">
             <ItemIcon id={c.icon} size={36} />
-            <span className="museum-cat-text"><b>{c.ru}</b>{c.name !== c.ru && <> <span className="muted tiny">{c.name}</span></>}<span className="tiny muted">{c.total} записей · {c.xpMax} XP</span></span>
+            <span className="museum-cat-text"><b>{c.ru}</b>{c.name !== c.ru && <> <span className="muted tiny">{c.name}</span></>}<span className="tiny muted">{c.total} {plural(c.total, 'запись', 'записи', 'записей')} · {c.xpMax} XP</span></span>
           </div>
         ))}
       </div>

@@ -244,7 +244,7 @@ function CompareTable({ players, openItem, colorOf }) {
                   <div className="tiny muted">{p.profile}{p.gameMode !== 'normal' ? ` · ${p.gameMode}` : ''} · {p.coop > 1 ? `кооп из ${p.coop}` : 'соло'}</div>
                   {shared(p) && <div className="cmp-coop-badge" title="Один кооп-остров: Bank, Garden, миньоны и коллекции общие"><Ico name="users" size={13} /> кооп с {shared(p)}</div>}
                   {p.missingProfile && <div className="tiny warn-text" title="Такого профиля у игрока нет">профиля «{p.missingProfile}» нет, показан {p.profile}</div>}
-                  {lead > 0 && wins[i] === lead && <div className="cmp-lead">впереди по {wins[i]} из {KEYS.length}</div>}
+                  {players.length > 1 && lead > 0 && wins[i] === lead && <div className="cmp-lead">впереди по {wins[i]} из {KEYS.length}</div>}
                 </th>
               ))}
             </tr>
@@ -302,7 +302,7 @@ function CompareTable({ players, openItem, colorOf }) {
               {Object.keys(players[0].dungeons.classes || {}).map(k => (
                 <Row key={k} label={players[0].dungeons.classes[k].name} icon={CLASS_ICON[k]} players={players} get={p => p.dungeons.classes[k]?.level} />
               ))}
-              <Row label="Лучший этаж" icon="wither_skeleton_skull" players={players} get={p => p.dungeons.floor} fmt={v => (v === 0 ? 'Вход' : `F${v}`)} sub={p => (p.dungeons.master != null ? `Master: M${p.dungeons.master}` : 'Master Mode не открыт')} />
+              <Row label="Лучший этаж" icon="wither_skeleton_skull" players={players} get={p => p.dungeons.floor} fmt={v => (v === 0 ? 'Вход' : `F${v}`)} sub={p => (p.dungeons.master != null ? `Master: M${p.dungeons.master}` : p.dungeons.f7 ? 'Master Mode ещё не пройден' : 'Master Mode не открыт')} />
               <Row label="Пройдено F7" icon="nether_star" players={players} get={p => p.dungeons.f7} />
               <Row label="Всего забегов" icon="chest" players={players} get={p => p.dungeons.runs} />
               <Row label="Секреты" icon="player_head" players={players} get={p => p.dungeons.secrets} />

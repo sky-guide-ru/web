@@ -3,6 +3,7 @@
 // Адрес: #/market/ah:<ключ>, например #/market/ah:TITANIUM_TALISMAN или #/market/ah:HYPERION@5r.
 // Данные: GET /api/market/ah (список), /api/market/ah?ids=…&vars=1 (карточка), /api/market/candles/<ключ>?m=ah (график).
 import { useState, useEffect, useMemo, lazy, Suspense, Fragment } from 'react';
+import { LOCALE } from '../i18n.js';
 import { Card, Empty } from '../components/ui.jsx';
 import { ItemIcon } from '../components/ItemIcon.jsx';
 import { coins, num, api, ago, saveLocal, readLocal } from '../api.js';
@@ -21,7 +22,7 @@ const SORTS = [
   ['sold:-1', 'чаще продают'], ['count:-1', 'больше лотов'], ['name:1', 'по названию'],
 ];
 const PAGE = 200;
-const pctTxt = p => (p == null ? '' : `${p > 0 ? '+' : ''}${p.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%`);
+const pctTxt = p => (p == null ? '' : `${p > 0 ? '+' : ''}${p.toLocaleString(LOCALE, { maximumFractionDigits: 1 })}%`);
 export const ahHash = key => `#/market/ah:${encodeURIComponent(key)}`;
 const go = key => {
   location.hash = ahHash(key);
@@ -184,7 +185,7 @@ export default function MarketAuction({ state, picked, narrow, modeSwitch, activ
           <div className="mk-stats mk-key">
             <div><span>Lowest BIN</span><b className="tc-buy">{cur.price > 0 ? coins(cur.price) : 'нет лотов'}</b>{cur.d1 != null && <i className={cur.d1 >= 0 ? 'green' : 'red'}>{pctTxt(cur.d1)} за сутки</i>}</div>
             <div><span>Продают за</span><b className="tc-sell">{cur.median > 0 ? coins(cur.median) : '—'}</b><i className="muted">{cur.median > 0 ? 'медиана продаж за 3 дня' : 'продаж пока не было'}</i></div>
-            <div><span>Вторая цена</span><b>{cur.second > 0 ? coins(cur.second) : '—'}</b>{gap != null && <i className="muted">на {gap.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}% дороже</i>}</div>
+            <div><span>Вторая цена</span><b>{cur.second > 0 ? coins(cur.second) : '—'}</b>{gap != null && <i className="muted">на {gap.toLocaleString(LOCALE, { maximumFractionDigits: 1 })}% дороже</i>}</div>
           </div>
         )}
       </Card>

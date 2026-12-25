@@ -8,7 +8,7 @@ import { readLocal as readSetting, saveLocal as writeSetting } from '../storage.
 // Hypixel не сообщает, какие свитки открыты: отметки ставит игрок, они хранятся в этом браузере отдельно для каждого профиля.
 import { useSyncExternalStore } from 'react';
 import { useApp } from '../App.jsx';
-import { profileKey, onViewChange } from '../api.js';
+import { plural, profileKey, onViewChange } from '../api.js';
 import { Rich } from './Rich.jsx';
 import { getWarp, warpList, subscribe as subLex, getVersion as lexVersion } from './globalRefs.js';
 
@@ -84,7 +84,7 @@ function ScrollLine({ e }) {
 
 function Way({ e, a, onOpen }) {
   if (e.via) {
-    const far = e.via.dist > 0 ? `, дальше ~${e.via.dist} блоков пешком` : ', дальше пешком';
+    const far = e.via.dist > 0 ? `, дальше ~${e.via.dist} ${plural(e.via.dist, 'блок', 'блока', 'блоков')} пешком` : ', дальше пешком';
     return <><WarpChip warp={e.via.warp} onOpen={onOpen} />{far}.</>;
   }
   return e.route ? <Rich text={e.route} /> : null;

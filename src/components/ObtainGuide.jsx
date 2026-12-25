@@ -82,8 +82,8 @@ function Grid({ grid, open, result }) {
 
 // Сундуки наград боссов Catacombs: все варианты, шанс без бонусов и с максимальными — отдельными колонками, не смешиваются
 const CHEST_TEX = { Wood: 'oak_planks', Gold: 'gold_block', Diamond: 'diamond_block', Emerald: 'emerald_block', Obsidian: 'obsidian', Bedrock: 'bedrock' };
-const pct = x => (x == null ? '—' : `${(x * 100).toLocaleString(LOCALE === 'en' ? 'en-US' : 'ru-RU', { maximumFractionDigits: 4 })}%`);
-const day = t => (t ? new Date(t).toLocaleDateString(LOCALE === 'en' ? 'en-US' : 'ru-RU') : '—');
+const pct = x => (x == null ? '—' : `${(x * 100).toLocaleString(LOCALE, { maximumFractionDigits: 4 })}%`);
+const day = t => (t ? new Date(t).toLocaleDateString(LOCALE) : '—');
 // Иконка из сервера текстур: если не загрузилась, скрываем её без битого изображения
 function TexIcon({ t, size }) {
   const [bad, setBad] = useState(false);
@@ -106,7 +106,7 @@ export function ChestTable({ m }) {
               return (
                 <tr key={c.chest} className={c === best ? 'best' : ''}>
                   <td><TexIcon t={CHEST_TEX[key] || 'oak_planks'} size={18} /> {key || c.chest}{c === best && <span className="ob-badge-best" title="Наибольший базовый шанс">★<span className="ob-chest-best-txt"> лучший шанс</span></span>}</td>
-                  <td className="num">{cost === 'unknown' ? <span className="muted">нет данных</span> : cost === 'free' ? 'бесплатно' : <><TexIcon t="gold_nugget" size={14} /> {c.coins.toLocaleString(LOCALE === 'en' ? 'en-US' : 'ru-RU')}</>}</td>
+                  <td className="num">{cost === 'unknown' ? <span className="muted">нет данных</span> : cost === 'free' ? 'бесплатно' : <><TexIcon t="gold_nugget" size={14} /> {c.coins.toLocaleString(LOCALE)}</>}</td>
                   <td className="num">{pct(c.chance)}</td>
                   <td className="num">{pct(c.chanceMax)}</td>
                 </tr>

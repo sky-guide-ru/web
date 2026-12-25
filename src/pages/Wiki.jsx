@@ -1,6 +1,6 @@
 import { closeOnEscape } from '../dialogs.js';
 import { BootText, onBootPage } from '../seoBoot.jsx';
-import { EN } from '../i18n.js';
+import { EN, LOCALE } from '../i18n.js';
 import { MuseumBadge } from '../components/MuseumBadge.jsx';
 import { useState, useEffect, useRef, lazy, Suspense, Component } from 'react';
 import { Card, Empty, Sparkline, Badge } from '../components/ui.jsx';
@@ -306,7 +306,7 @@ function VariableBonus({ v, bonus }) {
 // Ступени собраны в группы по названию (Initiate I–V, Adept I–V…): цвет — редкость, внутри — римские номера,
 // у группы — Accessory Power и что прибавляет каждая ступень.
 const ROMAN_TAIL = /\s+([IVXL]+)$/;
-const fmtStat = v => (Number.isInteger(v) ? v : +v.toFixed(1)).toLocaleString('ru-RU');
+const fmtStat = v => (Number.isInteger(v) ? v : +v.toFixed(1)).toLocaleString(LOCALE);
 function statDiff(a = {}, b = {}) {
   return Object.entries(b).map(([k, v]) => [k, v - (a[k] || 0), a[k] == null]).filter(([, d]) => d > 0);
 }

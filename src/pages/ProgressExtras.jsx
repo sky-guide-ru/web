@@ -294,7 +294,7 @@ function Records({ x, h, bingo }) {
   const tiles = [
     ['DIAMOND_SWORD', 'Макс. урон за удар', num(x.highestDamage)],
     x.activeSlayer && [SLAYER_ICON[x.activeSlayer.type] || 'REVENANT_FLESH', 'Активный квест слеера', `${SLAYER_RU[x.activeSlayer.type] || title(x.activeSlayer.type)} T${x.activeSlayer.tier}`],
-    x.mythos && ['GRIFFIN_FEATHER', 'Diana (Mythological)', `${num(x.mythos.kills)} мобов`, `${num(x.mythos.burrows)} нор${x.mythos.chains ? `, цепочек ${num(x.mythos.chains)}` : ''}`],
+    x.mythos && ['GRIFFIN_FEATHER', 'Diana (Mythological)', `${num(x.mythos.kills)} ${plural(x.mythos.kills, 'моб', 'моба', 'мобов')}`, `${num(x.mythos.burrows)} ${plural(x.mythos.burrows, 'нора', 'норы', 'нор')}${x.mythos.chains ? `, цепочек ${num(x.mythos.chains)}` : ''}`],
     ['SKYBLOCK_MENU', 'Задания SkyBlock-уровня', num(x.leveling.tasksDone), x.leveling.symbol ? `символ: ${title(x.leveling.symbol)}` : null],
     ['SOULFLOW', 'Soulflow', num(x.soulflow)],
     x.gifts && ['WHITE_GIFT', 'Подарки', `${num(x.gifts.total_received || 0)} / ${num(x.gifts.total_given || 0)}`, 'получено / отдано'],
