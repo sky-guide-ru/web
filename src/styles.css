@@ -1812,6 +1812,18 @@ html.has-news-pop .survey-fab { bottom: calc(18px + var(--news-pop-h, 160px) + 1
 .news-sb-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .step-calc { margin-top: 4px; color: var(--link); }
 .step-calc::before { content: '≈ '; opacity: .7; }
+/* Раскладки Tuning Points (components/TuningPlan.jsx) */
+.tune-plan { margin: 8px 0 4px; }
+.tune-label { margin-top: 8px; }
+.tune-chips { margin: 4px 0 6px; }
+.tune-box { border: 1px solid rgba(255, 210, 90, .25); border-radius: 12px; padding: 10px 14px; background: rgba(255, 210, 90, .04); }
+.tune-rows { border-collapse: collapse; }
+.tune-rows td { padding: 3px 8px 3px 0; }
+.tune-rows .tune-gain { text-align: right; padding-left: 16px; color: #9be37a; }
+.tune-res { margin-top: 6px; color: var(--link); }
+.tune-note { margin-top: 4px; }
+.tune-caps { margin-top: 4px; }
+.acc-tuning { padding: 4px 2px 8px; }
 
 /* Запросы к Hypixel на посетителя (страница «Сервер», для заявки на ключ) */
 .key-per { margin-top: 8px; }
