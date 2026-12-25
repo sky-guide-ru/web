@@ -172,6 +172,9 @@ const WAY_HEAD = w => ({
     dungeon_chest: 'Сундук Catacombs', kuudra_chest: 'Сундук Kuudra', prestige: 'Prestige у Kuudra', obtainment: 'Где взять',
   }[w.kind] || cap(w.kind));
 
+/** Виды способа, заголовок которых — просто «Где найти» или «Где взять» (по виду, а не по словам: в /en/ они другие) */
+const BARE_HEAD = new Set(['lore', 'found', 'obtainment']);
+
 /** Заголовок шага (жирная строка) — для свёрнутой строки способа */
 function stepTitle(s) {
   const isl = s.island?.name ? ` (${s.island.name})` : '';
@@ -194,8 +197,8 @@ export function wayLine(w) {
     return { title: stepTitle(main), hit: withChance ? (withChance.chance >= 1 ? 'всегда' : pct(withChance.chance)) : '' };
   }
   let title = WAY_HEAD(w);
-  // «Где найти / Где взять» сами по себе ничего не говорят — дописываем начало пояснения
-  if (/^(Где найти|Где взять)$/.test(title) && w.text) title = `${title}: ${String(w.text).split(/[.\n]/)[0].slice(0, 42)}`;
+  // «Где найти / Где взять» сами по себе ничего не говорят — дописываем начало пояснения (длинное — до целого слова)
+  if (BARE_HEAD.has(w.kind) && w.text) { const t = String(w.text).split(/[.\n]/)[0]; title = `${title}: ${t.length > 60 ? `${t.slice(0, 60).replace(/[\s,:]+\S*$/, '')}…` : t}`; }
   return { title, hit: w.chance != null && w.chance < 1 ? pct(w.chance) : '' };
 }
 

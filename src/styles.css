@@ -1966,6 +1966,7 @@ a.stat { color: inherit; text-decoration: none; }
 .acc-active button.clr { background: none; border-color: transparent; color: var(--muted); }
 .acc-tolist { position: sticky; bottom: 16px; display: block; margin: auto auto 0; font: inherit; font-size: 13px; font-weight: 600; color: #fff; background: rgba(var(--acc-rgb), .9); border: 0; border-radius: var(--r-pill); padding: 8px 16px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.4); }
 .acc-req { font-size: 11px; color: var(--red, #ff7d6b); font-weight: 500; }
+.acc-note { font-size: 11px; color: var(--muted); font-weight: 500; }
 .dots { color: var(--gold); letter-spacing: 1px; font-size: 12px; }
 .dots i { font-style: normal; color: rgba(255,255,255,.18); }
 .dots-s { display: inline-flex; align-items: center; cursor: help; outline: none; }

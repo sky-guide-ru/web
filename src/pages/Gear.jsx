@@ -209,7 +209,7 @@ function MagicFind({ mf, openItem }) {
           <div className="mf-list">
             {mf.next.slice(0, 5).map(n => (
               <MfRow key={n.key} icon={n.icon} label={n.label} sub={n.how} mf={n.mf} openItem={openItem}
-                right={n.cost ? <><b className="gold">{coins(n.cost)}</b><div className="muted tiny">{coins(n.perMf)} за 1 MF</div></> : <span className="muted small">бесплатно</span>} />
+                right={n.cost ? <><b className="gold">{coins(n.cost)}</b><div className="muted tiny">{coins(n.perMf)} за 1 MF</div></> : n.free ? <span className="muted small">бесплатно</span> : undefined} />
             ))}
           </div>
           <h4 className="mf-h">На время охоты за дропом</h4>
