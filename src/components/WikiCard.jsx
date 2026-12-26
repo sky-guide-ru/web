@@ -173,7 +173,7 @@ export function Tabs({ tabs, start = 0 }) {
 // ---------- Улучшения с точным приростом (/v1/wiki/items/:id/upgrades, расчёт в core/wiki/upgrades.js) ----------
 
 const upCache = new Map();
-/** Улучшения вещи: шаги с приростом и ценой, все чары, reforges, у брони — весь сет */
+/** Улучшения вещи: шаги с приростом и ценой, все чары, reforges, у брони — весь сет. null — ответа ещё нет, false — расчёта для вещи нет */
 export function useUpgrades(id) {
   const [st, setSt] = useState(() => upCache.get(id) || null);
   useEffect(() => {
@@ -181,7 +181,7 @@ export function useUpgrades(id) {
     if (upCache.has(id)) { setSt(upCache.get(id)); return undefined; }
     setSt(null);
     fetch(`/v1/wiki/items/${encodeURIComponent(id)}/upgrades${EN ? '?lang=en' : ''}`, { signal: AbortSignal.timeout(20000) })
-      .then(r => (r.ok ? r.json() : null)).then(d => { if (!d) return; upCache.set(id, d); if (upCache.size > 40) upCache.delete(upCache.keys().next().value); if (alive) setSt(d); }, () => {});
+      .then(r => (r.ok ? r.json() : null)).then(d => { if (d) { upCache.set(id, d); if (upCache.size > 40) upCache.delete(upCache.keys().next().value); } if (alive) setSt(d || false); }, () => { if (alive) setSt(false); });
     return () => { alive = false; };
   }, [id]);
   return st;
@@ -262,7 +262,7 @@ export function useUpgradeTabs(p, open, mine = null) {
   const common = useUpgrades(p.id);
   const u = mine || common;
   const [scope, setScope] = useState('piece');
-  if (!u) return { tabs: [], head: null };
+  if (!u) return { tabs: [], head: null, none: u === false };
   const set = u.set && scope === 'set';
   const steps = set ? u.set.steps : u.steps;
   const pieces = set ? u.set.ids.length : 1;
@@ -294,7 +294,8 @@ export function UpgradeCard({ p, open, mine = null }) {
   const tabs = [...up.tabs];
   if (st && !tabs.some(t => t[0] === 'Звёзды')) tabs.push(['Звёзды', <Stars st={st} />]);
   if (p.gems.length && !tabs.some(t => t[0] === 'Gemstone')) tabs.push(['Gemstone', <Gems gems={p.gems} />]);
-  if (RECOMB_KINDS.has(p.kind) && !tabs.some(t => t[0] === 'Книги')) tabs.push(['Книги', <Books kind={p.kind} open={open} />]);
+  // общий список книг — только когда расчёта нет: он уже знает, что Codex не рекомбобулируется, а в свою вещь всё вложено
+  if (up.none && RECOMB_KINDS.has(p.kind)) tabs.push(['Книги', <Books kind={p.kind} open={open} />]);
   if (p.upgradesFrom.length || p.upgradesTo.length) {
     const rar = [...p.upgradesFrom, ...p.upgradesTo].every(x => x.name === p.name);
     tabs.push([rar ? 'Редкости' : 'Тиры', <Tiers p={p} open={open} />]);

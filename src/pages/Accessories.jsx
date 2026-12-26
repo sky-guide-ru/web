@@ -8,27 +8,28 @@ import { Section } from '../guides/parts.jsx';
 import { useApp } from '../App.jsx';
 import { Rich } from '../guides/Rich.jsx';
 import { TuningPlan } from '../components/TuningPlan.jsx';
+import { bagMeter } from '../bagMeter.js';
 
 // «Аксессуары»: один блок — план «что сделать дальше» и список всех аксессуаров с общими фильтрами.
-// Шаги плана, место в линейке, «что даёт» и «как получить» считает сервер (server/parse/acc-meta.js).
+// Шаги плана, место в линейке, «что даёт» и «как получить» считает сервер (core/src/parse/acc-meta.js).
 const RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC', 'DIVINE', 'SPECIAL', 'VERY SPECIAL'];
 const STAT_L = { str: 'Strength', cd: 'Crit Damage', cc: 'Crit Chance', int: 'Intelligence', hp: 'Health', def: 'Defense', speed: 'Speed', atk: 'Attack Speed', mf: 'Magic Find', fish: 'Fishing', farm: 'Farming', mining: 'Mining', util: 'Особое' };
-// other — профиль без рынка (Ironman, Stranded, Bingo): события, сундуки, обмен вместо Bazaar и аукциона
-const HOW_L = { ah: 'Аукцион', bazaar: 'Bazaar', craft: 'Крафт', drop: 'Выбить', npc: 'NPC', da: 'Dark Auction', other: 'Другое' };
-const KIND = { buy: ['Купить', '#7cc8ff'], tier: ['Tier', '#ffd25a'], recomb: ['Recomb', '#a78bfa'], enrich: ['Enrichment', '#62d14b'] };
+// trade — NPC берёт не монеты; other — квест, веха, событие или сундук: на рынке такого нет
+const HOW_L = { ah: 'Аукцион', bazaar: 'Bazaar', craft: 'Крафт', drop: 'Выбить', npc: 'NPC', trade: 'Обмен у NPC', da: 'Dark Auction', other: 'Другое' };
+const KIND = { put: ['Положить', '#62d14b'], free: ['Забрать', '#62d14b'], slots: ['Слоты', '#62d14b'], buy: ['Купить', '#7cc8ff'], tier: ['Tier', '#ffd25a'], recomb: ['Recomb', '#a78bfa'], enrich: ['Enrichment', '#62d14b'] };
 const OWN = { all: 'Все', yes: 'Мои', no: 'Нет' };
 const GAP = {
   tier: ['Не макс. tier', a => a.own && a.active && !!a.next],
   recomb: ['Без рекомба', a => a.own && a.canRecomb],
   enrich: ['Без enrichment', a => a.own && a.active && a.canEnrich && !a.enrichment],
-  off: ['Не считается', a => a.own && !a.active],
+  off: ['Не считается', a => a.own && (!a.active || a.legacy)],
 };
 const GROUPS = {
   none: ['Без групп', () => ''],
   rar: ['Редкость', a => RARITY_RU[a.rarity] || a.rarity],
   how: ['Как получить', a => HOW_L[a.how] || '—'],
   stat: ['Что даёт', a => STAT_L[a.stat] || '—'],
-  own: ['Есть / нет', a => (a.own ? 'Есть в сумке' : 'Ещё нет')],
+  own: ['Есть / нет', a => (a.out ? 'Лежит не в сумке' : a.own ? 'Есть в сумке' : 'Ещё нет')],
 };
 
 // Цена шага: ползунок логарифмический 10 тыс…10 млрд, правый край — без верхней границы; в поле — любая сумма
@@ -49,7 +50,7 @@ function parseCoins(s) {
   return n >= 1000 ? n : n * 1e6;
 }
 const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('acc:' + k)); localStorage.setItem('acc:' + k, JSON.stringify(v)); } catch { return null; } return null; };
-const perMp = s => (s.gain > 0 && s.cost ? s.cost / s.gain : Infinity);
+const perMp = s => (s.kind === 'put' || s.kind === 'free' ? 0 : s.gain > 0 && s.cost ? s.cost / s.gain : Infinity);
 const Bdg = ({ k, label }) => <span className="badge" style={{ '--badge': KIND[k][1] }}>{label || KIND[k][0]}</span>;
 // Длинная цепочка ступеней (Campfire и т. п.) сжимается: 3 последние цветные, одна серая, «+N» и «21/30».
 // Полная цепочка — во всплывашке по наведению или нажатию, по 10 точек в ряд.
@@ -114,7 +115,7 @@ function AccMechanics() {
     <section className="card span-12 acc-mech" data-news="maxwell">
       <header className="card-head">
         <div className="tabs acc-tabs">
-          {g.tabs.map(t => <button key={t.id} className={cur.id === t.id ? 'active' : ''} onClick={() => setTab(t.id)}><Rich text={t.label} /></button>)}
+          {g.tabs.map(t => <button key={t.id} className={cur.id === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>)}
         </div>
       </header>
       {tips.map((t, i) => <div key={i} className="plan-summary acc-tip"><div><b><Rich text={t.title} /></b><div className="muted small"><Rich text={t.why} /></div></div></div>)}
@@ -158,12 +159,13 @@ export default function Accessories({ state, sub }) {
   // Сохраняем только бюджет, заданный руками: иначе монеты одного игрока становились бюджетом для всех профилей
   const setBudget = v => { setBudgetRaw(v); LS('budget', v === Infinity ? null : v); };
 
-  // Все аксессуары: свои + недостающие (одна строка на семейство — с наибольшим +AP)
+  // Все аксессуары: в сумке, лежащие вне её (очков не дают) и недостающие (одна строка на семейство — с наибольшим +AP)
   const rows = useMemo(() => {
     if (!acc) return [];
     const stepBy = new Map();
     for (const s of acc.steps || []) if (!stepBy.has(s.id) && (s.gain > 0 || s.kind === 'enrich')) stepBy.set(s.id, s);
     const own = (acc.list || []).map(a => ({ ...a, own: true, step: stepBy.get(a.id) || null }));
+    const out = (acc.outside || []).map(a => ({ ...a, own: true, out: true, active: false, mp: 0, step: { kind: 'put', cost: 0, gain: a.gain } }));
     const best = new Map();
     for (const r of acc.missing || []) {
       if (r.upgradeFrom) continue; // апгрейд своего — это «Не макс. tier» у своего аксессуара
@@ -171,8 +173,8 @@ export default function Accessories({ state, sub }) {
       const cur = best.get(key);
       if (!cur || r.gain > cur.gain || (r.gain === cur.gain && (r.price || Infinity) < (cur.price || Infinity))) best.set(key, r);
     }
-    const miss = [...best.values()].map(r => ({ ...r, own: false, active: false, mp: 0, step: { kind: 'buy', cost: r.price || null, gain: r.gain } }));
-    return [...own, ...miss];
+    const miss = [...best.values()].map(r => ({ ...r, own: false, active: false, mp: 0, step: r.free ? { kind: 'free', cost: 0, gain: r.gain } : { kind: 'buy', cost: r.price || null, gain: r.gain } }));
+    return [...own, ...out, ...miss];
   }, [acc]);
   const byId = useMemo(() => new Map(rows.map(r => [r.id, r])), [rows]);
 
@@ -184,7 +186,7 @@ export default function Accessories({ state, sub }) {
     && (skip === 'rar' || !F.rar.length || F.rar.includes(a.rarity))
     && (skip === 'stat' || !F.stat.length || F.stat.includes(a.stat))
     && (skip === 'how' || !F.how.length || F.how.includes(a.how))
-    && (skip === 'price' || !priceOn || (a.step?.cost > 0 && a.step.cost >= F.pmin && a.step.cost <= F.pmax));
+    && (skip === 'price' || !priceOn || (a.step?.cost != null && a.step.cost >= F.pmin && a.step.cost <= F.pmax));
   const count = (skip, test) => rows.reduce((n, a) => n + (pass(a, skip) && test(a) ? 1 : 0), 0);
   const toggle = (k, v) => setF(f => ({ ...f, [k]: f[k].includes(v) ? f[k].filter(x => x !== v) : [...f[k], v] }));
   const reset = () => setF({ own: 'all', gap: [], rar: [], stat: [], how: [], pmin: 0, pmax: Infinity, q: '' });
@@ -255,22 +257,54 @@ export default function Accessories({ state, sub }) {
     if (!pass(a, 'price')) return false;
     return kinds ? kinds.includes(s.kind) : s.kind !== 'enrich';
   });
-  let spent = 0, gain = 0, tun = 0;
+  // Свои, но не в сумке: положить бесплатно, поэтому первыми. «Не считается» — и про них тоже
+  const lying = !kinds || kinds.includes('off') ? rows.filter(a => a.out && pass(a)).map(a => ({ ...a, kind: 'put', cost: 0 })) : [];
+  const puts = lying.filter(s => !s.locked);
+  // Бесплатное: Beastslayer's Codex с вехи Bestiary, новые Personal Compactor вместо списанного
+  const gifts = kinds || F.pmin > 0 ? [] : (acc.free || []).map(f => ({ ...f, kind: 'free', cost: 0 }))
+    .filter(f => pass({ how: 'npc', stat: 'util', own: false, ...byId.get(f.id), name: f.name, rarity: f.rarity }, 'price'));
+  let spent = 0, gain = [...puts, ...gifts].reduce((n, s) => n + s.gain, 0), tun = 0, taken = 0;
   const inB = [], outB = [];
-  // Нет лотов на аукционе — купить сейчас нельзя: в бюджет не считаем, показываем отдельно, как в «Что делать»
-  const waiting = planSteps.filter(s => s.noLots);
-  for (const s of planSteps) { if (s.noLots) continue; if (spent + s.cost <= budget) { spent += s.cost; gain += s.gain; tun += s.tuning || 0; inB.push({ s, spent }); } else outB.push(s); }
+  // Не выполнено требование (locked), его не видно в профиле (cond), нет лотов или NPC сейчас не продаёт (wait) — купить сейчас нельзя:
+  // в бюджет не считаем, показываем отдельно, как в «Что делать»
+  const locked = [...lying.filter(s => s.locked), ...planSteps.filter(s => s.locked || s.cond)];
+  const waiting = planSteps.filter(s => (s.noLots || s.wait) && !s.locked && !s.cond);
+  // Место в Accessory Bag: в cost сервера оно уже есть (slot), но фильтр мог часть покупок убрать, поэтому считаем заново
+  const room = acc.slots, bag = bagMeter(room, (acc.missing || []).find(r => r.buys)?.buys);
+  const own = s => (s.buys ? 0 : s.cost - (s.slot || 0));
+  const priced = s => { const b = bag.ask(s); return { s, slot: b.slot, slots: b.slots, place: b.pay, pay: own(s) + b.pay }; };
+  for (const s of planSteps) {
+    if (s.noLots || s.wait || s.locked || s.cond) continue;
+    const r = priced(s);
+    if (spent + r.pay > budget) { outB.push(s); continue; }
+    spent += r.pay; gain += s.gain; tun += s.tuning || 0;
+    bag.take(s);
+    if (s.kind === 'buy') taken++;
+    inB.push({ ...r, spent });
+  }
+  const bought = inB.some(r => r.place > 0);
+  // новых аксессуаров больше, чем слотов видно в профиле
+  const tight = room && room.used + puts.filter(s => !s.replaces).length + gifts.reduce((n, f) => n + f.slots, 0) + taken > room.known;
+  const steps = inB.length + puts.length + gifts.length;
   const recs = inB.filter(r => r.s.kind === 'recomb');
   const mp = m.magicalPower || acc.calculatedMp || 0;
 
-  const howText = s => (s.kind === 'buy' ? (HOW_L[byId.get(s.id)?.how || s.how] || '') : s.kind === 'tier' ? `апгрейд из ${s.from}` : s.kind === 'recomb' ? `Recombobulator 3000 · ${RARITY_RU[s.rarity]} → ${RARITY_RU[s.to]}` : 'Accessory Enrichment');
-  const PlanRow = ({ s, fits, total }) => (
+  // Где действует цена: «Аукцион», «Bazaar», «NPC Baker», «Крафт: 48× Sugar»; цены нет — откуда берётся
+  const whereOf = s => (s.at === 'npc' && s.npc ? `NPC ${s.npc}` : s.at === 'craft' && s.parts ? (s.forge ? `Forge: ${s.parts}` : `Крафт: ${s.parts}`) : HOW_L[s.at || s.how || byId.get(s.id)?.how] || '');
+  // Почему сейчас не купить и не скрафтить
+  const stops = s => [s.locked && `нужно: ${s.locked}`, s.cond && `условие: ${s.cond}, в профиле его не видно`, s.wait && `сейчас не продают: ${s.wait}`, s.noLots && 'сейчас нет лотов', s.req && `крафт после: ${s.req}`].filter(Boolean);
+  const howText = s => (s.kind === 'put' ? `лежит: ${s.where}${s.replaces ? ` · заменит ${s.replaces}` : ''}` : s.kind === 'free' ? s.text : s.buys ? 'подарок Jacobus за пятую покупку слотов'
+    : s.kind === 'buy' ? whereOf(s) : s.kind === 'tier' ? `апгрейд из ${s.from}${s.at ? ` · ${whereOf(s)}` : ''}` : s.kind === 'recomb' ? `Recombobulator 3000 · ${RARITY_RU[s.rarity]} → ${RARITY_RU[s.to]}` : 'Accessory Enrichment');
+  const forFree = s => s.kind === 'put' || s.kind === 'free';
+  const PlanRow = ({ s, fits, total, slot = 0, slots = 0, place = 0 }) => (
     <div className={`pl-row ${fits ? 'in' : 'out'}`} onClick={() => openItem(s.target || s.id)} role="button" tabIndex={0}>
       <ItemIcon id={s.target || s.id} size={28} />
-      <div className="pl-what"><Bdg k={s.kind} /> <span className="pl-n" style={{ color: RARITY_COLOR[s.rarity] }}>{s.name}</span>
-        <div className="muted tiny">{howText(s)}{s.req && <> · <span className="red">крафт после: {s.req}</span></>}</div></div>
-      <div className="pl-g">{s.gain ? <b className="gold">+{s.gain} AP</b> : <b className="green">+1 Tuning</b>}<div className="muted tiny">{s.gain ? `${coins(s.cost / s.gain)} за 1 AP` : 'очко Stats Tuning'}</div></div>
-      <div className="pl-c"><b>{coins(s.cost)}</b>{fits && total != null && <div className="muted tiny">итого {coins(total)}</div>}</div>
+      <div className="pl-what"><Bdg k={s.kind} label={s.kind === 'buy' && s.at === 'craft' ? (s.forge ? 'Forge' : 'Скрафтить') : null} /> <span className="pl-n" style={{ color: RARITY_COLOR[s.rarity] }}>{s.name}</span>
+        <div className="muted tiny">{howText(s)}{stops(s).map(x => <span key={x}> · <span className="red">{x}</span></span>)}</div></div>
+      <div className="pl-g">{s.gain ? <b className="gold">+{s.gain} AP</b> : <b className="green">+1 Tuning</b>}<div className="muted tiny">{!s.gain ? 'очко Stats Tuning' : forFree(s) ? '' : s.buys ? `${coins(place / s.gain)} за 1 AP` : slot ? `${coins((own(s) + slot) / s.gain)} за 1 AP со слотом` : `${coins(own(s) / s.gain)} за 1 AP`}</div></div>
+      <div className="pl-c">{forFree(s) ? <b className="green">бесплатно</b> : <b>{coins(own(s) + (s.buys ? place : 0))}</b>}
+        {s.buys ? slots > 0 && <div className="muted tiny">место в сумке: +{slots}</div> : place > 0 && <div className="muted tiny">+ 2 слота в сумке: {coins(place)}</div>}
+        {fits && total != null && <div className="muted tiny">итого {coins(total)}</div>}</div>
     </div>
   );
   const planList = [];
@@ -291,7 +325,7 @@ export default function Accessories({ state, sub }) {
       if (recOpen) planList.push(<div key="recsub" className="pl-sub">{recs.map(q2 => <PlanRow key={'r' + q2.s.id} s={q2.s} fits />)}</div>);
       continue;
     }
-    planList.push(<PlanRow key={r.s.kind + r.s.id} s={r.s} fits total={r.spent} />);
+    planList.push(<PlanRow key={r.s.kind + r.s.id} s={r.s} fits total={r.spent} slot={r.slot} slots={r.slots} place={r.place} />);
   }
 
   // ---- список ----
@@ -307,12 +341,16 @@ export default function Accessories({ state, sub }) {
     { id: 'mp', l: 'AP', cls: 'c-mp gold keep', sort: a => -(a.mp || 0), cell: a => a.mp || '—' },
     { id: 'next', l: 'Дальше', cls: 'c-next keep', sort: a => (a.step ? perMp(a.step) : Infinity), cell: a => {
       const s = nextOf(a);
-      if (!a.own) return <>{s.cost ? coins(s.cost) : <span className="muted">цены нет</span>} <span className="gold">+{s.gain}</span></>;
+      if (a.out) return <><Bdg k="put" /> {a.where} <span className="gold">+{s.gain}</span></>;
+      if (!a.own) return <>{a.free ? <span className="green">бесплатно</span> : s.cost ? coins(s.cost) : <span className="muted">{a.pay || 'цены нет'}</span>} <span className="gold">+{s.gain}</span>{s.cost > 0 && a.at && a.at !== a.how && <div className="muted tiny">{whereOf(a)}</div>}</>;
+      if (a.legacy) return <span className="muted">списан, меняется командой /reclaim</span>;
       if (!a.active) return <span className="muted">{a.sellable === false ? 'не считается, продать нельзя' : 'не считается, можно продать'}</span>;
       if (!s) return <span className="green">✓ готово</span>;
       return <><Bdg k={s.kind} /> {s.kind === 'tier' ? `→ ${s.name} ` : ''}{s.cost ? coins(s.cost) : ''} {s.gain ? <span className="gold">+{s.gain}</span> : <span className="green">+1 Tuning</span>}</>;
     } },
   ];
+  // под названием: что мешает получить, а у бесплатного — где забрать
+  const notes = a => <>{stops(a).map(x => <div key={x} className="acc-req">{x}</div>)}{a.free && <div className="acc-note">{a.free}</div>}</>;
   const list = rows.filter(a => pass(a));
   const sk = sort.k === 'name' ? (a => a.name) : COLS.find(c => c.id === sort.k)?.sort || (() => 0);
   list.sort((x, y) => { const a = sk(x), b = sk(y); const r = typeof a === 'string' ? a.localeCompare(b) : a - b; return sort.asc ? r : -r; });
@@ -327,7 +365,7 @@ export default function Accessories({ state, sub }) {
     tableRows.push(
       <tr key={a.id} className={`clickable-row ${a.own ? '' : 'miss'}`} onClick={() => openItem(a.id)}>
         <td className="c-ico keep"><ItemIcon id={a.id} size={28} /></td>
-        <td className="nm keep" style={{ color: RARITY_COLOR[a.rarity] }}>{a.name}{a.req && !a.own && <div className="acc-req">крафт после: {a.req}</div>}</td>
+        <td className="nm keep" style={{ color: RARITY_COLOR[a.rarity] }}>{a.name}{notes(a)}</td>
         {COLS.map(c => <td key={c.id} className={c.cls}>{c.cell(a)}</td>)}
       </tr>);
     const s = a.step;
@@ -341,12 +379,12 @@ export default function Accessories({ state, sub }) {
           {a.own && a.active && (a.recomb ? <span className="acc-pill y">✓ Recomb</span> : a.canRecomb ? <span className="acc-pill n">✗ Recomb</span> : null)}
           {a.own && a.active && a.canEnrich && (a.enrichment ? <span className="acc-pill y">✓ Enrich</span> : <span className="acc-pill n">✗ Enrich</span>)}
           {!a.own && <span className="acc-pill">нет в сумке</span>}
-          {a.own && !a.active && <span className="acc-pill">не считается</span>}
+          {a.own && !a.active && <span className="acc-pill">{a.out ? 'лежит не в сумке' : 'не считается'}</span>}
         </div>
-        {a.req && !a.own && <div className="acc-req">Крафт после: {a.req}</div>}
-        <div className="acc-cf">{s ? <><Bdg k={s.kind} label={s.kind === 'buy' ? 'Добавить' : null} /><span className="acc-ft">{s.kind === 'tier' ? s.name : s.kind === 'buy' ? HOW_L[a.how] : s.kind === 'recomb' ? 'Recombobulator' : ''}</span>
-          <span className="acc-fp">{s.cost ? coins(s.cost) : ''}</span>{s.gain ? <span className="gold">+{s.gain} AP</span> : <span className="green">+1 Tuning</span>}</>
-          : a.own && a.active ? <span className="green">✓ Всё сделано</span> : <span className="muted">{a.sellable === false ? 'продать нельзя' : 'можно продать'}</span>}</div>
+        {notes(a)}
+        <div className="acc-cf">{s ? <><Bdg k={s.kind} label={s.kind === 'buy' ? 'Добавить' : null} /><span className="acc-ft">{s.kind === 'put' ? a.where : s.kind === 'tier' ? s.name : s.kind === 'buy' ? (s.cost ? whereOf(a) : a.pay || HOW_L[a.how]) : s.kind === 'recomb' ? 'Recombobulator' : ''}</span>
+          <span className="acc-fp">{s.kind === 'free' ? 'бесплатно' : s.cost ? coins(s.cost) : ''}</span>{s.gain ? <span className="gold">+{s.gain} AP</span> : <span className="green">+1 Tuning</span>}</>
+          : a.legacy ? <span className="muted">списан, меняется командой /reclaim</span> : a.own && a.active ? <span className="green">✓ Всё сделано</span> : <span className="muted">{a.sellable === false ? 'продать нельзя' : 'можно продать'}</span>}</div>
       </div>);
   }
 
@@ -367,6 +405,7 @@ export default function Accessories({ state, sub }) {
   });
   const statsPresent = Object.fromEntries(Object.entries(STAT_L).filter(([k]) => rows.some(a => a.stat === k)));
   const howPresent = Object.fromEntries(Object.entries(HOW_L).filter(([k]) => rows.some(a => a.how === k)));
+  const rarPresent = RARITIES.filter(r => rows.some(a => a.rarity === r));
   const bp = V2P(budget);
   const side = (
           <aside ref={sideRef} className={`acc-side ${sheet ? 'open' : ''}`}>
@@ -377,7 +416,7 @@ export default function Accessories({ state, sub }) {
               </div></div>
               <div className="acc-g"><div className="acc-gt">Что не доделано</div><div className="acc-list">{checks('gap', Object.fromEntries(Object.entries(GAP).map(([k, v]) => [k, v[0]])), k => GAP[k][1])}</div></div>
               <div className="acc-g"><div className="acc-gt">Редкость</div><div className="acc-rar">
-                {RARITIES.map(r => { const n = count('rar', a => a.rarity === r); return <button key={r} className={`${F.rar.includes(r) ? 'active' : ''}${n ? '' : ' off'}`} style={{ '--c': RARITY_COLOR[r] }} onClick={() => toggle('rar', r)}>{RARITY_RU[r]} <small>{n}</small></button>; })}
+                {rarPresent.map(r => { const n = count('rar', a => a.rarity === r); return <button key={r} className={`${F.rar.includes(r) ? 'active' : ''}${n ? '' : ' off'}`} style={{ '--c': RARITY_COLOR[r] }} onClick={() => toggle('rar', r)}>{RARITY_RU[r]} <small>{n}</small></button>; })}
               </div></div>
               <div className="acc-g"><div className="acc-gt">Что даёт</div><div className="acc-list">{checks('stat', statsPresent, k => a => a.stat === k)}</div></div>
               <div className="acc-g"><div className="acc-gt">Как получить</div><div className="acc-list">{checks('how', howPresent, k => a => a.how === k)}</div></div>
@@ -402,7 +441,7 @@ export default function Accessories({ state, sub }) {
     <div className="grid">
       <PartStatus part={accPart} />
       <div className="span-12 stats-row">
-        <Stat label="Accessory Power" value={num(mp)} sub="по данным игры" accent="#c879ff" icon={<img src="/api/texture/ender_eye" alt="" />} />
+        <Stat label="Accessory Power" value={num(mp)} sub={m.magicalPower > acc.calculatedMp ? 'наибольший за всё время' : 'по данным игры'} accent="#c879ff" icon={<img src="/api/texture/ender_eye" alt="" />} />
         <Stat label="В сумке" value={acc.count} sub={`${rows.filter(a => !a.own).length} ещё нет`} accent="#60a5fa" icon={<img src="/api/texture/leather" alt="" />} />
         <Stat label="Без рекомба" href="#/accessories/norecomb" title="Показать аксессуары без Recombobulator" value={acc.notRecombCount} sub={acc.recombPrice ? `рекомб ~${coins(acc.recombPrice)}` : ''} accent="#a78bfa" icon={<img src="/api/texture/nether_star" alt="" />} />
         <a className="stat stat-link" style={{ '--stat-accent': '#ffd25a' }} href="#/accessories" onClick={e => { e.preventDefault(); quick('tier'); }}>
@@ -433,31 +472,47 @@ export default function Accessories({ state, sub }) {
                       <div className="acc-range"><div className="acc-track"><i style={{ left: 0, right: (100 - bp) + '%' }} /></div>
                         <input type="range" min="0" max="100" value={bp} aria-label="Бюджет" onChange={e => setBudget(P2V(+e.target.value))} /></div>
                       <div className="acc-prlim"><span>0</span><span>без лимита</span></div></div></div>
-                  <div className="pl-res">{inB.length ? <>
+                  <div className="pl-res">{steps ? <>
                     <div><span className="muted small">Accessory Power</span><b>{num(mp)} → <span className="gold">{num(mp + gain)}</span></b></div>
                     <div><span className="muted small">Потратить</span><b>{coins(spent)}</b></div>
-                    <div><span className="muted small">Шагов</span><b>{inB.length}{tun ? <small className="green"> · +{tun} Tuning</small> : null}</b></div>
+                    <div><span className="muted small">Улучшений</span><b>{steps}{tun ? <small className="green"> · +{tun} Tuning</small> : null}</b></div>
                   </> : <span className="muted small">{noPrices ? '' : 'На эту сумму ничего не купить.'}</span>}</div>
                 </div>
                 <div className="muted tiny pl-hint"><Rich text="Порядок — по цене за 1 AP. Фильтры сужают план: например, «Без рекомба» оставит только Recombobulator, «Без enrichment» — только Accessory Enrichment." /></div>
+                {tight && <div className="muted tiny pl-hint"><Rich text={bought
+                  ? `В Accessory Bag занято ${room.used}, слотов не больше ${room.max}. Дальше место покупается у Jacobus по два слота, его цена уже в плане.`
+                  : `В Accessory Bag занято ${room.used}, слотов от ${room.known} до ${room.max}: улучшения Elizabeth и Redstone Miner в профиле не видны. Перед покупкой проверь, хватит ли места.`} /></div>}
+                {puts.length + gifts.length > 0 && <div className="pl-list">{[...puts, ...gifts].map(s => <PlanRow key={s.kind + s.id} s={s} fits />)}</div>}
+                {tight && room.grow && <div className="pl-list"><div className="pl-row in" onClick={() => openItem('REDSTONE')} role="button" tabIndex={0}>
+                  <ItemIcon id="REDSTONE" size={28} />
+                  <div className="pl-what"><Bdg k="slots" /> <span className="pl-n">Коллекция Redstone: собери {num(room.grow.need)}</span>
+                    <div className="muted tiny">сейчас {num(room.grow.have)}, а каждый новый слот у Jacobus стоит монет</div></div>
+                  <div className="pl-g"><b className="gold">место в сумке: +{room.grow.slots}</b></div>
+                  <div className="pl-c"><b className="green">бесплатно</b></div>
+                </div></div>}
                 {noPrices && acc.npcOnly ? <Empty>NPC за монеты не продают ни одного аксессуара, которого у тебя нет.</Empty>
                   : noPrices ? <Empty>{state.pricesAt?.auctionsError && !state.pricesAt?.auctions
                   ? `Не удалось загрузить аукцион: ${friendlyError(state.pricesAt.auctionsError)}. Сервер попробует снова через 3 минуты.`
                   : 'Цены аукциона ещё загружаются (полный скан занимает 1–2 минуты).'} Список аксессуаров без цен — на вкладке «Все аксессуары».</Empty>
                   : <div className="pl-list">
                     {allIn ? planList : planList.slice(0, 15)}
-                    {planList.length > 15 && <button className="btn ghost small pl-more" onClick={() => setAllIn(v => !v)}>{allIn ? 'Свернуть' : `Все шаги в бюджете: ${inB.length}`}</button>}
+                    {planList.length > 15 && <button className="btn ghost small pl-more" onClick={() => setAllIn(v => !v)}>{allIn ? 'Свернуть' : `Показать ещё ${planList.length - 15}`}</button>}
                     {outB.length > 0 && <>
-                      <div className="pl-sep">Дальше не хватает бюджета: нужно ещё {coins(spent + outB[0].cost - budget)}</div>
-                      {outB.slice(0, more ? 999 : 3).map(s => <PlanRow key={'o' + s.kind + s.id} s={s} fits={false} />)}
+                      <div className="pl-sep">Дальше не хватает бюджета: нужно ещё {coins(spent + priced(outB[0]).pay - budget)}</div>
+                      {outB.slice(0, more ? 999 : 3).map(s => <PlanRow key={'o' + s.kind + s.id} {...priced(s)} fits={false} />)}
                       {outB.length > 3 && <button className="btn ghost small pl-more" onClick={() => setMore(v => !v)}>{more ? 'Свернуть' : `Показать ещё ${outB.length - 3}`}</button>}
                     </>}
                     {waiting.length > 0 && <>
-                      <div className="pl-sep">Сейчас нет лотов на аукционе, загляни позже</div>
+                      <div className="pl-sep">Сейчас не купить, загляни позже</div>
                       {waiting.slice(0, more ? 999 : 3).map(s => <PlanRow key={'w' + s.kind + s.id} s={s} fits={false} />)}
                       {waiting.length > 3 && outB.length <= 3 && <button className="btn ghost small pl-more" onClick={() => setMore(v => !v)}>{more ? 'Свернуть' : `Показать ещё ${waiting.length - 3}`}</button>}
                     </>}
-                    {!planSteps.length && <div className="muted small" style={{ padding: 12 }}>Под эти фильтры шагов нет.</div>}
+                    {locked.length > 0 && <>
+                      <div className="pl-sep">Сначала нужно выполнить требование</div>
+                      {locked.slice(0, more ? 999 : 3).map(s => <PlanRow key={'l' + s.kind + s.id} s={s} fits={false} />)}
+                      {locked.length > 3 && outB.length <= 3 && waiting.length <= 3 && <button className="btn ghost small pl-more" onClick={() => setMore(v => !v)}>{more ? 'Свернуть' : `Показать ещё ${locked.length - 3}`}</button>}
+                    </>}
+                    {!planSteps.length && !lying.length && <div className="muted small" style={{ padding: 12 }}>Под эти фильтры шагов нет.</div>}
                   </div>}
                 <div className="acc-end" />
               </div>

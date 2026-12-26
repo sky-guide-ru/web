@@ -198,7 +198,8 @@ function MagicFind({ mf, openItem }) {
         <div className="mf-col">
           <div className="mf-total"><b className="gold"><CountUp value={fmt(mf.total)} /></b><span className="muted"> / {fmt(mf.goal || mf.cap)}</span></div>
           {mf.goal > 0 && <Progress value={mf.total / mf.goal} max={mf.total >= mf.goal} />}
-          <div className="muted tiny mf-goal"><Rich text={`Цель — всё, что даёт MF на любых мобах. Потолок стата ${mf.cap}: остальное дают баффы, Bestiary и бонусы на отдельных мобов.`} /></div>
+          <div className="muted tiny mf-goal"><Rich text={`Цель — всё, что даёт MF на любых мобах; ${fmt(mf.hiddenMf)} из неё в профиле не видно. Потолок стата ${mf.cap}: остальное дают баффы, Bestiary и бонусы на отдельных мобов.`} /></div>
+          {mf.closed && <div className="muted tiny mf-goal"><Rich text="Inventory API выключен: аксессуаров и Looting на оружии не видно, поэтому их здесь нет." /></div>}
           <div className="mf-list">
             {mf.sources.map(s => <MfRow key={s.key} icon={s.icon} label={s.label} sub={s.note} mf={s.mf} openItem={openItem} title={s.sure === false ? 'Примерно' : undefined} />)}
           </div>
@@ -206,14 +207,14 @@ function MagicFind({ mf, openItem }) {
         <div className="mf-col">
           {mf.next.length > 0 && <h4 className="mf-h">Что взять дальше</h4>}
           <div className="mf-list">
-            {mf.next.slice(0, 4).map(n => (
+            {mf.next.slice(0, 5).map(n => (
               <MfRow key={n.key} icon={n.icon} label={n.label} sub={n.how} mf={n.mf} openItem={openItem}
-                right={n.cost ? <><b className="gold">{coins(n.cost)}</b><div className="muted tiny">{coins(n.perMf)} за 1 MF</div></> : <span className="muted small">бесплатно</span>} />
+                right={n.cost ? <><b className="gold">{coins(n.cost)}</b><div className="muted tiny">{coins(n.perMf)} за 1 MF</div></> : n.free ? <span className="muted small">бесплатно</span> : undefined} />
             ))}
           </div>
           <h4 className="mf-h">На время охоты за дропом</h4>
           <div className="mf-list">
-            {mf.temp.map(t => <MfRow key={t.key} icon={t.icon} label={t.label} sub={t.active ? 'действует сейчас' : null} mf={t.mf} openItem={openItem} dim={!t.active} />)}
+            {mf.temp.map(t => <MfRow key={t.key} icon={t.icon} label={t.label} sub={t.active ? 'действует сейчас' : [t.note, t.cost > 0 && coins(t.cost)].filter(Boolean).join(' · ')} mf={t.mf} openItem={openItem} dim={!t.active} />)}
           </div>
         </div>
       </div>
