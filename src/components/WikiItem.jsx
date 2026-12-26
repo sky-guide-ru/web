@@ -118,6 +118,12 @@ export function WikiStats({ p, effects = true }) {
   </div>;
 }
 
+/** Заголовок шага «кого убить»; what — источник не моб: дерево, труп в Glacite Mineshaft, подарок */
+function killTitle(s, isl) {
+  const who = s.group || mobNames(s.mobs);
+  return s.what === 'tree' ? `Руби деревья: ${who}${isl}` : s.what === 'corpse' ? `Открывай ${who}${isl}` : s.what === 'gift' ? `Дари ${who} другим игрокам` : `Убивай ${who}${isl}`;
+}
+
 /** Один шаг способа: заголовок, пояснение, шанс */
 function Step({ s, open }) {
   const isl = s.island?.name ? ` (${s.island.name})` : '';
@@ -128,7 +134,7 @@ function Step({ s, open }) {
       <div className="wk-w"><Rich text={s.chance >= 1 ? `С ${s.from.name} падает всегда.` : `С ${s.from.name}: ${pct(s.chance)}.`} /></div></>;
     case 'summon': return <><b><Rich text={`Положи ${s.item.name} в алтарь`} /></b>
       <div className="wk-w"><Rich text={`${s.place}. Нужно ${s.item.count} шт.${s.shared ? ' — можно вместе с другими игроками.' : ''}`} /></div></>;
-    case 'kill': return <><b><Rich text={`Убивай ${s.group || mobNames(s.mobs)}${isl}`} /></b>
+    case 'kill': return <><b><Rich text={killTitle(s, isl)} /></b>
       {s.group && s.mobs.length > 1 && <div className="wk-w"><Rich text={`Любой из ${s.mobs.length}: ${s.mobs.map(m => m.name.replace(` ${s.group}`, '')).join(', ')}`} /></div>}
       {s.floors?.length > 0 && <div className="wk-w"><Rich text={`Этажи: ${s.floors.join(', ')}`} /></div>}
       <Chance w={s} /></>;
@@ -182,7 +188,7 @@ function stepTitle(s) {
     case 'appears': return `Убивай ${mobNames(s.from)}`;
     case 'get': return `Добудь ${s.item.name}`;
     case 'summon': return `Положи ${s.item.name} в алтарь`;
-    case 'kill': return `Убивай ${s.group || mobNames(s.mobs)}${isl}`;
+    case 'kill': return killTitle(s, isl);
     case 'floor': return `Пройди ${s.floors.join(' или ')}`;
     case 'chest': return `Открой ${s.chest}`;
     default: return '';
