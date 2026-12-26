@@ -162,7 +162,7 @@ export function LevelPathBlock({ s, d }) {
 export function GearBlock({ d }) {
   return (
     <div className="eq gb-gear">
-      <div className="eq-grid">{d.slots.map(x => <Slot key={x.key} s={x} />)}</div>
+      <div className={`eq-grid${d.slots.length === 1 ? ' one' : ''}`}>{d.slots.map(x => <Slot key={x.key} s={x} />)}</div>
       {d.parts && (
         <div className="gb-sub">
           <div className="gb-h">Детали Roddy <span className="muted small">· по одной детали в каждый слот</span></div>

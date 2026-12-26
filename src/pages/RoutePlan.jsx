@@ -11,7 +11,7 @@ import { EN, LOCALE } from '../i18n.js';
 import './RoutePlan.css';
 
 const STYLES = [['auto', 'как выгоднее'], ['buy', 'покупать'], ['farm', 'фармить']];
-const HOW = { buy: 'купить', farm: 'добыть самому', 'farm-or-buy': 'добыть или купить' };
+const HOW = { buy: 'купить', farm: 'добыть самому', 'farm-or-buy': 'добыть или купить', make: 'сделать самому', gift: 'бесплатно' };
 const LANE_MAX = 5;
 // название цели приходит парой { ru, en }: на /en/ — английское
 const title = t => (t && typeof t === 'object' ? (EN ? t.en || t.ru : t.ru || t.en) || '' : t || '');
@@ -44,7 +44,7 @@ function Detail({ s }) {
   const app = useApp();
   const lines = howLines(s), L = s.legacy;
   const pct = s.have != null && s.need > 0 ? Math.max(2, Math.min(100, Math.round((s.have / s.need) * 100))) : null;
-  const item = String(s.id).startsWith('item:') ? s.id.slice(5) : null;
+  const item = s.item || (String(s.id).startsWith('item:') ? s.id.slice(5) : null); // item — вещь под игрока: у брони Kuudra — сет его класса
   return (
     <div className="rp-detail">
       {whyOf(s) && <div><span className="muted">Зачем: </span><Rich text={whyOf(s)} /></div>}

@@ -24,6 +24,7 @@ function load() {
   if (k === marksKey && marks) return marks;
   marksKey = k;
   try { marks = JSON.parse(readSetting(k) || '{}') || {}; } catch { marks = {}; }
+  if (marks.crystals) { marks.nucleus = true; delete marks.crystals; } // раньше свиток Crystal Nucleus стоял под /warp crystals
   return marks;
 }
 onViewChange(() => { marks = null; emit(); });
