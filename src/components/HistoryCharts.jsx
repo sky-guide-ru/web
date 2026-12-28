@@ -200,7 +200,7 @@ export default function HistoryCharts({ state, className = 'span-12', id }) {
       {err && <p className="neg small">Не удалось загрузить историю: {err}</p>}
       {!data && !err && <div className="spark-empty muted small"><i />Загружаю историю…</div>}
       {data && all.length < 2 && (
-        <div className="spark-empty muted small"><i />История копится раз в час: первые графики появятся через пару часов.{data.tracked ? '' : ' У этого профиля история хранится, только пока его смотрят: постоянно она пишется для своего профиля и друзей с аккаунтом на сайте.'}</div>
+        <div className="spark-empty muted small"><i />История копится раз в час: первые графики появятся через пару часов.</div>
       )}
 
       {data && all.length >= 2 && (

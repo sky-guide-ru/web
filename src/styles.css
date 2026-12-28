@@ -1802,9 +1802,6 @@ html.has-news-pop .survey-fab { bottom: calc(18px + var(--news-pop-h, 160px) + 1
 .power-effects { display: flex; flex-wrap: wrap; gap: 6px; }
 .power-effects .chip { cursor: default; padding: 3px 8px; }
 .hero-hypixel { margin-top: 2px; }
-.lb-online { display: inline-block; width: 8px; height: 8px; margin: 0 6px 1px 6px; border-radius: 50%; background: #62d14b; box-shadow: 0 0 6px #62d14b; vertical-align: middle; }
-.hero-online { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; font-weight: 500; color: #62d14b; vertical-align: middle; }
-.hero-online::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #62d14b; box-shadow: 0 0 6px #62d14b; }
 .news-sb { margin-bottom: 14px; }
 .news-sb-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .step-calc { margin-top: 4px; color: var(--link); }
