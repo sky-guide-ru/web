@@ -42,8 +42,8 @@ function groupWays(ways) {
   return out;
 }
 
-/** «Как получить» одним блоком: способы строками, открыт только первый (лучший); способы справочника — такими же строками */
-export function HowCard({ id, p, ways, guided, obtain, open, skip, extra }) {
+/** «Как получить» одним блоком: способы строками, открыт только первый (лучший); способы справочника — такими же строками; top — личный блок над способами */
+export function HowCard({ id, p, ways, guided, obtain, open, skip, extra, top = null }) {
   const rows = groupWays(ways || []);
   // книга чар: собрать на Anvil дешевле, чем купить, — плашка «выгоднее всего» уходит со способа покупки на Anvil
   const assemble = guided && !p?.noMarket && !!p?.chainDeal?.assemble;
@@ -56,6 +56,7 @@ export function HowCard({ id, p, ways, guided, obtain, open, skip, extra }) {
   const guide = assemble && obtain?.data ? { ...obtain, data: { ...obtain.data, methods: obtain.data.methods.map(m => ({ ...m, best: false })) } } : obtain;
   return <div className="wk-card wc-how" data-news="wiki-ways">
     <h4 className="sub-h">Как получить</h4>
+    {top}
     {guided ? <ObtainGuide id={id} open={open} guide={guide} skip={skip} extra={extra} bare before={first.length ? first : null} after={wayRows} />
       : wayRows.length ? wayRows : <div className="muted small">Способ получения в справочнике пока не указан.</div>}
   </div>;
