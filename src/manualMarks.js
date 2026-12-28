@@ -44,3 +44,21 @@ export function riftWithMarks(rift, marks, foundCodes = []) {
     cats: rift?.cats ?? 0, motes: rift?.motes ?? 0, vamp: rift?.vamp || { level: 0, max: 5 },
   };
 }
+
+/**
+ * Короли Royal Palace с отметками игрока: kings — очередь из /v1/wiki/items/KING_TALISMAN ({ names, start, step, order }), marks — { Emkam: true }.
+ * rows — по порядку мест за столом (строки не прыгают): from и to — когда король правит в ближайший раз, now — правит сейчас.
+ * left — с кем ещё говорить, next — ближайший из них. Очередь кончилась (вкладка открыта дольше трёх суток) — без времени.
+ */
+export function kingsWithMarks(kings, marks, now) {
+  const own = marks && typeof marks === 'object' ? marks : {};
+  const i = Math.floor((now - kings.start) / kings.step);
+  const rows = kings.names.map((name, k) => {
+    const at = i < 0 ? -1 : kings.order.indexOf(String(k), i);
+    const from = at < 0 ? null : kings.start + at * kings.step;
+    return { name, marked: own[name] === true, now: at >= 0 && at === i, from, to: from == null ? null : from + kings.step };
+  });
+  const left = rows.filter(r => !r.marked);
+  const next = left.filter(r => r.from != null).sort((a, b) => a.from - b.from)[0] || null;
+  return { rows, left, next, current: rows.find(r => r.now) || null };
+}

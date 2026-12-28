@@ -66,3 +66,12 @@
 .wk-coords { gap: 6px; }
 .wk-xyz { font-variant-numeric: tabular-nums; font-size: var(--fs-md); font-weight: 600; background: #262626; border-radius: var(--r-sm); padding: 3px 8px; white-space: nowrap; }
 .wk-xyz small { color: var(--muted); font-weight: 400; }
+
+/* King Talisman: семь королей с отметками (Kings.jsx) */
+.wk-kings { margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--card-b); }
+.wk-king-list { display: grid; gap: 4px; margin: 10px 0; }
+.wk-king { gap: 10px; min-height: 40px; padding: 4px 10px; font-size: var(--fs-lg); color: var(--text); background: var(--card2); border: 1px solid var(--card-b); border-radius: var(--r-sm); }
+.wk-king small { margin-left: auto; font-size: var(--fs-md); color: var(--muted); font-variant-numeric: tabular-nums; }
+.wk-king.now { border-color: var(--gold); } .wk-king.now small { color: var(--gold); }
+.wk-king.done span { color: var(--muted); }
+.wk-kings .account-notice { margin: 6px 0 0; }

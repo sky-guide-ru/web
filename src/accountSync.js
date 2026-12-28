@@ -3,7 +3,7 @@ import { flattenStorage, restoreStorage } from './accountCodec.js';
 
 // Deliberate allowlist: never upload sessions, cached profiles, consent, survey answers or owner secrets.
 const GLOBAL = /^(sb-favorites|sb-watchlist(?:-ah)?|sb-market-(mode|last|last-ah|sort|cat|ah-sort|ah-cat|ah-rarity)|sb-pets-sort|sb-money-[a-z-]+|sb-share-(theme|tiles)|sb-hist-range|sb-compare|sb-lite|sb-mini-period|sb-eq-role|sb-drg-[a-z-]+|sb-forge-(visit|drill)|sb-chart(?:-draw:[A-Za-z0-9_:-]+|-[a-z-]+)?)$/;
-const PROFILE = /^(sb-(daily-marks|fairy-marks|rift-marks|roadmap-done|roadmap-hide-done|purchase-cart|hero-bg|plan-interests|warp-scrolls|farming-[a-z-]+|bits|fame|mine-hidden|cart-budget|forge-[a-z-]+|dragons-[a-z-]+|returning-closed))$/;
+const PROFILE = /^(sb-(daily-marks|fairy-marks|rift-marks|king-marks|roadmap-done|roadmap-hide-done|purchase-cart|hero-bg|plan-interests|warp-scrolls|farming-[a-z-]+|bits|fame|mine-hidden|cart-budget|forge-[a-z-]+|dragons-[a-z-]+|returning-closed))$/;
 let context = null, doc = { revision: 0, entries: {} }, dirty = {}, busy = null, timer = null, generation = 0;
 let status = 'local';
 const listeners = new Set();

@@ -210,7 +210,7 @@ async function prepareAccount(state, asked) {
   const oldSuffix = getView() ? `@${viewKey(getView())}` : '';
   for (const [key, value] of Object.entries(localEntries())) {
     const base = key.split('@')[0];
-    if (!/^sb-(daily-marks|fairy-marks|rift-marks|roadmap-done|roadmap-hide-done|purchase-cart|hero-bg|plan-interests|warp-scrolls|farming-[a-z-]+|bits|fame|mine-hidden|cart-budget|forge-ticks|returning-closed)$/.test(base)) continue;
+    if (!/^sb-(daily-marks|fairy-marks|rift-marks|king-marks|roadmap-done|roadmap-hide-done|purchase-cart|hero-bg|plan-interests|warp-scrolls|farming-[a-z-]+|bits|fame|mine-hidden|cart-budget|forge-ticks|returning-closed)$/.test(base)) continue;
     if (key !== base + oldSuffix) continue;
     const canonical = `${base}@${player}/${profile}`;
     if (readLocal(canonical) == null) writeLocalRaw(canonical, value);
