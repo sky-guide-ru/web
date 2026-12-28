@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { EN, LOCALE } from '../i18n.js';
 import { Rich } from './Rich.jsx';
 import { Card } from '../components/ui.jsx';
-import { useApp } from '../App.jsx';
 import { useNow, left } from '../pages/Events.jsx';
 
 const URL = `/v1/mining-events${EN ? '?lang=en' : ''}`;
@@ -31,13 +30,6 @@ export function useMiningEvents() {
     return () => { subs.delete(setData); clearInterval(t); };
   }, []);
   return data;
-}
-
-// Остров, где игрок сейчас (/status в профиле: только свой профиль и если статус не скрыт в Hypixel)
-const MODE_ISLAND = { mining_3: 'DWARVEN_MINES', crystal_hollows: 'CRYSTAL_HOLLOWS', mineshaft: 'MINESHAFT' };
-export function useHereIsland() {
-  const o = useApp()?.state?.member?.online;
-  return o?.online ? MODE_ISLAND[String(o.mode || '').toLowerCase()] || null : null;
 }
 
 /** Самый полезный идущий ивент: 2x Powder первым, дальше — где больше лобби. */
@@ -106,7 +98,7 @@ export function FiestaLine({ f, now }) {
 export function MiningEventsLive() {
   const d = useMiningEvents();
   const now = useNow(15_000);
-  const here = useHereIsland();
+  const here = null; // остров игрока сайт не знает: «в сети» у Hypixel не спрашиваем
   if (!d) return <div className="muted small">Загрузка…</div>;
   return (
     <>
@@ -123,7 +115,7 @@ export function MiningEventsLive() {
 export function MiningEventRow({ card = false }) {
   const d = useMiningEvents();
   const now = useNow(15_000);
-  const e = headline(d, useHereIsland());
+  const e = headline(d);
   if (!e) return null;
   // Других дел на сегодня нет — строка одна, в своей карточке
   if (card) return <Card className="span-12 dailies" news="dailies" title="Дела на сегодня"><MiningEventRow /></Card>;

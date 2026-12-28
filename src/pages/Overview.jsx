@@ -82,13 +82,6 @@ function PowerStrip({ p, effects }) {
 }
 
 // Профиль Hypixel из /player: Network Level, Achievement Points, с какого года на сервере и ссылки игрока
-// Онлайн сейчас (/status, только свой профиль): остров SkyBlock или другая игра Hypixel. Не в сети — ничего
-function OnlineBadge({ o }) {
-  if (!o?.online) return null;
-  const where = o.island || (o.game && o.game !== 'SKYBLOCK' ? prettyId(o.game.toLowerCase()) : null);
-  return <span className="hero-online small" data-news="online" title="Hypixel показывает это, только если игрок не скрыл статус в настройках">{where ? `в игре: ${where}` : 'в игре'}</span>;
-}
-
 function HypixelLine({ h }) {
   if (!h) return null;
   const since = h.firstLogin ? new Date(h.firstLogin).getFullYear() : null;
@@ -118,6 +111,7 @@ export default function Overview({ state }) {
   if (!m || !a) return <Empty>Профиль ещё не загружен.</Empty>;
   const nw = a.gear.networth;
   const nwHist = state.history.map(h => [h.t, h.nw]);
+  const tracked = state.tracked !== false;
   // Шаги, скрытые на странице плана, на главной не показываем.
   // «✕» прямо на главной: шаг уходит, на его место встаёт следующий, а «Отменить» возвращает его
   const hideStep = (e, s) => {
@@ -137,7 +131,7 @@ export default function Overview({ state }) {
             <div className="lvl-ring" style={{ '--p': (m.sbLevel % 1) * 100 }}><span>{Math.floor(m.sbLevel)}</span></div>
             <div>
               <div className="muted small">Уровень SkyBlock</div>
-              <div className="hero-title">{state.player.name} <span className="muted">на {m.profileName}</span> <OnlineBadge o={m.online} /></div>
+              <div className="hero-title">{state.player.name} <span className="muted">на {m.profileName}</span></div>
               <div className="muted small">{Math.round((m.sbLevel % 1) * 100)}/100 опыта до {Math.floor(m.sbLevel) + 1} уровня</div>
               <HypixelLine h={m.hypixel} />
               {m.guild && (
@@ -170,7 +164,7 @@ export default function Overview({ state }) {
 
       {!me.guest && <LiveAdvisor className="span-12" />}
 
-      <Card title="Что делать прямо сейчас" className="span-8" news="now" right={<a href="#/roadmap" className="link">весь план →</a>}>
+      <Card title="Что делать прямо сейчас" className={tracked ? 'span-8' : 'span-12'} news="now" right={<a href="#/roadmap" className="link">весь план →</a>}>
         {a.power && <PowerStrip p={a.power} effects={m.effects} />}
         <div className="next-steps">
           {undo && (
@@ -196,19 +190,22 @@ export default function Overview({ state }) {
         </div>
       </Card>
 
-      <Card title="Живая лента" className="span-4 feed-card" news="feed">
-        {state.feed.length ? (
-          <ul className="feed">
-            {state.feed.slice(0, 30).map((e, i) => <li key={i} className={`feed-${e.kind}`}><span>{e.text}</span><time>{ago(e.t)}</time></li>)}
-          </ul>
-        ) : (
-          <div className="feed-empty">
-            <div className="radar"><span /><span /><img src="/api/texture/ender_eye" alt="" /></div>
-            <div>Слежу за профилем. Как только ты что-то сделаешь в игре, изменения появятся здесь.</div>
-            <div className="muted tiny">Hypixel обновляет данные раз в 1–3 минуты</div>
-          </div>
-        )}
-      </Card>
+      {/* Лента и графики копятся только у профилей с аккаунтом на сайте (state.tracked) — у чужих блоков нет */}
+      {tracked && (
+        <Card title="Живая лента" className="span-4 feed-card" news="feed">
+          {state.feed.length ? (
+            <ul className="feed">
+              {state.feed.slice(0, 30).map((e, i) => <li key={i} className={`feed-${e.kind}`}><span>{e.text}</span><time>{ago(e.t)}</time></li>)}
+            </ul>
+          ) : (
+            <div className="feed-empty">
+              <div className="radar"><span /><span /><img src="/api/texture/ender_eye" alt="" /></div>
+              <div>Слежу за профилем. Как только ты что-то сделаешь в игре, изменения появятся здесь.</div>
+              <div className="muted tiny">Hypixel обновляет данные раз в 1–3 минуты</div>
+            </div>
+          )}
+        </Card>
+      )}
 
       <Card title="Skills" className="span-6" right={<a href="#/skills" className="link">подробнее →</a>}>
         <div className="skill-mini">
@@ -221,10 +218,10 @@ export default function Overview({ state }) {
         </div>
       </Card>
 
-      <Card title="Состояние за время отслеживания" className="span-6" right={<a href="#/skills/history" className="link">все графики →</a>}>
-        <Sparkline points={nwHist} color="#ffd25a" format={coins} />
+      <Card title={tracked ? 'Состояние за время отслеживания' : 'Самые ценные предметы'} className="span-6" right={tracked ? <a href="#/skills/history" className="link">все графики →</a> : null}>
+        {tracked && <Sparkline points={nwHist} color="#ffd25a" format={coins} />}
         <div className="mini-stats">
-          <div><span className="muted small">Самые ценные предметы</span></div>
+          {tracked && <div><span className="muted small">Самые ценные предметы</span></div>}
           <div className="item-row">
             {a.gear.topItems.slice(0, 10).map((it, i) => (
               <div key={i} className="item-with-price" onClick={() => openItem(it.id, it.uuid)}>

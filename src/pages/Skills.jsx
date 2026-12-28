@@ -183,7 +183,7 @@ export default function Skills({ state, sub }) {
         )}
       </Card>
       <SbXp p={state.analysis?.sbxp} />
-      <HistoryCharts state={state} id="history" />
+      {state.tracked !== false && <HistoryCharts state={state} id="history" />}
       <PartStatus part={extrasPart} />
       {ex?.extras && <ProgressExtras m={{ ...m, extras: ex.extras }} advice={ex.chocolate} />}
     </div>
