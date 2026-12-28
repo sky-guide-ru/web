@@ -445,7 +445,7 @@ function ReqLine({ r }) {
 const hours = h => (h < 1 ? 'меньше часа' : `≈${num(Math.round(h))} ч`);
 // «без вложений» не пишем: если что-то неизвестно (цена, закрытый инвентарь, требование), так и говорим
 // Насколько расчёт личный (core: fit, paceTypical) — метка на каждой карточке
-const FIT_TEXT = { sessions: 'по твоим сессиям', profile: 'по профилю', market: 'по ценам, темп типичный', estimate: 'общий ориентир' };
+const FIT_TEXT = { sessions: 'по твоим замерам', profile: 'по профилю', market: 'по ценам, темп типичный', estimate: 'общий ориентир' };
 const fitLabel = mt => (mt.fit === 'profile' && mt.paceTypical ? 'по профилю, темп типичный' : FIT_TEXT[mt.fit] || null);
 const startLabel = mt => (mt.startCost ? `старт ${coins(mt.startCost)}${mt.startKnown === false ? '+' : ''}` : mt.startKnown === false ? 'вложения неизвестны' : mt.ready ? 'вещи уже есть' : 'без покупок');
 const RISK_ORDER = { low: 1, mid: 2, high: 3 };
@@ -516,7 +516,7 @@ function MethodCard({ mt, onOpen }) {
           <div title={METRIC_TEXT}><div className="mc-l">Сейчас, в час ⓘ</div><div className="mc-v">≈{coins(mt.coinsPerHour)}</div></div>
           {mt.future
             ? <div className="mc-f"><div className="mc-l">После первого шага</div><div className="mc-v">{coins(mt.coinsPerHour + (mt.upgrades?.[0]?.gainPerHour || 0))}</div><div className="mc-s">{mt.upgrades?.[0]?.title}{mt.future > mt.coinsPerHour + (mt.upgrades?.[0]?.gainPerHour || 0) ? ` · весь набор ${coins(mt.future)}` : ''}</div></div>
-            : <div className="mc-f"><div className="mc-l">{range ? 'разброс' : 'в час'}</div><div className="mc-s">{range ? `от ${coins(mt.coinsPerHourRange[0])} до ${coins(mt.coinsPerHourRange[1])}` : mt.source === 'personal' ? 'по твоим сессиям' : mt.source === 'estimate' ? 'ориентир' : ''}</div></div>}
+            : <div className="mc-f"><div className="mc-l">{range ? 'разброс' : 'в час'}</div><div className="mc-s">{range ? `от ${coins(mt.coinsPerHourRange[0])} до ${coins(mt.coinsPerHourRange[1])}` : mt.source === 'personal' ? 'по твоим замерам' : mt.source === 'estimate' ? 'ориентир' : ''}</div></div>}
         </div>
       ) : <div className="mc-nums"><div><div className="mc-l">Доход</div><div className="mc-v muted">зависит от дня</div></div></div>}
       <LuckBar mt={mt} />
@@ -609,7 +609,7 @@ function GemDetails({ gem, now }) {
   );
 }
 
-// Свои сессии способа: сколько играл и сколько заработал. 30+ минут за 30 дней — и доход считается по ним (метка «по твоим сессиям»)
+// Свои замеры способа: сколько играл и сколько заработал. 30+ минут за 30 дней — и доход считается по ним (метка «по твоим сессиям»)
 function MySessions({ mt }) {
   const [list, add, remove, ok] = useMoneySessions();
   const [min, setMin] = useState('');
@@ -628,8 +628,8 @@ function MySessions({ mt }) {
   const byPace = actLabel && actMin >= 30;
   const save = () => { if (add(mt.id, min, parseCoins(got), act)) { setMin(''); setGot(''); setAct(''); } };
   return (
-    <Fold ic="clock" title="Мои сессии" badge={mine.length ? `${mine.length} · ${minutes} мин` : null} open={mine.length > 0}>
-      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). {need == null ? 'По одним монетам свой расчёт у этого способа не делаем: главный редкий дроп выпадает так редко, что даже за 100 часов результат — скорее везение.' : <>Когда за 30 дней наберётся {need >= 120 ? `${Math.round(need / 60)} ч` : `${need} мин`} игры, доход считается по твоим сессиям{need > 30 ? ` (у способа много удачи: главный редкий дроп выпадает в среднем раз в ${Math.round(need / 180)} ч, нужно хотя бы три таких срока)` : ''}.</>}{actLabel ? ` Если записывать ещё и число ${actLabel}, хватит 30 минут: доход посчитается по твоему темпу, а редкие дропы — по их шансам (в среднем ≈${num(Math.round(mt.action.rate?.[0] || 0))}–${num(Math.round(mt.action.rate?.[1] || 0))} ${actLabel} в час в типичном расчёте).` : ''} Записи хранятся в этом браузере.</p>
+    <Fold ic="clock" title="Мои замеры" badge={mine.length ? `${mine.length} · ${minutes} мин` : null} open={mine.length > 0}>
+      <p className="muted tiny">Сколько минут играл этим способом и сколько монет вышло (вместе с проданным дропом). {need == null ? 'По одним монетам свой расчёт у этого способа не делаем: главный редкий дроп выпадает так редко, что даже за 100 часов результат — скорее везение.' : <>Когда за 30 дней наберётся {need >= 120 ? `${Math.round(need / 60)} ч` : `${need} мин`} игры, доход считается по твоим замерам{need > 30 ? ` (у способа много удачи: главный редкий дроп выпадает в среднем раз в ${Math.round(need / 180)} ч, нужно хотя бы три таких срока)` : ''}.</>}{actLabel ? ` Если записывать ещё и число ${actLabel}, хватит 30 минут: доход посчитается по твоему темпу, а редкие дропы — по их шансам (в среднем ≈${num(Math.round(mt.action.rate?.[0] || 0))}–${num(Math.round(mt.action.rate?.[1] || 0))} ${actLabel} в час в типичном расчёте).` : ''} Записи хранятся в этом браузере.</p>
       <div className="mm-sess-form small">
         <label>Минут <input type="number" min="1" max="1440" inputMode="numeric" value={min} onChange={e => setMin(e.target.value)} /></label>
         <label>Заработал <input type="text" inputMode="decimal" placeholder="напр. 12.5m" value={got} onChange={e => setGot(e.target.value)} /></label>
@@ -642,7 +642,7 @@ function MySessions({ mt }) {
             <div key={s.ts} className="mm-cr"><span>{new Date(s.ts).toLocaleDateString(LOCALE)} · {s.min} мин{s.a > 0 ? ` · ${s.a} ${actLabel || ''}` : ''}</span><b>{coins(s.c)}</b><button className="link-btn" aria-label="Удалить запись" onClick={() => remove(s.ts)}>×</button></div>
           ))}
           <div className="mm-cr tot"><span>Вышло у тебя за {minutes} мин, в час</span><b>{minutes > 0 ? coins(total / (minutes / 60)) : '—'}</b></div>
-          <div className="mm-cr tot"><span>{byPace ? `Твой темп: ${num(Math.round(mine.filter(s => s.a > 0).reduce((a, s) => a + s.a, 0) / (actMin / 60)))} ${actLabel} в час — доход в шапке по нему, редкие дропы по шансам` : need == null ? 'Свой расчёт — только по числу действий' : minutes >= need ? 'Доход в шапке — по твоим сессиям' : `Ещё ${need - minutes} мин до своего расчёта`}</span></div>
+          <div className="mm-cr tot"><span>{byPace ? `Твой темп: ${num(Math.round(mine.filter(s => s.a > 0).reduce((a, s) => a + s.a, 0) / (actMin / 60)))} ${actLabel} в час — доход в шапке по нему, редкие дропы по шансам` : need == null ? 'Свой расчёт — только по числу действий' : minutes >= need ? 'Доход в шапке — по твоим замерам' : `Ещё ${need - minutes} мин до своего расчёта`}</span></div>
         </div>
       )}
     </Fold>
@@ -705,7 +705,7 @@ function MethodView({ mt, openItem, onClose }) {
         <div className="mm2-num now">
           <div className="l">Сейчас</div>
           <div className="v">{income1 ? `≈${income1}/ч` : 'зависит от дня'}</div>
-          <div className="s">{range ? `от ${coins(range[0])} до ${coins(range[1])}` : mt.source === 'personal' ? 'по твоим сессиям' : mt.source === 'estimate' ? 'ориентир' : ' '}</div>
+          <div className="s">{range ? `от ${coins(range[0])} до ${coins(range[1])}` : mt.source === 'personal' ? 'по твоим замерам' : mt.source === 'estimate' ? 'ориентир' : ' '}</div>
         </div>
         <div className={`mm2-num max ${mt.future ? '' : 'off'}`}>
           <div className="l">Весь набор улучшений</div>
