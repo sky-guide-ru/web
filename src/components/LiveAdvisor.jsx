@@ -27,8 +27,8 @@ const TOOL_RU = {
   get_gear: 'смотрю снаряжение', compare_weapons: 'сравниваю оружие', find_items: 'ищу по хранилищам', get_pets: 'смотрю питомцев',
   get_accessories: 'смотрю аксессуары', get_item: 'смотрю предмет', get_price: 'смотрю цену', get_steps: 'смотрю план', get_money_methods: 'смотрю заработок', set_goal: 'ставлю цель', wiki_search: 'ищу в вики', wiki_page: 'читаю вики',
   mechanic: 'смотрю механику', requirements: 'смотрю требования', class_gear: 'смотрю класс',
-  // сайт сверяет ответ со справочником и профилем; нашлась выдумка — советчик переписывает ответ
-  check_answer: 'проверяю ответ',
+  // сайт сверил ответ со справочником и профилем и нашёл расхождения — советчик уточняет ответ
+  check_answer: 'уточняю ответ',
 };
 
 /** Вопрос с потоковым ответом: onEvent получает { type: 'text' | 'tool' }, возвращает итоговую запись чата */
@@ -103,9 +103,11 @@ function useAdvisor({ listen = true } = {}) {
     setFailed(null);
     setDraft({ q: question, text: '', tool: '' });
     try {
-      await askStream({ question, deep }, ev => setDraft(d => d && (ev.type === 'tool'
-        ? { ...d, text: '', tool: TOOL_RU[ev.name] || ev.name } // текст до инструмента — черновик, итог придёт после
-        : { ...d, text: d.text + ev.text, tool: '' })));
+      await askStream({ question, deep }, ev => setDraft(d => d && (ev.type !== 'tool'
+        ? { ...d, text: (d.fresh ? '' : d.text) + ev.text, tool: '', fresh: false }
+        // ответ уже напечатан: он остаётся на экране, пока советчик уточняет, и сменяется новым с первых букв
+        : ev.name === 'check_answer' ? { ...d, tool: TOOL_RU[ev.name], fresh: true }
+        : { ...d, text: '', tool: TOOL_RU[ev.name] || ev.name }))); // текст до инструмента — черновик, итог придёт после
     } catch (e) { onFail?.(question); setFailed({ q: question, deep }); throw e; }
     finally { setDraft(null); sending.current = false; }
   });
@@ -146,7 +148,8 @@ function ChatThread({ adv }) {
         <div className="cd-pair">
           <div className="cd-q">{adv.draft.q}</div>
           <div className="cd-a">
-            {adv.draft.text ? <Markdown text={adv.draft.text} /> : <div className="la-typing muted small"><span className="la-dots"><i /><i /><i /></span>{adv.draft.tool ? `${adv.draft.tool}…` : 'думаю…'}</div>}
+            {adv.draft.text ? <Markdown text={adv.draft.text} /> : null}
+            {(!adv.draft.text || adv.draft.tool) && <div className="la-typing muted small"><span className="la-dots"><i /><i /><i /></span>{adv.draft.tool ? `${adv.draft.tool}…` : 'думаю…'}</div>}
           </div>
         </div>
       )}
@@ -279,7 +282,7 @@ export default function LiveAdvisor({ className = 'span-12' }) {
   const askBtn = <button type="button" className="btn sm" disabled={!live && !chat.length} onClick={() => openChat()}><Ico name="chat" size={14} /> {chat.length ? `Чат (${chat.length})` : 'Спросить'}</button>;
   return (
     <Card title="Живой советчик" right={<span className="muted small"><Budget s={s} /></span>} className={`live-advisor la-slim ${className}`}>
-      {friend && <p className="la-friend small">Открыт профиль <b>{friend}</b>{s.coopMate ? ' (сосед по коопу)' : ''}: разбор и чат про него.</p>}
+      {friend && <p className="la-friend small">Открыт профиль <b>{friend}</b>{s.coopMate ? ' (сосед по коопу)' : ''}: {diagOff ? 'чат про него.' : 'разбор и чат про него.'}</p>}
       {!a && s.busy ? (
         <p className="muted"><span className="spinner sm" /> Советчик разбирает профиль{s.adviceFor ? ` ${s.adviceFor.split(' (')[0]}` : ''}…</p>
       ) : !a && s.friend && !s.adviceFor ? (
