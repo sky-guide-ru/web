@@ -1,6 +1,6 @@
 // Карточка King Talisman: с кем из семи Dwarven Kings осталось поговорить, кто король сейчас и когда придёт нужный.
 // С кем игрок уже говорил, Hypixel не отдаёт, поэтому отметки ставит он сам — хранятся так же, как у Fairy Souls (useProfileStore).
-import { me, useProfileStore } from '../api.js';
+import { me, num, useProfileStore } from '../api.js';
 import { LOCALE } from '../i18n.js';
 import { useNow, left as span } from '../pages/Events.jsx';
 import { kingsWithMarks } from '../manualMarks.js';
@@ -24,13 +24,15 @@ export function Kings({ kings, state, have }) {
     {current && <div className="wk-w"><Rich text={readOnly || !next ? `Сейчас король — ${current.name}, ещё ${span(current.to - now)}.`
       : next.now ? `Сейчас король — ${current.name}, с ним разговора ещё не было. Осталось ${span(current.to - now)}.`
         : `Сейчас король — ${current.name}, он уже отмечен. Ближайший нужный — ${next.name}, ${when(next)}.`} /></div>}
-    {!left.length && <div className="wk-w"><Rich text="King Talisman приходит в инвентарь сам. Его нет — значит, один из разговоров не засчитан: королём тогда был уже другой." /></div>}
-    <div className="wk-king-list">{rows.map(r => <label key={r.name} className={`check wk-king${r.now ? ' now' : ''}${r.marked ? ' done' : ''}`}>
+    {state?.member?.apiDisabled && <div className="wk-w"><Rich text="Inventory API выключен, поэтому не видно, есть ли уже King Talisman." /></div>}
+    {!current && <div className="wk-w">Расписание устарело. Обнови страницу.</div>}
+    {!left.length && <div className="wk-w"><Rich text={`King Talisman приходит в инвентарь сам. Не пришёл — проверь отметки. Уже был и пропал — ${kings.rebuy.npc} продаёт его снова за ${num(kings.rebuy.coins)} монет.`} /></div>}
+    <div className="wk-king-list">{rows.map(r => <label key={r.name} className={`check wk-king${readOnly ? ' ro' : ''}${r.now ? ' now' : ''}${r.marked ? ' done' : ''}`}>
       {!readOnly && <input type="checkbox" checked={r.marked} onChange={e => mark(r.name, e.target.checked)} />}
       <span>{r.name}</span>{r.from != null && <small>{when(r)}</small>}
     </label>)}</div>
     <div className="wk-w"><Rich text={readOnly ? 'Отметить, с кем уже был разговор, можно в своём профиле.'
-      : 'Hypixel не сообщает, с кем из королей был разговор, поэтому отметки ставятся вручную. Не помнишь — поговори с нынешним: о новом короле игра напишет в чат, сколько их уже.'} /></div>
+      : 'Hypixel не сообщает, с кем из королей был разговор, поэтому отметки ставятся вручную. Не помнишь, с кем уже был? Поговори с нынешним и отметь его: если он новый, игра напишет в чат, сколько королей уже есть.'} /></div>
     {!readOnly && rows.some(r => r.marked) && <><button type="button" className="link small wk-more" onClick={() => setMarks(Object.fromEntries(rows.map(r => [r.name, false])))}>Снять отметки</button><AccountNotice /></>}
   </div>;
 }

@@ -14,7 +14,7 @@ const page0 = kings => ({ id: 'KING_TALISMAN', name: 'King Talisman', rarity: 'C
 async function open(page, { owned = false, guest = false } = {}) {
   // очередь с текущего дня SkyBlock: сейчас король — Emkam, за ним по кругу
   const start = EPOCH + Math.floor((Date.now() - EPOCH) / STEP) * STEP;
-  const kings = { names: NAMES, start, step: STEP, order: Array.from({ length: 216 }, (_, i) => (i + 1) % 7).join('') };
+  const kings = { names: NAMES, rebuy: { npc: 'Rusty', coins: 500000 }, start, step: STEP, order: Array.from({ length: 216 }, (_, i) => (i + 1) % 7).join('') };
   await page.route('**/v1/wiki/items/KING_TALISMAN*', r => r.fulfill({ json: page0(kings) }));
   await page.route('**/v1/wiki/items/KING_TALISMAN/upgrades*', r => r.fulfill({ status: 404, json: {} }));
   await page.route('**/api/item/KING_TALISMAN*', r => r.fulfill({ json: item }));

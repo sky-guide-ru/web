@@ -128,5 +128,6 @@ test('короли Royal Palace: отметки игрока, ближайший
   assert.equal(later.current.name, 'Grandan', 'сменился в начале дня');
   const over = kingsWithMarks(kings, { Emkam: true }, start + 50 * step);
   assert.deepEqual([over.current, over.next, over.left.length], [null, null, 6], 'очередь кончилась — без времени, отметки на месте');
-  assert.equal(kingsWithMarks(kings, {}, start - 1).current, null, 'часы игрока отстают');
+  assert.equal(kingsWithMarks(kings, {}, start - 1).current.name, 'Brammor', 'часы игрока чуть отстают — расписание не пропадает');
+  assert.equal(kingsWithMarks(kings, {}, start - 2 * step).current, null);
 });

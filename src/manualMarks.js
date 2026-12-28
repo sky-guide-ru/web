@@ -52,7 +52,8 @@ export function riftWithMarks(rift, marks, foundCodes = []) {
  */
 export function kingsWithMarks(kings, marks, now) {
   const own = marks && typeof marks === 'object' ? marks : {};
-  const i = Math.floor((now - kings.start) / kings.step);
+  // часы игрока чуть отстают от сервера (до одного дня SkyBlock) — считаем, что идёт первый день очереди
+  const day = Math.floor((now - kings.start) / kings.step), i = day === -1 ? 0 : day;
   const rows = kings.names.map((name, k) => {
     const at = i < 0 ? -1 : kings.order.indexOf(String(k), i);
     const from = at < 0 ? null : kings.start + at * kings.step;

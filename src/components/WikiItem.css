@@ -71,7 +71,8 @@
 .wk-kings { margin-bottom: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid var(--card-b); }
 .wk-king-list { display: grid; gap: 4px; margin: 10px 0; }
 .wk-king { gap: 10px; min-height: 40px; padding: 4px 10px; font-size: var(--fs-lg); color: var(--text); background: var(--card2); border: 1px solid var(--card-b); border-radius: var(--r-sm); }
-.wk-king small { margin-left: auto; font-size: var(--fs-md); color: var(--muted); font-variant-numeric: tabular-nums; }
+.wk-king small { margin-left: auto; font-size: var(--fs-md); color: var(--muted); font-variant-numeric: tabular-nums; white-space: normal; text-align: right; }
+.wk-king.ro { cursor: default; }
 .wk-king.now { border-color: var(--gold); } .wk-king.now small { color: var(--gold); }
 .wk-king.done span { color: var(--muted); }
 .wk-kings .account-notice { margin: 6px 0 0; }
