@@ -20,6 +20,7 @@ import { PriceDuo, LivePrice } from '../components/PriceDuo.jsx';
 import { chunk } from '../update.js';
 import { useWikiMe } from '../components/WikiMe.jsx';
 import { useWikiItem, WikiStatsExtra, wikiSub } from '../components/WikiItem.jsx';
+import { Kings } from '../components/Kings.jsx';
 import { PropChips, HowCard, Cols, UpgradeCard, Purpose } from '../components/WikiCard.jsx';
 import { WikiHome, WikiSection, WikiMobs, WikiNpcs, WikiIslands, WikiMob, WikiNpc, WikiIsland, parseWikiView } from '../components/WikiWorld.jsx';
 import { isNoMarket } from '../noMarket.js';
@@ -146,7 +147,8 @@ export function ItemView({ id, uuid, onOpen }) {
       <WikiStatsExtra p={w} me={me} />
     </div>;
     const extra = data.obtainment && !data.variable?.obtain && !(w.ways || []).some(x => x.kind === 'obtainment') ? [{ kind: 'other', textRu: `По данным Hypixel: ${data.obtainment}` }] : [];
-    const how = <HowCard id={data.id} p={w} ways={guided ? ways.ways : ways0.ways} guided={guided} obtain={obtain} open={open} skip={dropSteps ? ['drop'] : []} extra={extra} />;
+    const how = <HowCard id={data.id} p={w} ways={guided ? ways.ways : ways0.ways} guided={guided} obtain={obtain} open={open} skip={dropSteps ? ['drop'] : []} extra={extra}
+      top={w.kings ? <Kings kings={w.kings} state={appState} have={owned.length > 0 || !!me?.owned?.includes(data.id)} /> : null} />;
     return (
       <div className="item-view wk-view">
         <div className="item-view-head">

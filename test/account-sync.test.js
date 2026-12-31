@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { flattenStorage, restoreStorage, favoriteList } from '../src/accountCodec.js';
-import { fairyWithMarks, riftWithMarks } from '../src/manualMarks.js';
+import { fairyWithMarks, riftWithMarks, kingsWithMarks } from '../src/manualMarks.js';
 
 test('imports merge nested marks and favorites without duplicates; removals remain tombstones', () => {
   const prefix = 'global/sb-favorites';
@@ -108,4 +108,26 @@ test('Rift guide: real guide shape (souls as array) and empty data do not crash'
     assert.equal(r.charms.length, 0);
   }
   assert.deepEqual(fairyWithMarks({ collected: 0, max: 0 }, {}).islands, []);
+});
+
+test('короли Royal Palace: отметки игрока, ближайший нужный и конец очереди', () => {
+  const step = 20 * 60_000, start = 1_000 * step;
+  // 30-е, 31-е, затем 1-е число: после Emkam круг перескакивает на Grandan
+  const kings = { names: ['Brammor', 'Emkam', 'Redros', 'Erren', 'Thormyr', 'Emmor', 'Grandan'], start, step, order: '01601234560' };
+  const at = start + 8 * 60_000;
+  const empty = kingsWithMarks(kings, null, at);
+  assert.equal(empty.left.length, 7);
+  assert.deepEqual([empty.current.name, empty.next.name], ['Brammor', 'Brammor']);
+  assert.equal(empty.rows[2].from, start + 5 * step, 'Redros — через перескок, а не через два дня');
+  const v = kingsWithMarks(kings, { Brammor: true, Emkam: true, Grandan: false, Erren: true }, at);
+  assert.deepEqual(v.left.map(r => r.name), ['Redros', 'Thormyr', 'Emmor', 'Grandan'], 'false — отметка снята');
+  assert.equal(v.next.name, 'Grandan');
+  assert.equal(v.next.from, start + 2 * step);
+  assert.deepEqual(v.rows.map(r => r.name), kings.names, 'строки не меняют порядок');
+  const later = kingsWithMarks(kings, {}, start + 2 * step);
+  assert.equal(later.current.name, 'Grandan', 'сменился в начале дня');
+  const over = kingsWithMarks(kings, { Emkam: true }, start + 50 * step);
+  assert.deepEqual([over.current, over.next, over.left.length], [null, null, 6], 'очередь кончилась — без времени, отметки на месте');
+  assert.equal(kingsWithMarks(kings, {}, start - 1).current.name, 'Brammor', 'часы игрока чуть отстают — расписание не пропадает');
+  assert.equal(kingsWithMarks(kings, {}, start - 2 * step).current, null);
 });
