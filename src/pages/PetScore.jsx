@@ -66,9 +66,11 @@ export function TamingCard({ t }) {
   const { openItem } = useApp();
   if (!t) return null;
   const full = t.left === 0;
-  const tierLine = c => c.owned
-    ? `${RARITY_RU[c.minTier]} или выше · есть у тебя (${RARITY_RU[c.owned.tier]}, ур. ${c.owned.level})`
-    : `${RARITY_RU[c.minTier]} или выше`;
+  const tierLine = c => {
+    // exact — нужная редкость высшая у этого питомца, «или выше» не пишется
+    const need = c.exact ? RARITY_RU[c.minTier] : `${RARITY_RU[c.minTier]} или выше`;
+    return c.owned ? `${need} · есть у тебя (${RARITY_RU[c.owned.tier]}, ур. ${c.owned.level})` : need;
+  };
   return (
     <Card className="span-6 ps-card" title="Кап Taming" icon={<ItemIcon id="BONE" size={22} />}
       right={<span className={full ? 'gold small' : 'muted small'}>{t.cap}/{t.max}</span>}>
